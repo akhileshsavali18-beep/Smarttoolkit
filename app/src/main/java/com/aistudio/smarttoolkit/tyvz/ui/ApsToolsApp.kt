@@ -41,6 +41,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.screens.FuelCostScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.GstCalculatorScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.HeartRateZonesScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.IdealWeightScreen
+import com.aistudio.smarttoolkit.tyvz.ui.screens.AdvancedImageScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.ImageEditorScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.ImageResizerScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.ImageToPdfScreen
@@ -160,6 +161,10 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                 AppScreen.IMAGE_CONVERTER -> ImageEditorScreen(title = "Image Converter", onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.IMAGE_ROTATE -> ImageEditorScreen(title = "Image Rotate", onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.IMAGE_FLIP -> ImageEditorScreen(title = "Image Flip", onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.IMAGE_WATERMARK -> AdvancedImageScreen(title = "Image Watermark", onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.IMAGE_METADATA_VIEWER -> AdvancedImageScreen(title = "Image Metadata Viewer", onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.IMAGE_METADATA_REMOVER -> AdvancedImageScreen(title = "Image Metadata Remover", onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.IMAGE_MERGER -> AdvancedImageScreen(title = "Image Merger", onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.IMAGE_TO_PDF -> ImageToPdfScreen(
                     onBack = { currentScreen = AppScreen.DASHBOARD },
                     billingManager = billingManager
