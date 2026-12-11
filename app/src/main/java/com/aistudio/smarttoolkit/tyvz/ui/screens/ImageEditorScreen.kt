@@ -31,7 +31,9 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ImageEditorScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
-    val kannada = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "kn"
+    val preferences = remember(context) { com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context) }
+    val language by preferences.language.collectAsState()
+    val kannada = language == com.aistudio.smarttoolkit.tyvz.model.AppLanguage.KANNADA
     fun tr(en: String, kn: String) = if (kannada) kn else en
     val scope = rememberCoroutineScope()
     var original by remember { mutableStateOf<Bitmap?>(null) }
@@ -90,7 +92,17 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
             }
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = {
+    Scaffold(topBar = { TopAppBar(title = { Text(when (title) {
+        "Image Cropper" -> tr("Image Cropper", "ಚಿತ್ರ ಕತ್ತರಿಸುವಿಕೆ")
+        "Image Converter" -> tr("Image Converter", "ಚಿತ್ರ ಸ್ವರೂಪ ಪರಿವರ್ತನೆ")
+        "Image Rotate" -> tr("Image Rotate", "ಚಿತ್ರ ತಿರುಗಿಸಿ")
+        "Image Flip" -> tr("Image Flip", "ಚಿತ್ರ ಪ್ರತಿಬಿಂಬ")
+        "Image Watermark" -> tr("Image Watermark", "ಚಿತ್ರ ವಾಟರ್‌ಮಾರ್ಕ್")
+        "Image Metadata Viewer" -> tr("Image Metadata Viewer", "ಚಿತ್ರದ ಮಾಹಿತಿ")
+        "Image Metadata Remover" -> tr("Image Metadata Remover", "ಚಿತ್ರದ ಮಾಹಿತಿ ತೆಗೆದುಹಾಕಿ")
+        "Image Merger" -> tr("Image Merger", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ")
+        else -> title
+    }) }, navigationIcon = {
         TextButton(onClick = onBack) { Text(tr("Back", "ಹಿಂದೆ")) }
     }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
