@@ -80,7 +80,11 @@ enum class AppScreen {
     SLEEP_CYCLE_CALCULATOR,
 
     // Batch 5: Utilities
-    WHITEBOARD_SIGNATURE_PAD
+    WHITEBOARD_SIGNATURE_PAD,
+    IMAGE_CROPPER,
+    IMAGE_CONVERTER,
+    IMAGE_ROTATE,
+    IMAGE_FLIP
 }
 
 enum class ToolCategory(val title: String) {
