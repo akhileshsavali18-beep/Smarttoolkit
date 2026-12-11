@@ -4,6 +4,13 @@ import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -88,7 +95,46 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = { picker.launch("image/*") }, enabled = !busy) { Text("Select image") }
             preview?.let { bitmap ->
-                Image(bitmap.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
+                if (title == "Image Cropper") {
+                    val cropColor = MaterialTheme.colorScheme.primary
+                    Box(Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height).heightIn(max = 320.dp)) {
+                        Image(bitmap.asImageBitmap(), "Image preview", Modifier.matchParentSize(), contentScale = ContentScale.Fit)
+                        Canvas(Modifier.matchParentSize().pointerInput(bitmap, busy) {
+                            if (!busy) {
+                                var start = Offset.Zero
+                                var end = Offset.Zero
+                                val scale = minOf(size.width.toFloat() / bitmap.width, size.height.toFloat() / bitmap.height)
+                                val left = (size.width - bitmap.width * scale) / 2f
+                                val top = (size.height - bitmap.height * scale) / 2f
+                                fun updateSelection() {
+                                    val x1 = ((minOf(start.x, end.x) - left) / scale).toInt().coerceIn(0, bitmap.width - 1)
+                                    val y1 = ((minOf(start.y, end.y) - top) / scale).toInt().coerceIn(0, bitmap.height - 1)
+                                    val x2 = ((maxOf(start.x, end.x) - left) / scale).toInt().coerceIn(x1 + 1, bitmap.width)
+                                    val y2 = ((maxOf(start.y, end.y) - top) / scale).toInt().coerceIn(y1 + 1, bitmap.height)
+                                    x = x1.toString(); y = y1.toString()
+                                    width = (x2 - x1).toString(); height = (y2 - y1).toString()
+                                }
+                                detectDragGestures(onDragStart = { start = it; end = it }) { change, _ ->
+                                    change.consume()
+                                    end = change.position
+                                    updateSelection()
+                                }
+                            }
+                        }) {
+                            val scale = minOf(size.width / bitmap.width, size.height / bitmap.height)
+                            val left = (size.width - bitmap.width * scale) / 2f
+                            val top = (size.height - bitmap.height * scale) / 2f
+                            val a = (x.toIntOrNull() ?: 0).coerceIn(0, bitmap.width - 1)
+                            val b = (y.toIntOrNull() ?: 0).coerceIn(0, bitmap.height - 1)
+                            val w = (width.toIntOrNull() ?: bitmap.width).coerceIn(1, bitmap.width - a)
+                            val h = (height.toIntOrNull() ?: bitmap.height).coerceIn(1, bitmap.height - b)
+                            drawRect(cropColor, Offset(left + a * scale, top + b * scale), Size(w * scale, h * scale), style = Stroke(3.dp.toPx()))
+                        }
+                    }
+                    Text("Drag across the image to select the crop area")
+                } else {
+                    Image(bitmap.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
+                }
                 Text("${bitmap.width} × ${bitmap.height} px")
                 when (title) {
                     "Image Rotate" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
