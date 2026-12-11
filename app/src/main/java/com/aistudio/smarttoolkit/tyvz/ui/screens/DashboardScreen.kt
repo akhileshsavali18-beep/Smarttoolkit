@@ -43,6 +43,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.Flip
+import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.Transform
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Air
@@ -392,7 +399,7 @@ fun DashboardScreen(
                 screen = AppScreen.IMAGE_CROPPER,
                 title = "Image Cropper",
                 description = "Crop images using pixel coordinates.",
-                icon = Icons.Default.AspectRatio,
+                icon = Icons.Default.Crop,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -402,7 +409,7 @@ fun DashboardScreen(
                 screen = AppScreen.IMAGE_CONVERTER,
                 title = "Image Converter",
                 description = "Convert images to JPG, PNG or WEBP.",
-                icon = Icons.Default.AspectRatio,
+                icon = Icons.Default.Transform,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -412,7 +419,7 @@ fun DashboardScreen(
                 screen = AppScreen.IMAGE_ROTATE,
                 title = "Image Rotate",
                 description = "Rotate images by 90, 180 or 270 degrees.",
-                icon = Icons.Default.AspectRatio,
+                icon = Icons.Default.RotateRight,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -422,7 +429,7 @@ fun DashboardScreen(
                 screen = AppScreen.IMAGE_FLIP,
                 title = "Image Flip",
                 description = "Flip images horizontally or vertically.",
-                icon = Icons.Default.AspectRatio,
+                icon = Icons.Default.Flip,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -432,7 +439,7 @@ fun DashboardScreen(
                 screen = AppScreen.IMAGE_WATERMARK,
                 title = "Image Watermark",
                 description = "Add a text watermark to an image.",
-                icon = Icons.Default.AspectRatio,
+                icon = Icons.Default.BrandingWatermark,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -442,7 +449,7 @@ fun DashboardScreen(
                 screen = AppScreen.IMAGE_METADATA_VIEWER,
                 title = "Image Metadata Viewer",
                 description = "View image dimensions and available metadata.",
-                icon = Icons.Default.AspectRatio,
+                icon = Icons.Default.Info,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -452,7 +459,7 @@ fun DashboardScreen(
                 screen = AppScreen.IMAGE_METADATA_REMOVER,
                 title = "Image Metadata Remover",
                 description = "Export a new PNG without copying source metadata.",
-                icon = Icons.Default.AspectRatio,
+                icon = Icons.Default.DeleteSweep,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -462,7 +469,7 @@ fun DashboardScreen(
                 screen = AppScreen.IMAGE_MERGER,
                 title = "Image Merger",
                 description = "Combine 2 to 8 images horizontally or vertically.",
-                icon = Icons.Default.AspectRatio,
+                icon = Icons.Default.Collections,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
