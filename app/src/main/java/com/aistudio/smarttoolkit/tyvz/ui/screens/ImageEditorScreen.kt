@@ -1,0 +1,136 @@
+package com.aistudio.smarttoolkit.tyvz.ui.screens
+
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.aistudio.smarttoolkit.tyvz.utils.ImageEditUtils
+import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ImageEditorScreen(title: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var original by remember { mutableStateOf<Bitmap?>(null) }
+    var preview by remember { mutableStateOf<Bitmap?>(null) }
+    var format by remember { mutableStateOf("PNG") }
+    var quality by remember { mutableStateOf(90f) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var x by remember { mutableStateOf("0") }
+    var y by remember { mutableStateOf("0") }
+    var width by remember { mutableStateOf("") }
+    var height by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                try {
+                    val bmp = withContext(Dispatchers.IO) { ImageUtils.loadBitmapFromUri(context, uri) }
+                    requireNotNull(bmp) { "Unable to open image" }
+                    original = bmp
+                    preview = bmp
+                    x = "0"; y = "0"; width = bmp.width.toString(); height = bmp.height.toString()
+                    message = ""
+                } catch (e: Exception) { message = e.message ?: "Unable to open image" }
+                finally { busy = false }
+            }
+        }
+    }
+    fun edit(operation: (Bitmap) -> Bitmap) {
+        val source = preview ?: return
+        busy = true
+        scope.launch {
+            try {
+                preview = withContext(Dispatchers.Default) { operation(source) }
+                message = ""
+            } catch (e: Exception) { message = e.message ?: "Invalid image settings" }
+            finally { busy = false }
+        }
+    }
+    val mime = when (format) { "JPG" -> "image/jpeg"; "WEBP" -> "image/webp"; else -> "image/png" }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
+        val source = preview
+        if (uri != null && source != null) {
+            busy = true
+            scope.launch {
+                try {
+                    val selectedFormat = format
+                    val selectedQuality = quality.toInt()
+                    withContext(Dispatchers.IO) {
+                        val bytes = ImageEditUtils.encode(source, selectedFormat, selectedQuality)
+                        requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+                    }
+                    message = "Image saved"
+                } catch (e: Exception) { message = e.message ?: "Save failed" }
+                finally { busy = false }
+            }
+        }
+    }
+    Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = {
+        TextButton(onClick = onBack) { Text("Back") }
+    }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { picker.launch("image/*") }, enabled = !busy) { Text("Select image") }
+            preview?.let { bitmap ->
+                Image(bitmap.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
+                Text("${bitmap.width} × ${bitmap.height} px")
+                when (title) {
+                    "Image Rotate" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(90, 180, 270).forEach { angle ->
+                            OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.rotate(it, angle) } }) { Text("$angle°") }
+                        }
+                    }
+                    "Image Flip" -> {
+                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, true) } }) { Text("Horizontal") }
+                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, false) } }) { Text("Vertical") }
+                    }
+                    "Image Cropper" -> {
+                        OutlinedTextField(x, { x = it }, label = { Text("Left (px)") }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(y, { y = it }, label = { Text("Top (px)") }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(width, { width = it }, label = { Text("Width (px)") }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(height, { height = it }, label = { Text("Height (px)") }, singleLine = true, enabled = !busy)
+                        Button(enabled = !busy, onClick = {
+                            val a = x.toIntOrNull(); val b = y.toIntOrNull()
+                            val w = width.toIntOrNull(); val h = height.toIntOrNull()
+                            if (a == null || b == null || w == null || h == null) message = "Enter valid pixel values"
+                            else edit { ImageEditUtils.crop(it, a, b, w, h) }
+                        }) { Text("Apply crop") }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("JPG", "PNG", "WEBP").forEach { f ->
+                        FilterChip(selected = format == f, onClick = { format = f }, label = { Text(f) }, enabled = !busy)
+                    }
+                }
+                if (format != "PNG") {
+                    Text("Quality: ${quality.toInt()}%")
+                    Slider(value = quality, onValueChange = { quality = it }, valueRange = 1f..100f, enabled = !busy)
+                }
+                Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text("Save image") }
+                OutlinedButton(enabled = !busy, onClick = {
+                    preview = original
+                    x = "0"; y = "0"; width = original?.width.toString(); height = original?.height.toString()
+                    message = ""
+                }) { Text("Reset") }
+            }
+            if (busy) CircularProgressIndicator()
+            if (message.isNotBlank()) Text(message)
+        }
+    }
+}
