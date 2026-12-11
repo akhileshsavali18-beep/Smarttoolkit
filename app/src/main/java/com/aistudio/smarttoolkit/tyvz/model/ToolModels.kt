@@ -84,7 +84,11 @@ enum class AppScreen {
     IMAGE_CROPPER,
     IMAGE_CONVERTER,
     IMAGE_ROTATE,
-    IMAGE_FLIP
+    IMAGE_FLIP,
+    IMAGE_WATERMARK,
+    IMAGE_METADATA_VIEWER,
+    IMAGE_METADATA_REMOVER,
+    IMAGE_MERGER
 }
 
 enum class ToolCategory(val title: String) {
