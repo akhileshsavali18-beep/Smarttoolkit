@@ -41,6 +41,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.screens.FuelCostScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.GstCalculatorScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.HeartRateZonesScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.IdealWeightScreen
+import com.aistudio.smarttoolkit.tyvz.ui.screens.ImageEditorScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.ImageResizerScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.ImageToPdfScreen
 import com.aistudio.smarttoolkit.tyvz.ui.screens.LoanEmiScreen
@@ -155,6 +156,10 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                     onBack = { currentScreen = AppScreen.DASHBOARD },
                     billingManager = billingManager
                 )
+                AppScreen.IMAGE_CROPPER -> ImageEditorScreen(title = "Image Cropper", onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.IMAGE_CONVERTER -> ImageEditorScreen(title = "Image Converter", onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.IMAGE_ROTATE -> ImageEditorScreen(title = "Image Rotate", onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.IMAGE_FLIP -> ImageEditorScreen(title = "Image Flip", onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.IMAGE_TO_PDF -> ImageToPdfScreen(
                     onBack = { currentScreen = AppScreen.DASHBOARD },
                     billingManager = billingManager
