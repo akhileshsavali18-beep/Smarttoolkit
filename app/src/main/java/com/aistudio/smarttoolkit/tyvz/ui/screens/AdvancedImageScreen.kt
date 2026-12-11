@@ -25,6 +25,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
+    val kannada = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "kn"
+    fun tr(en: String, kn: String) = if (kannada) kn else en
     val scope = rememberCoroutineScope()
     var sources by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
@@ -74,7 +76,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = {
-        TextButton(onClick = onBack) { Text("Back") }
+        TextButton(onClick = onBack) { Text(tr("Back", "ಹಿಂದೆ")) }
     }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -85,12 +87,12 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
             if (merger) {
                 Text("${sources.size} images selected")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = horizontal, onClick = { horizontal = true; preview = null }, label = { Text("Horizontal") }, enabled = !busy)
-                    FilterChip(selected = !horizontal, onClick = { horizontal = false; preview = null }, label = { Text("Vertical") }, enabled = !busy)
+                    FilterChip(selected = horizontal, onClick = { horizontal = true; preview = null }, label = { Text(tr("Horizontal", "ಅಡ್ಡಲಾಗಿ")) }, enabled = !busy)
+                    FilterChip(selected = !horizontal, onClick = { horizontal = false; preview = null }, label = { Text(tr("Vertical", "ಲಂಬವಾಗಿ")) }, enabled = !busy)
                 }
             }
             if (title == "Image Watermark") {
-                OutlinedTextField(watermark, { watermark = it; preview = sources.firstOrNull() }, label = { Text("Watermark text") }, enabled = !busy, singleLine = true)
+                OutlinedTextField(watermark, { watermark = it; preview = sources.firstOrNull() }, label = { Text(tr("Watermark text", "ವಾಟರ್‌ಮಾರ್ಕ್ ಪಠ್ಯ")) }, enabled = !busy, singleLine = true)
             }
             if (merger || title == "Image Watermark") {
                 Button(enabled = !busy && if (merger) sources.size >= 2 else sources.isNotEmpty() && watermark.isNotBlank(), onClick = {
@@ -113,7 +115,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                 Image(it.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
                 Text("${it.width} × ${it.height} px")
                 if (title == "Image Metadata Remover") Text("Save a new PNG without copying original metadata.")
-                Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.png") }) { Text("Save PNG") }
+                Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.png") }) { Text(tr("Save PNG", "PNG ಉಳಿಸಿ")) }
                 OutlinedButton(enabled = !busy, onClick = {
                     val image = preview ?: return@OutlinedButton
                     val selectedFormat = "PNG"
@@ -130,9 +132,9 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                         } catch (e: Exception) { message = e.message ?: "Share failed" }
                         finally { busy = false }
                     }
-                }) { Text("Share image") }
+                }) { Text(tr("Share image", "ಚಿತ್ರ ಹಂಚಿಕೊಳ್ಳಿ")) }
             }
-            OutlinedButton(enabled = !busy, onClick = { sources = emptyList(); preview = null; metadata = emptyMap(); watermark = ""; message = "" }) { Text("Reset") }
+            OutlinedButton(enabled = !busy, onClick = { sources = emptyList(); preview = null; metadata = emptyMap(); watermark = ""; message = "" }) { Text(tr("Reset", "ಮರುಹೊಂದಿಸಿ")) }
             if (busy) CircularProgressIndicator()
             if (message.isNotBlank()) Text(message)
         }
