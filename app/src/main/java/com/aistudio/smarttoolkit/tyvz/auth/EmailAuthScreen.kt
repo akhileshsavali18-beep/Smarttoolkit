@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +61,16 @@ fun EmailAuthScreen(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf(false) }
+
+    LaunchedEffect(busy) {
+        if (busy) {
+            delay(30000)
+            if (busy) {
+                error = true
+                message = if (language == AppLanguage.KANNADA) "ಸಂಪರ್ಕ ತಡವಾಗಿದೆ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ. ಪ್ರತಿಕ್ರಿಯೆಗಾಗಿ ಕಾಯಿರಿ ಅಥವಾ ಹಿಂದಿರುಗಿ." else "Connection is taking longer than expected. Check your internet connection. Wait for a response or go back."
+            }
+        }
+    }
 
     BackHandler(enabled = true) {
         when (mode) {
@@ -180,6 +191,7 @@ fun EmailAuthScreen(
                             }
                             else -> {
                                 busy = true; error = false; message = null
+                                try {
                                 when (mode) {
                                     AuthMode.SIGN_IN -> AuthManager.signIn(email, password) {
                                         complete(it, "Signed in successfully.")
@@ -191,6 +203,9 @@ fun EmailAuthScreen(
                                         complete(it, authCopy(language, "resetSuccess"))
                                     }
                                 }
+                                } catch (e: Exception) {
+                                    complete(Result.failure<Unit>(e), "")
+                                }
                             }
                         }
                     },
@@ -198,7 +213,11 @@ fun EmailAuthScreen(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(authCopy(language, when (mode) {
+                    if (busy) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(authCopy(language, "busy"))
+                    } else Text(authCopy(language, when (mode) {
                         AuthMode.SIGN_IN -> "submitSignIn"
                         AuthMode.REGISTER -> "submitRegister"
                         AuthMode.RESET -> "submitReset"
@@ -206,13 +225,13 @@ fun EmailAuthScreen(
                 }
 
                 if (mode == AuthMode.SIGN_IN) {
-                    TextButton(onClick = { mode = AuthMode.RESET; message = null }) { Text(authCopy(language, "forgot")) }
-                    TextButton(onClick = { mode = AuthMode.REGISTER; message = null }) { Text(authCopy(language, "newAccount")) }
+                    TextButton(enabled = !busy, onClick = { mode = AuthMode.RESET; message = null }) { Text(authCopy(language, "forgot")) }
+                    TextButton(enabled = !busy, onClick = { mode = AuthMode.REGISTER; message = null }) { Text(authCopy(language, "newAccount")) }
                     TextButton(onClick = onContinueWithoutAccount) { Text(authCopy(language, "guest")) }
                 } else if (mode == AuthMode.REGISTER) {
-                    TextButton(onClick = { mode = AuthMode.SIGN_IN; message = null }) { Text(authCopy(language, "back")) }
+                    TextButton(enabled = !busy, onClick = { mode = AuthMode.SIGN_IN; message = null }) { Text(authCopy(language, "back")) }
                 } else {
-                    TextButton(onClick = { mode = AuthMode.SIGN_IN; message = null }) { Text(authCopy(language, "back")) }
+                    TextButton(enabled = !busy, onClick = { mode = AuthMode.SIGN_IN; message = null }) { Text(authCopy(language, "back")) }
                 }
             }
         }
