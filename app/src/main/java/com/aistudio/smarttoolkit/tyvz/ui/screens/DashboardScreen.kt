@@ -429,6 +429,46 @@ fun DashboardScreen(
                 testTag = "tool_card_image_flip"
             ),
             ToolDefinition(
+                screen = AppScreen.IMAGE_WATERMARK,
+                title = "Image Watermark",
+                description = "Add a text watermark to an image.",
+                icon = Icons.Default.AspectRatio,
+                category = ToolCategory.IMAGE_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_image_watermark"
+            ),
+            ToolDefinition(
+                screen = AppScreen.IMAGE_METADATA_VIEWER,
+                title = "Image Metadata Viewer",
+                description = "View image dimensions and available metadata.",
+                icon = Icons.Default.AspectRatio,
+                category = ToolCategory.IMAGE_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_image_metadata_viewer"
+            ),
+            ToolDefinition(
+                screen = AppScreen.IMAGE_METADATA_REMOVER,
+                title = "Image Metadata Remover",
+                description = "Export a new PNG without copying source metadata.",
+                icon = Icons.Default.AspectRatio,
+                category = ToolCategory.IMAGE_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_image_metadata_remover"
+            ),
+            ToolDefinition(
+                screen = AppScreen.IMAGE_MERGER,
+                title = "Image Merger",
+                description = "Combine 2 to 8 images horizontally or vertically.",
+                icon = Icons.Default.AspectRatio,
+                category = ToolCategory.IMAGE_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_image_merger"
+            ),
+            ToolDefinition(
                 screen = AppScreen.IMAGE_TO_PDF,
                 title = "Image to PDF Converter",
                 description = "Multi-image PDF creation with custom quality & A4 sizing.",
