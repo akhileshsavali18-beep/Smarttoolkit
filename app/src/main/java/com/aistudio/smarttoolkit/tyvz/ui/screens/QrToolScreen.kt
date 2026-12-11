@@ -83,6 +83,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ads.AdManager
@@ -274,6 +275,7 @@ fun QrToolScreen(
                                 label = "Content to encode",
                                 placeholder = "https://example.com",
                                 leadingIcon = Icons.Default.QrCode,
+                                keyboardType = KeyboardType.Text,
                                 testTag = "qr_text_input"
                             )
                         }
