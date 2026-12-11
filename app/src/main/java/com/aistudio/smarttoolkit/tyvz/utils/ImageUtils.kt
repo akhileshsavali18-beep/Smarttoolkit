@@ -30,21 +30,25 @@ object ImageUtils {
                 BitmapFactory.decodeStream(it, null, options)
             }
 
+            require(maxDimension > 0)
+            if (options.outWidth <= 0 || options.outHeight <= 0) return null
             var inSampleSize = 1
-            if (options.outHeight > maxDimension || options.outWidth > maxDimension) {
-                val halfHeight = options.outHeight / 2
-                val halfWidth = options.outWidth / 2
-                while ((halfHeight / inSampleSize) >= maxDimension && (halfWidth / inSampleSize) >= maxDimension) {
-                    inSampleSize *= 2
-                }
+            val longest = maxOf(options.outWidth, options.outHeight)
+            while (longest.toLong() / inSampleSize > maxDimension.toLong() * 2) {
+                inSampleSize *= 2
             }
-
-            val decodeOptions = BitmapFactory.Options().apply {
-                this.inSampleSize = inSampleSize
-            }
-
-            context.contentResolver.openInputStream(uri)?.use {
+            val decodeOptions = BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
+            val decoded = context.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it, null, decodeOptions)
+            } ?: return null
+            val actualLongest = maxOf(decoded.width, decoded.height)
+            if (actualLongest <= maxDimension) decoded else {
+                val ratio = maxDimension.toFloat() / actualLongest
+                val scaled = Bitmap.createScaledBitmap(decoded,
+                    (decoded.width * ratio).toInt().coerceAtLeast(1),
+                    (decoded.height * ratio).toInt().coerceAtLeast(1), true)
+                if (scaled !== decoded) decoded.recycle()
+                scaled
             }
         } catch (e: Exception) {
             e.printStackTrace()
