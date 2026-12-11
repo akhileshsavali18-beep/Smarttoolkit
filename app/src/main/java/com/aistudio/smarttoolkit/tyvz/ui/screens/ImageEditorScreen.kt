@@ -101,6 +101,20 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                         OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, false) } }) { Text("Vertical") }
                     }
                     "Image Cropper" -> {
+                        Text("Crop aspect ratio")
+                        listOf(listOf("1:1" to 1f, "4:3" to 4f/3f), listOf("16:9" to 16f/9f, "9:16" to 9f/16f)).forEach { ratios ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ratios.forEach { (label, ratio) ->
+                                    OutlinedButton(enabled = !busy, onClick = {
+                                        val w = minOf(bitmap.width, (bitmap.height * ratio).toInt()).coerceAtLeast(1)
+                                        val h = minOf(bitmap.height, (w / ratio).toInt()).coerceAtLeast(1)
+                                        x = ((bitmap.width - w) / 2).toString()
+                                        y = ((bitmap.height - h) / 2).toString()
+                                        width = w.toString(); height = h.toString()
+                                    }) { Text(label) }
+                                }
+                            }
+                        }
                         OutlinedTextField(x, { x = it }, label = { Text("Left (px)") }, singleLine = true, enabled = !busy)
                         OutlinedTextField(y, { y = it }, label = { Text("Top (px)") }, singleLine = true, enabled = !busy)
                         OutlinedTextField(width, { width = it }, label = { Text("Width (px)") }, singleLine = true, enabled = !busy)
@@ -123,6 +137,23 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                     Slider(value = quality, onValueChange = { quality = it }, valueRange = 1f..100f, enabled = !busy)
                 }
                 Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text("Save image") }
+                OutlinedButton(enabled = !busy, onClick = {
+                    val image = preview ?: return@OutlinedButton
+                    val selectedFormat = format
+                    val selectedQuality = quality.toInt()
+                    busy = true
+                    scope.launch {
+                        try {
+                            val file = withContext(Dispatchers.IO) {
+                                val bytes = ImageEditUtils.encode(image, selectedFormat, selectedQuality)
+                                ImageUtils.saveBytesToCacheFile(context, bytes, "APS_${System.currentTimeMillis()}.${selectedFormat.lowercase()}")
+                            }
+                            val type = when (selectedFormat) { "JPG" -> "image/jpeg"; "WEBP" -> "image/webp"; else -> "image/png" }
+                            ImageUtils.shareFile(context, file, type)
+                        } catch (e: Exception) { message = e.message ?: "Share failed" }
+                        finally { busy = false }
+                    }
+                }) { Text("Share image") }
                 OutlinedButton(enabled = !busy, onClick = {
                     preview = original
                     x = "0"; y = "0"; width = original?.width.toString(); height = original?.height.toString()
