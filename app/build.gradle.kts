@@ -107,6 +107,7 @@ dependencies {
   implementation(libs.user.messaging.platform)
   implementation(libs.billing)
   implementation("com.razorpay:checkout:1.6.41")
+  implementation("com.tom-roush:pdfbox-android:2.0.27.0")
   implementation(libs.zxing.core)
   implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
