@@ -114,6 +114,23 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                 Text("${it.width} × ${it.height} px")
                 if (title == "Image Metadata Remover") Text("Save a new PNG without copying original metadata.")
                 Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.png") }) { Text("Save PNG") }
+                OutlinedButton(enabled = !busy, onClick = {
+                    val image = preview ?: return@OutlinedButton
+                    val selectedFormat = "PNG"
+                    val selectedQuality = 100
+                    busy = true
+                    scope.launch {
+                        try {
+                            val file = withContext(Dispatchers.IO) {
+                                val bytes = ImageEditUtils.encode(image, selectedFormat, selectedQuality)
+                                ImageUtils.saveBytesToCacheFile(context, bytes, "APS_${System.currentTimeMillis()}.${selectedFormat.lowercase()}")
+                            }
+                            val type = when (selectedFormat) { "JPG" -> "image/jpeg"; "WEBP" -> "image/webp"; else -> "image/png" }
+                            ImageUtils.shareFile(context, file, type)
+                        } catch (e: Exception) { message = e.message ?: "Share failed" }
+                        finally { busy = false }
+                    }
+                }) { Text("Share image") }
             }
             OutlinedButton(enabled = !busy, onClick = { sources = emptyList(); preview = null; metadata = emptyMap(); watermark = ""; message = "" }) { Text("Reset") }
             if (busy) CircularProgressIndicator()
