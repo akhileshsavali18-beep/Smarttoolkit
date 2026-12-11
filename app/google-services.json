@@ -7,6 +7,35 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:305662447717:android:08a6f254e57eadf6b9368c",
+        "android_client_info": {
+          "package_name": "com.a28technologies.apstools"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "305662447717-augtn2ds11h3e22qs2qhci0hjtfkutqo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBhu35r2I63ofPgwLO4RshlYoH8g9v_qmA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "305662447717-augtn2ds11h3e22qs2qhci0hjtfkutqo.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:305662447717:android:470387c036ca4576b9368c",
         "android_client_info": {
           "package_name": "com.aistudio.smarttoolkit.tyvz"
