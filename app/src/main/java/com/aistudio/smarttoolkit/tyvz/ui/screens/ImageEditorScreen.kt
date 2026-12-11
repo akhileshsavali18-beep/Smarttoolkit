@@ -31,6 +31,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ImageEditorScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
+    val kannada = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "kn"
+    fun tr(en: String, kn: String) = if (kannada) kn else en
     val scope = rememberCoroutineScope()
     var original by remember { mutableStateOf<Bitmap?>(null) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
@@ -89,11 +91,11 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = {
-        TextButton(onClick = onBack) { Text("Back") }
+        TextButton(onClick = onBack) { Text(tr("Back", "ಹಿಂದೆ")) }
     }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { picker.launch("image/*") }, enabled = !busy) { Text("Select image") }
+            Button(onClick = { picker.launch("image/*") }, enabled = !busy) { Text(tr("Select image", "ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ")) }
             preview?.let { bitmap ->
                 if (title == "Image Cropper") {
                     val cropColor = MaterialTheme.colorScheme.primary
@@ -131,7 +133,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                             drawRect(cropColor, Offset(left + a * scale, top + b * scale), Size(w * scale, h * scale), style = Stroke(3.dp.toPx()))
                         }
                     }
-                    Text("Drag across the image to select the crop area")
+                    Text(tr("Drag across the image to select the crop area", "ಕತ್ತರಿಸುವ ಭಾಗವನ್ನು ಬೆರಳಿನಿಂದ ಆಯ್ಕೆಮಾಡಿ"))
                 } else {
                     Image(bitmap.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
                 }
@@ -143,11 +145,11 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                         }
                     }
                     "Image Flip" -> {
-                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, true) } }) { Text("Horizontal") }
-                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, false) } }) { Text("Vertical") }
+                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, true) } }) { Text(tr("Horizontal", "ಅಡ್ಡಲಾಗಿ")) }
+                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, false) } }) { Text(tr("Vertical", "ಲಂಬವಾಗಿ")) }
                     }
                     "Image Cropper" -> {
-                        Text("Crop aspect ratio")
+                        Text(tr("Crop aspect ratio", "ಚಿತ್ರದ ಅನುಪಾತ"))
                         listOf(listOf("1:1" to 1f, "4:3" to 4f/3f), listOf("16:9" to 16f/9f, "9:16" to 9f/16f)).forEach { ratios ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ratios.forEach { (label, ratio) ->
@@ -161,16 +163,16 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                                 }
                             }
                         }
-                        OutlinedTextField(x, { x = it }, label = { Text("Left (px)") }, singleLine = true, enabled = !busy)
-                        OutlinedTextField(y, { y = it }, label = { Text("Top (px)") }, singleLine = true, enabled = !busy)
-                        OutlinedTextField(width, { width = it }, label = { Text("Width (px)") }, singleLine = true, enabled = !busy)
-                        OutlinedTextField(height, { height = it }, label = { Text("Height (px)") }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(x, { x = it }, label = { Text(tr("Left (px)", "ಎಡ (px)")) }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(y, { y = it }, label = { Text(tr("Top (px)", "ಮೇಲೆ (px)")) }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(width, { width = it }, label = { Text(tr("Width (px)", "ಅಗಲ (px)")) }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(height, { height = it }, label = { Text(tr("Height (px)", "ಎತ್ತರ (px)")) }, singleLine = true, enabled = !busy)
                         Button(enabled = !busy, onClick = {
                             val a = x.toIntOrNull(); val b = y.toIntOrNull()
                             val w = width.toIntOrNull(); val h = height.toIntOrNull()
                             if (a == null || b == null || w == null || h == null) message = "Enter valid pixel values"
                             else edit { ImageEditUtils.crop(it, a, b, w, h) }
-                        }) { Text("Apply crop") }
+                        }) { Text(tr("Apply crop", "ಕತ್ತರಿಸಿ")) }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,7 +184,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                     Text("Quality: ${quality.toInt()}%")
                     Slider(value = quality, onValueChange = { quality = it }, valueRange = 1f..100f, enabled = !busy)
                 }
-                Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text("Save image") }
+                Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text(tr("Save image", "ಚಿತ್ರ ಉಳಿಸಿ")) }
                 OutlinedButton(enabled = !busy, onClick = {
                     val image = preview ?: return@OutlinedButton
                     val selectedFormat = format
@@ -199,12 +201,12 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                         } catch (e: Exception) { message = e.message ?: "Share failed" }
                         finally { busy = false }
                     }
-                }) { Text("Share image") }
+                }) { Text(tr("Share image", "ಚಿತ್ರ ಹಂಚಿಕೊಳ್ಳಿ")) }
                 OutlinedButton(enabled = !busy, onClick = {
                     preview = original
                     x = "0"; y = "0"; width = original?.width.toString(); height = original?.height.toString()
                     message = ""
-                }) { Text("Reset") }
+                }) { Text(tr("Reset", "ಮರುಹೊಂದಿಸಿ")) }
             }
             if (busy) CircularProgressIndicator()
             if (message.isNotBlank()) Text(message)
