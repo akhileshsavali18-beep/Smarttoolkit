@@ -389,6 +389,46 @@ fun DashboardScreen(
                 testTag = "tool_card_resizer"
             ),
             ToolDefinition(
+                screen = AppScreen.IMAGE_CROPPER,
+                title = "Image Cropper",
+                description = "Crop images using pixel coordinates.",
+                icon = Icons.Default.AspectRatio,
+                category = ToolCategory.IMAGE_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_image_cropper"
+            ),
+            ToolDefinition(
+                screen = AppScreen.IMAGE_CONVERTER,
+                title = "Image Converter",
+                description = "Convert images to JPG, PNG or WEBP.",
+                icon = Icons.Default.AspectRatio,
+                category = ToolCategory.IMAGE_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_image_converter"
+            ),
+            ToolDefinition(
+                screen = AppScreen.IMAGE_ROTATE,
+                title = "Image Rotate",
+                description = "Rotate images by 90, 180 or 270 degrees.",
+                icon = Icons.Default.AspectRatio,
+                category = ToolCategory.IMAGE_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_image_rotate"
+            ),
+            ToolDefinition(
+                screen = AppScreen.IMAGE_FLIP,
+                title = "Image Flip",
+                description = "Flip images horizontally or vertically.",
+                icon = Icons.Default.AspectRatio,
+                category = ToolCategory.IMAGE_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_image_flip"
+            ),
+            ToolDefinition(
                 screen = AppScreen.IMAGE_TO_PDF,
                 title = "Image to PDF Converter",
                 description = "Multi-image PDF creation with custom quality & A4 sizing.",
