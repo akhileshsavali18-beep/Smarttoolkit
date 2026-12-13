@@ -77,7 +77,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
             }
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(when (title) {
+    Scaffold(topBar = { ImageToolHeader(title = when (title) {
         "Image Cropper" -> tr("Image Cropper", "ಚಿತ್ರ ಕತ್ತರಿಸುವಿಕೆ")
         "Image Converter" -> tr("Image Converter", "ಚಿತ್ರ ಸ್ವರೂಪ ಪರಿವರ್ತನೆ")
         "Image Rotate" -> tr("Image Rotate", "ಚಿತ್ರ ತಿರುಗಿಸಿ")
@@ -87,14 +87,11 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
         "Image Metadata Remover" -> tr("Image Metadata Remover", "ಚಿತ್ರದ ಮಾಹಿತಿ ತೆಗೆದುಹಾಕಿ")
         "Image Merger" -> tr("Image Merger", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ")
         else -> title
-    }) }, navigationIcon = {
-        TextButton(onClick = onBack) { Text(tr("Back", "ಹಿಂದೆ")) }
-    }) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(enabled = !busy, onClick = { if (merger) multiple.launch("image/*") else single.launch("image/*") }) {
-                Text(if (merger) "Select 2–8 images" else "Select image")
-            }
+    }, busy = busy, onBack = onBack, onReset = { sources = emptyList(); preview = null; metadata = emptyMap(); watermark = ""; message = "" }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ImageToolPicker(title, sources.isNotEmpty() || metadata.isNotEmpty(), busy, kannada) { if (merger) multiple.launch("image/*") else single.launch("image/*") }
+            if (sources.isNotEmpty() || metadata.isNotEmpty()) ImageToolCard {
             metadata.forEach { (key, value) -> Text("$key: $value") }
             if (merger) {
                 Text("${sources.size} images selected")
@@ -147,6 +144,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                 }) { Text(tr("Share image", "ಚಿತ್ರ ಹಂಚಿಕೊಳ್ಳಿ")) }
             }
             OutlinedButton(enabled = !busy, onClick = { sources = emptyList(); preview = null; metadata = emptyMap(); watermark = ""; message = "" }) { Text(tr("Reset", "ಮರುಹೊಂದಿಸಿ")) }
+            }
             if (busy) CircularProgressIndicator()
             if (message.isNotBlank()) Text(message)
         }
