@@ -166,8 +166,6 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.R
 import com.aistudio.smarttoolkit.tyvz.ads.StickyBannerAd
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
-import com.aistudio.smarttoolkit.tyvz.auth.AuthManager
-import com.aistudio.smarttoolkit.tyvz.auth.EmailAuthScreen
 import com.aistudio.smarttoolkit.tyvz.ui.components.ProUpgradeDialog
 import com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager
 import com.aistudio.smarttoolkit.tyvz.model.AppLanguage
@@ -346,9 +344,6 @@ fun DashboardScreen(
     var selectedCategoryFilter by rememberSaveable { mutableStateOf(ToolCategory.ALL) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showCoffeeDialog by remember { mutableStateOf(false) }
-    var showEmailAuth by rememberSaveable { mutableStateOf(false) }
-    var authRefresh by remember { mutableStateOf(0) }
-    val signedInEmail = remember(authRefresh) { AuthManager.currentUser?.email }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var updateProgress by remember { mutableStateOf(0) }
@@ -1261,22 +1256,9 @@ fun DashboardScreen(
                     onBrowseTools = { activeTab = NavTab.CATEGORIES }
                 )
 
-                NavTab.PROFILE -> if (showEmailAuth) {
-                    BackHandler(enabled = true) { showEmailAuth = false }
-                    EmailAuthScreen(
-                        language = appLanguage,
-                        onBack = { showEmailAuth = false },
-                        onSignedIn = { authRefresh++; showEmailAuth = false },
-                        onContinueWithoutAccount = { showEmailAuth = false }
-                    )
-                } else ProfileTabContent(
+                NavTab.PROFILE -> ProfileTabContent(
                     listState = profileListState,
                     language = appLanguage,
-                    accountEmail = signedInEmail,
-                    onAccountAction = {
-                        if (AuthManager.currentUser == null) showEmailAuth = true
-                        else { AuthManager.signOut(); authRefresh++ }
-                    },
                     onShareApp = { shareAppAction() },
                     onPrivacyPolicy = {
                         HapticUtils.performClick(context)
@@ -1769,8 +1751,6 @@ private fun FavoritesTabContent(
 private fun ProfileTabContent(
     listState: LazyListState,
     language: AppLanguage,
-    accountEmail: String?,
-    onAccountAction: () -> Unit,
     onShareApp: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     onBuyCoffee: () -> Unit,
@@ -1782,56 +1762,6 @@ private fun ProfileTabContent(
         state = listState,
         modifier = Modifier.fillMaxSize()
     ) {
-        item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
-                    Text(when (language) {
-                        AppLanguage.KANNADA -> "APS TOOLS ಖಾತೆ"
-                        AppLanguage.TELUGU -> "APS TOOLS ఖాతా"
-                        AppLanguage.TAMIL -> "APS TOOLS கணக்கு"
-                        AppLanguage.MARATHI -> "APS TOOLS खाते"
-                        AppLanguage.HINDI -> "APS TOOLS खाता"
-                        else -> "APS TOOLS Account"
-                    }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = accountEmail ?: when (language) {
-                            AppLanguage.KANNADA -> "ಖಾತೆಗೆ ಪ್ರವೇಶಿಸಿಲ್ಲ. PRO ಚಂದಾದಾರಿಕೆಗೆ ಖಾತೆ ಅಗತ್ಯ."
-                            AppLanguage.TELUGU -> "సైన్ ఇన్ కాలేదు. PRO కోసం ఖాతా అవసరం."
-                            AppLanguage.TAMIL -> "உள்நுழையவில்லை. PRO சந்தாவிற்கு கணக்கு தேவை."
-                            AppLanguage.MARATHI -> "साइन इन केलेले नाही. PRO साठी खाते आवश्यक आहे."
-                            AppLanguage.HINDI -> "साइन इन नहीं है। PRO सदस्यता के लिए खाता आवश्यक है।"
-                            else -> "Not signed in. An account is required for PRO."
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = onAccountAction, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (accountEmail == null) when (language) {
-                            AppLanguage.KANNADA -> "ಪ್ರವೇಶಿಸಿ / ಖಾತೆ ರಚಿಸಿ"
-                            AppLanguage.TELUGU -> "సైన్ ఇన్ / ఖాతా సృష్టించండి"
-                            AppLanguage.TAMIL -> "உள்நுழை / கணக்கை உருவாக்கு"
-                            AppLanguage.MARATHI -> "साइन इन / खाते तयार करा"
-                            AppLanguage.HINDI -> "साइन इन / खाता बनाएं"
-                            else -> "Sign in / Create account"
-                        } else when (language) {
-                            AppLanguage.KANNADA -> "ಖಾತೆಯಿಂದ ಹೊರಹೋಗಿ"
-                            AppLanguage.TELUGU -> "సైన్ అవుట్"
-                            AppLanguage.TAMIL -> "வெளியேறு"
-                            AppLanguage.MARATHI -> "साइन आउट"
-                            AppLanguage.HINDI -> "साइन आउट"
-                            else -> "Sign out"
-                        })
-                    }
-                }
-            }
-        }
-
         // App Profile Card Header
         item {
             Card(
