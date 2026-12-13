@@ -92,7 +92,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
             }
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(when (title) {
+    Scaffold(topBar = { ImageToolHeader(title = when (title) {
         "Image Cropper" -> tr("Image Cropper", "ಚಿತ್ರ ಕತ್ತರಿಸುವಿಕೆ")
         "Image Converter" -> tr("Image Converter", "ಚಿತ್ರ ಸ್ವರೂಪ ಪರಿವರ್ತನೆ")
         "Image Rotate" -> tr("Image Rotate", "ಚಿತ್ರ ತಿರುಗಿಸಿ")
@@ -102,13 +102,12 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
         "Image Metadata Remover" -> tr("Image Metadata Remover", "ಚಿತ್ರದ ಮಾಹಿತಿ ತೆಗೆದುಹಾಕಿ")
         "Image Merger" -> tr("Image Merger", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ")
         else -> title
-    }) }, navigationIcon = {
-        TextButton(onClick = onBack) { Text(tr("Back", "ಹಿಂದೆ")) }
-    }) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { picker.launch("image/*") }, enabled = !busy) { Text(tr("Select image", "ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ")) }
+    }, busy = busy, onBack = onBack, onReset = { original = null; preview = null; x = "0"; y = "0"; width = ""; height = ""; message = "" }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ImageToolPicker(title, preview != null, busy, kannada) { picker.launch("image/*") }
             preview?.let { bitmap ->
+                ImageToolCard {
                 if (title == "Image Cropper") {
                     val cropColor = MaterialTheme.colorScheme.primary
                     Box(Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height).heightIn(max = 320.dp)) {
@@ -219,6 +218,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                     x = "0"; y = "0"; width = original?.width.toString(); height = original?.height.toString()
                     message = ""
                 }) { Text(tr("Reset", "ಮರುಹೊಂದಿಸಿ")) }
+            }
             }
             if (busy) CircularProgressIndicator()
             if (message.isNotBlank()) Text(message)
