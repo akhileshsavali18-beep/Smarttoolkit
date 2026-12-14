@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -51,7 +52,7 @@ fun PdfMergeScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF Merger") }, navigationIcon = {
+        TopAppBar(title = { Text("PDF Merger", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
@@ -60,8 +61,7 @@ fun PdfMergeScreen(onBack: () -> Unit) {
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Combine 2–20 PDF files in the order shown.")
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Select PDFs") }
+            PdfSelectionCard("Select PDFs", "Combine 2–20 PDF files in the order shown.", Icons.Default.MergeType, "Select PDFs", !busy) { picker.launch(arrayOf("application/pdf")) }
             inputs.forEachIndexed { index, uri ->
                 val name = remember(uri) {
                     runCatching {
