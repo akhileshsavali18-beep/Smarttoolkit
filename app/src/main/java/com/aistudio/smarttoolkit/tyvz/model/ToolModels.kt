@@ -14,6 +14,7 @@ enum class AppScreen {
     IMAGE_TO_PDF,
     PDF_MERGER,
     PDF_SPLITTER,
+    PDF_TO_IMAGE,
     GST_CALCULATOR,
     LOAN_EMI_CALCULATOR,
     AGE_CALCULATOR,
