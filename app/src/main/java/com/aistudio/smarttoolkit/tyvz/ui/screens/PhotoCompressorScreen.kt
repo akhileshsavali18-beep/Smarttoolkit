@@ -150,6 +150,8 @@ fun PhotoCompressorScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     IconButton(
                         onClick = {
                             selectedUri = null
