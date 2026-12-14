@@ -139,6 +139,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
             label = "screen_navigation"
         ) { screen ->
             saveableStateHolder.SaveableStateProvider(screen.name) {
+                androidx.compose.runtime.CompositionLocalProvider(com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen provides screen) {
                 when (screen) {
                 AppScreen.SPLASH -> SplashScreen(
                     onSplashFinished = { currentScreen = AppScreen.DASHBOARD }
@@ -339,6 +340,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                     onBack = { currentScreen = AppScreen.DASHBOARD }
                 )
             }
+                }
             }
         }
     }
