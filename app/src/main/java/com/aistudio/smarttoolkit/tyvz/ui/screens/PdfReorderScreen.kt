@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -73,7 +74,7 @@ fun PdfReorderScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF Reorder") }, navigationIcon = {
+        TopAppBar(title = { Text("PDF Reorder", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
@@ -81,8 +82,7 @@ fun PdfReorderScreen(onBack: () -> Unit) {
         })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Change page order without removing or duplicating pages.")
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Select PDF") }
+            PdfSelectionCard("Select PDF", "Change page order without removing or duplicating pages.", Icons.Default.SwapVert, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
                 Text("Total pages: $count")
                 OutlinedTextField(value = selection, onValueChange = { selection = it },
