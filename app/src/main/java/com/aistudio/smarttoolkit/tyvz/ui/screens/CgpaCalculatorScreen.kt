@@ -100,6 +100,8 @@ fun CgpaCalculatorScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     IconButton(onClick = {
                         HapticUtils.performClick(context)
                         cgpaInput = "8.0"
