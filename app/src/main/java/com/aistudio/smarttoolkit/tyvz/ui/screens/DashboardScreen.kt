@@ -478,6 +478,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_merger"
             ),
             ToolDefinition(
+                screen = AppScreen.PDF_ROTATE,
+                title = "PDF Rotate",
+                description = "Rotate selected PDF pages by 90, 180 or 270 degrees.",
+                icon = Icons.Default.PictureAsPdf,
+                category = ToolCategory.PDF_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_pdf_rotate"
+            ),
+            ToolDefinition(
                 screen = AppScreen.PDF_EXTRACTOR,
                 title = "PDF Page Extractor",
                 description = "Extract selected PDF pages and ranges offline.",
