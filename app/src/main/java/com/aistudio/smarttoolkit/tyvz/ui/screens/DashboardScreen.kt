@@ -152,6 +152,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -1411,7 +1412,7 @@ private fun HomeTabContent(
                                 Column(Modifier.padding(12.dp)) {
                                     Icon(tools.first().icon, contentDescription = null, tint = ApsBlue)
                                     Text(category.title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("${tools.size} tools", fontSize = 11.sp)
+                                    Text(if (tools.size == 1) "1 tool" else "${tools.size} tools", fontSize = 11.sp)
                                 }
                             }
                         }
@@ -1934,24 +1935,29 @@ private fun SettingsActionRow(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.4f
     Card(
         shape = RoundedCornerShape(22.dp),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)
     ) {
         Column(
-            Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF111827), Color(0xFF28354A)))).padding(18.dp)
+            Modifier.fillMaxWidth().background(Brush.linearGradient(if (dark) listOf(Color(0xFF173B75), Color(0xFF2359A8)) else listOf(Color(0xFF1E40AF), Color(0xFF2563EB)))).padding(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = Color(0xFFFBBF24))
+                Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = Color.White)
                 Spacer(Modifier.width(8.dp))
-                Text("APS TOOLS PRO", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
+                Text("APS TOOLS PRO", color = Color.White, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(10.dp))
             Text(if (isPremium) "PRO membership" else "Upgrade your experience", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             Spacer(Modifier.height(4.dp))
             Text(if (isPremium) "View membership details" else "Explore PRO membership", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
             Spacer(Modifier.height(12.dp))
-            Text(if (isPremium) "View PRO →" else "Explore PRO →", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (isPremium) "View PRO" else "Explore PRO", color = Color.White, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+            }
         }
     }
 }
