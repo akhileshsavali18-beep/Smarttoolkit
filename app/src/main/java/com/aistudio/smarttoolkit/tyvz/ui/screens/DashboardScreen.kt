@@ -1790,7 +1790,7 @@ private fun ProfileTabContent(
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(14.dp)) {
                     Text("ABOUT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Learn how information is handled", onPrivacyPolicy)
+                    SettingsActionRow(Icons.Default.Public, "App Website", "Visit the APS Tools website", onPrivacyPolicy)
                     HorizontalDivider()
                     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
                     Text("Version $version", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
