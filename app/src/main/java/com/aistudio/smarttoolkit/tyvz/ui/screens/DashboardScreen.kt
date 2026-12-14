@@ -85,6 +85,9 @@ import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Public
@@ -305,14 +308,15 @@ enum class NavTab(val title: String, val selectedIcon: ImageVector, val unselect
     HOME("Home", Icons.Filled.Home, Icons.Outlined.Home),
     CATEGORIES("Categories", Icons.Filled.Category, Icons.Outlined.Category),
     FAVOURITES("Favourites", Icons.Filled.Star, Icons.Outlined.StarBorder),
-    PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person);
+    HISTORY("History", Icons.Filled.History, Icons.Filled.History),
+    PROFILE("Settings", Icons.Filled.Settings, Icons.Outlined.Settings);
 
     fun localizedTitle(language: AppLanguage): String = when (language) {
-        AppLanguage.KANNADA -> when (this) { HOME -> "ಮುಖಪುಟ"; CATEGORIES -> "ವಿಭಾಗಗಳು"; FAVOURITES -> "ಮೆಚ್ಚಿನವು"; PROFILE -> "ಪ್ರೊಫೈಲ್" }
-        AppLanguage.TELUGU -> when (this) { HOME -> "హోమ్"; CATEGORIES -> "వర్గాలు"; FAVOURITES -> "ఇష్టమైనవి"; PROFILE -> "ప్రొఫైల్" }
-        AppLanguage.TAMIL -> when (this) { HOME -> "முகப்பு"; CATEGORIES -> "வகைகள்"; FAVOURITES -> "பிடித்தவை"; PROFILE -> "சுயவிவரம்" }
-        AppLanguage.MARATHI -> when (this) { HOME -> "मुख्यपृष्ठ"; CATEGORIES -> "विभाग"; FAVOURITES -> "आवडते"; PROFILE -> "प्रोफाइल" }
-        AppLanguage.HINDI -> when (this) { HOME -> "होम"; CATEGORIES -> "श्रेणियाँ"; FAVOURITES -> "पसंदीदा"; PROFILE -> "प्रोफ़ाइल" }
+        AppLanguage.KANNADA -> when (this) { HOME -> "ಮುಖಪುಟ"; CATEGORIES -> "ವಿಭಾಗಗಳು"; FAVOURITES -> "ಮೆಚ್ಚಿನವು"; PROFILE -> "ಸೆಟ್ಟಿಂಗ್ಸ್"; HISTORY -> "ಇತಿಹಾಸ" }
+        AppLanguage.TELUGU -> when (this) { HOME -> "హోమ్"; CATEGORIES -> "వర్గాలు"; FAVOURITES -> "ఇష్టమైనవి"; PROFILE -> "సెట్టింగ్స్"; HISTORY -> "చరిత్ర" }
+        AppLanguage.TAMIL -> when (this) { HOME -> "முகப்பு"; CATEGORIES -> "வகைகள்"; FAVOURITES -> "பிடித்தவை"; PROFILE -> "அமைப்புகள்"; HISTORY -> "வரலாறு" }
+        AppLanguage.MARATHI -> when (this) { HOME -> "मुख्यपृष्ठ"; CATEGORIES -> "विभाग"; FAVOURITES -> "आवडते"; PROFILE -> "सेटिंग्ज"; HISTORY -> "इतिहास" }
+        AppLanguage.HINDI -> when (this) { HOME -> "होम"; CATEGORIES -> "श्रेणियाँ"; FAVOURITES -> "पसंदीदा"; PROFILE -> "सेटिंग्स"; HISTORY -> "इतिहास" }
         else -> title
     }
 }
@@ -340,6 +344,7 @@ fun DashboardScreen(
     val homeListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val categoriesListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val favouritesListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val historyListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val profileListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     var selectedCategoryFilter by rememberSaveable { mutableStateOf(ToolCategory.ALL) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
@@ -1149,7 +1154,7 @@ fun DashboardScreen(
                     modifier = Modifier.testTag("sticky_banner_ad")
                 )
 
-                // Modern 4-Tab Bottom Navigation Bar
+                // Five-tab bottom navigation
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 6.dp,
@@ -1174,7 +1179,9 @@ fun DashboardScreen(
                                 Text(
                                     text = tab.localizedTitle(appLanguage),
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 11.sp
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
@@ -1237,6 +1244,21 @@ fun DashboardScreen(
                     onNavigateToTool = onNavigateToTool,
                     onBrowseTools = { activeTab = NavTab.CATEGORIES }
                 )
+
+                NavTab.HISTORY -> LazyColumn(
+                    state = historyListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item { Text("Recently used tools", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                    if (recentTools.isEmpty()) item { Text("No recently used tools yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    items(recentTools) { tool ->
+                        DashboardToolCard(tool = tool, isFavorite = tool.screen.name in favoriteScreens,
+                            onToggleFavorite = { preferencesManager.toggleFavorite(tool.screen.name) },
+                            onClick = { onNavigateToTool(tool.screen) })
+                    }
+                }
 
                 NavTab.PROFILE -> ProfileTabContent(
                     listState = profileListState,
