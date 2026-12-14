@@ -68,6 +68,7 @@ fun GstCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val historyScreen = com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen.current
     var amountInput by remember { mutableStateOf("") }
     var customRateInput by remember { mutableStateOf("") }
     var selectedStandardRate by remember { mutableStateOf<Double?>(18.0) }
@@ -331,6 +332,16 @@ fun GstCalculatorScreen(
                         )
                     }
                 }
+            }
+
+            if (parsedAmount > 0 && parsedAmount.isFinite() && activeRate.isFinite() && (!isCustomRate || customRateInput.toDoubleOrNull() != null)) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context)
+                            .recordResult(historyScreen.name, copySummary)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Save result to history") }
             }
 
             // Output Summary Cards
