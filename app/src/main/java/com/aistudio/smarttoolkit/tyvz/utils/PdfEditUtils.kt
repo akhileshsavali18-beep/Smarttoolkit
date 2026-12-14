@@ -8,6 +8,22 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 
 object PdfEditUtils {
+    fun protect(context: Context, input: Uri, output: Uri, password: String) {
+        require(input != output && password.length in 8..64 && password.all { it.code in 33..126 })
+        PDFBoxResourceLoader.init(context.applicationContext)
+        requireNotNull(context.contentResolver.openInputStream(input)).use { stream ->
+            PDDocument.load(stream).use { doc ->
+                require(!doc.isEncrypted)
+                val owner = java.util.UUID.randomUUID().toString() + java.util.UUID.randomUUID().toString()
+                val policy = com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy(
+                    owner, password, com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission())
+                policy.encryptionKeyLength = 256
+                doc.protect(policy)
+                requireNotNull(context.contentResolver.openOutputStream(output, "wt")).use { doc.save(it) }
+            }
+        }
+    }
+
     fun watermark(context: Context, input: Uri, output: Uri, label: String, fontSize: Float, opacity: Float, angle: Float, color: Int) {
         require(input != output && label.isNotBlank() && label.length <= 100)
         require(fontSize in 12f..100f && opacity in 0.1f..1f)
