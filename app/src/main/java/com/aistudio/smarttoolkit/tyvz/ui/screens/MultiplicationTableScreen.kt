@@ -95,6 +95,8 @@ fun MultiplicationTableScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     IconButton(
                         onClick = {
                             copyToClipboard(context, tableTextCopy, "Multiplication table copied")
