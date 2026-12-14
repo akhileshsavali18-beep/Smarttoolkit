@@ -149,6 +149,8 @@ fun ImageResizerScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     IconButton(
                         onClick = {
                             originalBitmap = null
