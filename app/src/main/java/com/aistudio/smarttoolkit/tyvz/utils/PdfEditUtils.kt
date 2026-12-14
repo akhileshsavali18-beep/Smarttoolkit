@@ -8,6 +8,29 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 
 object PdfEditUtils {
+    fun reorder(context: Context, input: Uri, output: Uri, order: List<Int>) {
+        require(input != output)
+        PDFBoxResourceLoader.init(context.applicationContext)
+        requireNotNull(context.contentResolver.openInputStream(input)).use { stream ->
+            PDDocument.load(stream).use { doc ->
+                require(!doc.isEncrypted)
+                val original = doc.pages.toList()
+                require(order.size == original.size && order.toSet() == (1..original.size).toSet())
+                val tree = doc.pages
+                // Materialize inherited page attributes before moving pages.
+                original.forEach { page ->
+                    page.mediaBox = page.mediaBox
+                    page.cropBox = page.cropBox
+                    page.rotation = page.rotation
+                    page.resources?.let { page.resources = it }
+                }
+                original.forEach { tree.remove(it) }
+                order.forEach { tree.add(original[it - 1]) }
+                requireNotNull(context.contentResolver.openOutputStream(output, "wt")).use { doc.save(it) }
+            }
+        }
+    }
+
     fun rotate(context: Context, input: Uri, output: Uri, pages: List<Int>, degrees: Int) {
         require(input != output && degrees in listOf(90, 180, 270))
         PDFBoxResourceLoader.init(context.applicationContext)
