@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -56,7 +57,7 @@ fun PdfWatermarkScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF Watermark") }, navigationIcon = {
+        TopAppBar(title = { Text("PDF Watermark", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
@@ -64,8 +65,7 @@ fun PdfWatermarkScreen(onBack: () -> Unit) {
         })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Add a centered text watermark to every PDF page offline.")
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Select PDF") }
+            PdfSelectionCard("Select PDF", "Add a centered text watermark to every PDF page offline.", Icons.Default.BrandingWatermark, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
                 Text("PDF selected")
                 OutlinedTextField(value = label, onValueChange = { if (it.length <= 100) label = it }, label = { Text("Watermark text") },
