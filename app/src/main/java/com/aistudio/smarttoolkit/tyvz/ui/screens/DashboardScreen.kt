@@ -478,6 +478,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_merger"
             ),
             ToolDefinition(
+                screen = AppScreen.PDF_EXTRACTOR,
+                title = "PDF Page Extractor",
+                description = "Extract selected PDF pages and ranges offline.",
+                icon = Icons.Default.PictureAsPdf,
+                category = ToolCategory.PDF_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_pdf_extractor"
+            ),
+            ToolDefinition(
                 screen = AppScreen.PDF_COMPRESSOR,
                 title = "PDF Compressor",
                 description = "Reduce PDF file size offline.",
