@@ -24,7 +24,7 @@ internal fun ImageToolHeader(title: String, busy: Boolean, onBack: () -> Unit, o
     CenterAlignedTopAppBar(
         title = { Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 2, textAlign = TextAlign.Center) },
         navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-        actions = { IconButton(onClick = onReset, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } },
+        actions = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions();  IconButton(onClick = onReset, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
     )
 }
