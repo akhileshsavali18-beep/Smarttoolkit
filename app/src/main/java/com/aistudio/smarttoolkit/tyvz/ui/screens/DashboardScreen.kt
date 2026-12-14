@@ -478,6 +478,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_merger"
             ),
             ToolDefinition(
+                screen = AppScreen.PDF_TO_IMAGE,
+                title = "PDF to Image",
+                description = "Convert PDF pages to JPG or PNG offline.",
+                icon = Icons.Default.PictureAsPdf,
+                category = ToolCategory.PDF_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_pdf_to_image"
+            ),
+            ToolDefinition(
                 screen = AppScreen.PDF_SPLITTER,
                 title = "PDF Splitter",
                 description = "Split a PDF into smaller documents offline.",
