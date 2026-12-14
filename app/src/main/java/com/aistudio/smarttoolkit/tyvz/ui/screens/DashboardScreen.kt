@@ -69,6 +69,7 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.GraphicEq
@@ -307,7 +308,7 @@ data class ToolDefinition(
 enum class NavTab(val title: String, val selectedIcon: ImageVector, val unselectedIcon: ImageVector) {
     HOME("Home", Icons.Filled.Home, Icons.Outlined.Home),
     CATEGORIES("Categories", Icons.Filled.Category, Icons.Outlined.Category),
-    FAVOURITES("Favourites", Icons.Filled.Star, Icons.Outlined.StarBorder),
+    FAVOURITES("Favourites", Icons.Filled.Favorite, Icons.Filled.FavoriteBorder),
     HISTORY("History", Icons.Filled.History, Icons.Filled.History),
     PROFILE("Settings", Icons.Filled.Settings, Icons.Outlined.Settings);
 
@@ -1655,7 +1656,7 @@ private fun FavoritesTabContent(
                                 .background(ProGoldBg)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.StarBorder,
+                                imageVector = Icons.Default.FavoriteBorder,
                                 contentDescription = null,
                                 tint = ProGold,
                                 modifier = Modifier.size(32.dp)
@@ -1665,7 +1666,7 @@ private fun FavoritesTabContent(
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Text(
-                            text = "No Starred Tools Yet",
+                            text = "No Favourite Tools Yet",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             color = MaterialTheme.colorScheme.onSurface
@@ -1674,7 +1675,7 @@ private fun FavoritesTabContent(
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = "Star any tool on Home or Categories to create your customized quick-access dashboard.",
+                            text = "Tap the heart on any tool on Home or Categories to create your customized quick-access dashboard.",
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -1789,8 +1790,7 @@ private fun ProfileTabContent(
                     Text("ABOUT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Read our privacy policy", onPrivacyPolicy)
                     HorizontalDivider()
-                    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
-                    Text("Version $version", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+
                 }
             }
         }
@@ -2038,9 +2038,9 @@ private fun DashboardToolCard(
                             .testTag("pin_favorite_${tool.screen.name}")
                     ) {
                         Icon(
-                            imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = if (isFavorite) "Remove from favorites" else "Pin to favorites",
-                            tint = if (isFavorite) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            tint = if (isFavorite) Color(0xFFE53955) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(20.dp)
                         )
                     }
