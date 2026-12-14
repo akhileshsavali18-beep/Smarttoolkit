@@ -29,7 +29,7 @@ enum class AppLanguage(val nativeName: String, val shortCode: String) {
  * 1. Pinned/Favorite tools on the home screen.
  * 2. Theme mode (System, Light, Dark) with Material 3 dynamic color support.
  */
-data class ToolHistoryEntry(val id: String, val screen: String, val time: Long)
+data class ToolHistoryEntry(val id: String, val screen: String, val time: Long, val result: String = "")
 
 class AppPreferencesManager(context: Context) {
 
@@ -126,13 +126,13 @@ class AppPreferencesManager(context: Context) {
     val historyEnabled = _historyEnabled.asStateFlow()
     private val _history = MutableStateFlow(runCatching {
         val array = org.json.JSONArray(prefs.getString("tool_history", "[]") ?: "[]")
-        (0 until array.length()).map { i -> array.getJSONObject(i).let { ToolHistoryEntry(it.getString("id"), it.getString("screen"), it.getLong("time")) } }
+        (0 until array.length()).map { i -> array.getJSONObject(i).let { ToolHistoryEntry(it.getString("id"), it.getString("screen"), it.getLong("time"), it.optString("result")) } }
     }.getOrDefault(emptyList()))
     val history = _history.asStateFlow()
 
     private fun saveHistory(entries: List<ToolHistoryEntry>) {
         val array = org.json.JSONArray()
-        entries.forEach { array.put(org.json.JSONObject().put("id", it.id).put("screen", it.screen).put("time", it.time)) }
+        entries.forEach { array.put(org.json.JSONObject().put("id", it.id).put("screen", it.screen).put("time", it.time).put("result", it.result)) }
         prefs.edit().putString("tool_history", array.toString()).apply()
         _history.value = entries
     }
@@ -147,6 +147,12 @@ class AppPreferencesManager(context: Context) {
         saveHistory(emptyList())
         prefs.edit().remove(KEY_RECENT_TOOLS).apply()
         _recentTools.value = emptyList()
+    }
+
+    fun recordResult(screenName: String, result: String) {
+        if (!_historyEnabled.value || result.isBlank()) return
+        val entry = ToolHistoryEntry(java.util.UUID.randomUUID().toString(), screenName, System.currentTimeMillis(), result)
+        saveHistory((listOf(entry) + _history.value).take(200))
     }
 
     fun recordRecentTool(screenName: String) {
