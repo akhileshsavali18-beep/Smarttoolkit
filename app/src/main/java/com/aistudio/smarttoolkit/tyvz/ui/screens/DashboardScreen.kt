@@ -1729,6 +1729,10 @@ private fun ProfileTabContent(
     onCheckForUpdate: () -> Unit
 ) {
     val context = LocalContext.current
+    val preferences = remember(context) { AppPreferencesManager.getInstance(context) }
+    val saveHistory by preferences.historyEnabled.collectAsState()
+    var clearHistory by remember { mutableStateOf(false) }
+    var feedbackKind by remember { mutableStateOf("feedback") }
     var showFeedback by remember { mutableStateOf(false) }
     var feedbackBusy by remember { mutableStateOf(false) }
     var feedbackSent by remember { mutableStateOf(false) }
@@ -1741,8 +1745,22 @@ private fun ProfileTabContent(
         state = listState,
         modifier = Modifier.fillMaxSize()
     ) {
-        item { Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.Bold) }
         item { HomeProCard(isPremium = isPremium, onOpen = onOpenPro) }
+        item {
+            Card(shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("SUBSCRIPTION", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    if (!isPremium) SettingsActionRow(Icons.Default.WorkspacePremium, "Remove Ads", "Explore PRO", onOpenPro)
+                    else SettingsActionRow(Icons.Default.WorkspacePremium, "Manage Subscription", "Google Play subscriptions") {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions"))) }
+                    }
+                    HorizontalDivider()
+                    SettingsActionRow(Icons.Default.SystemUpdate, "Restore Purchase", "Available after Play Billing setup") {
+                        Toast.makeText(context, "Restore purchase will be available after Play Billing setup.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
         item {
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(14.dp)) {
@@ -1764,15 +1782,43 @@ private fun ProfileTabContent(
         item {
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(14.dp)) {
+                    Text("PREFERENCES", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Save calculation history", modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Switch(checked = saveHistory, onCheckedChange = { preferences.setHistoryEnabled(it) })
+                    }
+                    HorizontalDivider()
+                    SettingsActionRow(Icons.Default.Clear, "Clear History", "Delete saved history on this device") { clearHistory = true }
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(14.dp)) {
                     Text("SUPPORT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SettingsActionRow(Icons.Default.Share, "Share App", "Share APS Tools with friends", onShareApp)
                     HorizontalDivider()
                     SettingsActionRow(Icons.Default.SystemUpdate, "Check for Updates", "Check for a new version", onCheckForUpdate)
                     HorizontalDivider()
-                    SettingsActionRow(Icons.Default.ThumbUp, "Send Feedback", "Share your rating and suggestions") { feedbackSent = false; showFeedback = true }
+                    SettingsActionRow(Icons.Default.ThumbUp, "Send Feedback", "Share your rating and suggestions") { feedbackKind = "feedback"; feedbackSent = false; showFeedback = true }
                     HorizontalDivider()
                     SettingsActionRow(Icons.Default.Star, "Rate App", "Available after Google Play launch") {
                         Toast.makeText(context, "Rating will be available after Google Play launch.", Toast.LENGTH_SHORT).show()
+                    }
+                    HorizontalDivider()
+                    SettingsActionRow(Icons.Default.ThumbUp, "Report a Bug", "Report technical problems") { feedbackKind = "bug"; feedbackSent = false; showFeedback = true }
+
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("LEGAL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Read our privacy policy", onPrivacyPolicy)
+                    HorizontalDivider()
+                    SettingsActionRow(Icons.Default.PrivacyTip, "Terms of Service", "Available before Play Store launch") {
+                        Toast.makeText(context, "Terms of Service will be published before launch.", Toast.LENGTH_SHORT).show()
                     }
                     if (privacyOptionsRequired) {
                         HorizontalDivider()
@@ -1783,16 +1829,12 @@ private fun ProfileTabContent(
                 }
             }
         }
-        item {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.padding(14.dp)) {
-                    Text("ABOUT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Read our privacy policy", onPrivacyPolicy)
-                    HorizontalDivider()
-
-                }
-            }
-        }
+    }
+    if (clearHistory) {
+        AlertDialog(onDismissRequest = { clearHistory = false }, title = { Text("Clear history?") },
+            text = { Text("Delete saved history from this device?") },
+            confirmButton = { TextButton(onClick = { preferences.clearHistory(); clearHistory = false }) { Text("Clear") } },
+            dismissButton = { TextButton(onClick = { clearHistory = false }) { Text("Cancel") } })
     }
     if (showFeedback) {
         InAppFeedbackDialog(isSubmitting = feedbackBusy, isSubmitted = feedbackSent,
@@ -1804,7 +1846,7 @@ private fun ProfileTabContent(
                     } else {
                         feedbackBusy = true
                         com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("feedback")
-                            .add(mapOf("rating" to rating, "comment" to comment.trim(), "appVersion" to appVersion,
+                            .add(mapOf("rating" to rating, "comment" to comment.trim(), "appVersion" to appVersion, "type" to feedbackKind,
                                 "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
                             .addOnSuccessListener { feedbackBusy = false; feedbackSent = true }
                             .addOnFailureListener { feedbackBusy = false; Toast.makeText(context, "Could not send feedback. Please try again.", Toast.LENGTH_LONG).show() }
