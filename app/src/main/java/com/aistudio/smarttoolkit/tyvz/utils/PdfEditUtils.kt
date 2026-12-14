@@ -8,6 +8,21 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 
 object PdfEditUtils {
+    fun rotate(context: Context, input: Uri, output: Uri, pages: List<Int>, degrees: Int) {
+        require(input != output && degrees in listOf(90, 180, 270))
+        PDFBoxResourceLoader.init(context.applicationContext)
+        requireNotNull(context.contentResolver.openInputStream(input)).use { stream ->
+            PDDocument.load(stream).use { doc ->
+                require(!doc.isEncrypted && pages.isNotEmpty() && pages.all { it in 1..doc.numberOfPages })
+                pages.distinct().forEach { number ->
+                    val page = doc.getPage(number - 1)
+                    page.rotation = ((page.rotation + degrees) % 360 + 360) % 360
+                }
+                requireNotNull(context.contentResolver.openOutputStream(output, "wt")).use { doc.save(it) }
+            }
+        }
+    }
+
     fun compress(context: Context, input: Uri, output: Uri, quality: Float, maxSide: Int): Pair<Long, Long> {
         require(input != output)
         PDFBoxResourceLoader.init(context.applicationContext)
