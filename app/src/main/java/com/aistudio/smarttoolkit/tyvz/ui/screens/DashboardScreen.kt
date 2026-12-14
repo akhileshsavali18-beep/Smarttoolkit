@@ -1313,7 +1313,7 @@ private fun HomeTabContent(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
-                placeholder = { Text("Search tools (e.g. compress, BMI, GST, QR)...") },
+                placeholder = { Text("Search ${allTools.size} tools...", fontSize = 14.sp, maxLines = 1) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = ApsBlue)
                 },
@@ -1325,7 +1325,8 @@ private fun HomeTabContent(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(28.dp),
+                textStyle = MaterialTheme.typography.bodyMedium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = ApsBlue,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
@@ -1949,12 +1950,12 @@ private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
                 Text("APS TOOLS PRO", color = Color.White, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(10.dp))
-            Text(if (isPremium) "PRO membership" else "Upgrade your experience", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(if (isPremium) "PRO membership" else "Get more done with APS Tools PRO", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             Spacer(Modifier.height(4.dp))
-            Text(if (isPremium) "View membership details" else "Explore PRO membership", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+            Text(if (isPremium) "View membership details" else "Discover a smoother, more productive tool experience.", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (isPremium) "View PRO" else "Explore PRO", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(if (isPremium) "View PRO" else "Discover PRO", color = Color.White, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
             }
