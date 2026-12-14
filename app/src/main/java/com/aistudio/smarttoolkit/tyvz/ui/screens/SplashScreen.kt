@@ -26,6 +26,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,8 +56,8 @@ fun SplashScreen(
             targetValue = 1f,
             animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
         )
-        // Keep splash duration to 1.2 seconds total, then transition cleanly to DashboardScreen
-        delay(600)
+        // Transition immediately after the entrance animations
+        delay(0)
         onSplashFinished()
     }
 
@@ -83,16 +87,16 @@ fun SplashScreen(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(96.dp)
-                    .clip(RoundedCornerShape(24.dp))
+                    .size(136.dp)
+                    .clip(RoundedCornerShape(30.dp))
                     .background(Color(0xFF1E3A8A))
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.aps_tools_logo),
                     contentDescription = "APS Tools Icon",
                     modifier = Modifier
-                        .size(80.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .size(120.dp)
+                        .clip(RoundedCornerShape(26.dp))
                 )
             }
 
@@ -100,11 +104,15 @@ fun SplashScreen(
 
             // Title "APS TOOLS"
             Text(
-                text = "APS TOOLS",
-                style = MaterialTheme.typography.headlineMedium,
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF60A5FA) else Color(0xFF2563EB))) { append("APS") }
+                    append(" TOOLS")
+                },
+                style = MaterialTheme.typography.headlineLarge,
+                fontSize = 36.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 1.sp,
-                color = MaterialTheme.colorScheme.onBackground
+                color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF101010)
             )
 
             Spacer(modifier = Modifier.height(6.dp))
