@@ -22,8 +22,8 @@ fun ToolHeaderActions() {
     val prefs = remember(context) { AppPreferencesManager.getInstance(context) }
     val favourites by prefs.favoriteTools.collectAsState()
     var showPro by remember { mutableStateOf(false) }
-    TextButton(onClick = { showPro = true }, contentPadding = PaddingValues(horizontal = 6.dp)) {
-        Text("PRO", color = Color(0xFF2563EB))
+    Button(onClick = { showPro = true }, contentPadding = PaddingValues(horizontal = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800))) {
+        Text("PRO", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
     if (screen != AppScreen.DASHBOARD && screen != AppScreen.SPLASH) {
         val selected = screen.name in favourites
