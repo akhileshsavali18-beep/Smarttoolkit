@@ -181,6 +181,8 @@ fun QrToolScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     IconButton(
                         onClick = {
                             if (selectedTab == 0) {
