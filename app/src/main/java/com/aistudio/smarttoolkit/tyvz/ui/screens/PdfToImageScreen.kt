@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -90,7 +91,7 @@ fun PdfToImageScreen(onBack: () -> Unit) {
     val selected = page.toIntOrNull()
     val valid = count > 0 && (allPages || (selected != null && selected in 1..count))
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF to Image") }, navigationIcon = {
+        TopAppBar(title = { Text("PDF to Image", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
@@ -99,8 +100,7 @@ fun PdfToImageScreen(onBack: () -> Unit) {
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Convert PDF pages to JPG or PNG images offline.")
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Select PDF") }
+            PdfSelectionCard("Select PDF", "Convert PDF pages to JPG or PNG images offline.", Icons.Default.Image, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
                 Text("Total pages: $count")
                 Row { FilterChip(selected = allPages, onClick = { allPages = true }, label = { Text("All pages") }, enabled = !busy)
