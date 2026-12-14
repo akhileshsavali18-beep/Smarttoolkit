@@ -167,6 +167,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                 AppScreen.IMAGE_METADATA_VIEWER -> AdvancedImageScreen(title = "Image Metadata Viewer", onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.IMAGE_METADATA_REMOVER -> AdvancedImageScreen(title = "Image Metadata Remover", onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.IMAGE_MERGER -> AdvancedImageScreen(title = "Image Merger", onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.PDF_COMPRESSOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfCompressScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.PDF_TO_IMAGE -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfToImageScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.PDF_SPLITTER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfSplitScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.PDF_MERGER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfMergeScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
