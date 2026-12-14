@@ -1218,7 +1218,7 @@ fun DashboardScreen(
                         preferencesManager.toggleFavorite(screenName)
                     },
                     onNavigateToTool = onNavigateToTool,
-                    onExploreCategories = { activeTab = NavTab.CATEGORIES }
+                    onExploreCategories = { category -> selectedCategoryFilter = category; activeTab = NavTab.CATEGORIES }
                 )
 
                 NavTab.CATEGORIES -> CategoriesTabContent(
@@ -1296,7 +1296,7 @@ private fun HomeTabContent(
     onSearchQueryChange: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onNavigateToTool: (AppScreen) -> Unit,
-    onExploreCategories: () -> Unit
+    onExploreCategories: (ToolCategory) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -1371,7 +1371,7 @@ private fun HomeTabContent(
                 allTools.groupBy { it.category }.entries.toList().chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { (category, tools) ->
-                            Card(modifier = Modifier.weight(1f).clickable { onExploreCategories() }, shape = RoundedCornerShape(16.dp)) {
+                            Card(modifier = Modifier.weight(1f).clickable { onExploreCategories(category) }, shape = RoundedCornerShape(16.dp)) {
                                 Column(Modifier.padding(12.dp)) {
                                     Icon(tools.first().icon, contentDescription = null, tint = ApsBlue)
                                     Text(category.title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -1446,7 +1446,7 @@ private fun HomeTabContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         letterSpacing = 1.sp
                     )
-                    TextButton(onClick = onExploreCategories) {
+                    TextButton(onClick = { onExploreCategories(ToolCategory.ALL) }) {
                         Text("View All (${allTools.size})", fontSize = 12.sp, color = ApsBlue, fontWeight = FontWeight.Bold)
                     }
                 }
