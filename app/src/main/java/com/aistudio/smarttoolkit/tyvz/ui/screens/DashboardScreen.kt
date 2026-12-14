@@ -478,6 +478,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_merger"
             ),
             ToolDefinition(
+                screen = AppScreen.PDF_MERGER,
+                title = "PDF Merger",
+                description = "Combine multiple PDF files offline.",
+                icon = Icons.Default.PictureAsPdf,
+                category = ToolCategory.PDF_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_pdf_merger"
+            ),
+            ToolDefinition(
                 screen = AppScreen.IMAGE_TO_PDF,
                 title = "Image to PDF Converter",
                 description = "Multi-image PDF creation with custom quality & A4 sizing.",
