@@ -478,6 +478,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_merger"
             ),
             ToolDefinition(
+                screen = AppScreen.PDF_REORDER,
+                title = "PDF Reorder",
+                description = "Change the order of PDF pages offline.",
+                icon = Icons.Default.PictureAsPdf,
+                category = ToolCategory.PDF_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_pdf_reorder"
+            ),
+            ToolDefinition(
                 screen = AppScreen.PDF_ROTATE,
                 title = "PDF Rotate",
                 description = "Rotate selected PDF pages by 90, 180 or 270 degrees.",
