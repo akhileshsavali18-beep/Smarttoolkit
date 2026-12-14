@@ -17,8 +17,8 @@ android {
     applicationId = "com.a28technologies.apstools"
     minSdk = 24
     targetSdk = 36
-    versionCode = 10
-    versionName = "2.8"
+    versionCode = System.getenv("APS_PREVIEW_VERSION_CODE")?.toIntOrNull() ?: 10
+    versionName = System.getenv("APS_PREVIEW_VERSION_NAME") ?: "2.8"
     buildConfigField("String", "PAYMENT_API_BASE_URL", "\"\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -33,10 +33,10 @@ android {
       keyPassword = System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+      storeFile = file(System.getenv("APS_PREVIEW_KEYSTORE_PATH") ?: "${rootDir}/debug.keystore")
+      storePassword = System.getenv("APS_PREVIEW_STORE_PASSWORD") ?: "android"
+      keyAlias = System.getenv("APS_PREVIEW_KEY_ALIAS") ?: "androiddebugkey"
+      keyPassword = System.getenv("APS_PREVIEW_KEY_PASSWORD") ?: "android"
     }
   }
 
