@@ -478,6 +478,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_merger"
             ),
             ToolDefinition(
+                screen = AppScreen.PDF_PROTECT,
+                title = "PDF Password Protect",
+                description = "Encrypt PDF files with a password offline.",
+                icon = Icons.Default.PictureAsPdf,
+                category = ToolCategory.PDF_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_pdf_protect"
+            ),
+            ToolDefinition(
                 screen = AppScreen.PDF_WATERMARK,
                 title = "PDF Watermark",
                 description = "Add a custom text watermark to PDF pages offline.",
