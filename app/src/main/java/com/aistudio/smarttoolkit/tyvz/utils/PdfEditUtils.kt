@@ -8,6 +8,19 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 
 object PdfEditUtils {
+    fun unlock(context: Context, input: Uri, output: Uri, password: String) {
+        require(input != output)
+        PDFBoxResourceLoader.init(context.applicationContext)
+        requireNotNull(context.contentResolver.openInputStream(input)).use { stream ->
+            PDDocument.load(stream, password).use { doc ->
+                require(doc.isEncrypted)
+                require(doc.currentAccessPermission.isOwnerPermission || doc.currentAccessPermission.canExtractContent())
+                doc.isAllSecurityToBeRemoved = true
+                requireNotNull(context.contentResolver.openOutputStream(output, "wt")).use { doc.save(it) }
+            }
+        }
+    }
+
     fun protect(context: Context, input: Uri, output: Uri, password: String) {
         require(input != output && password.length in 8..64 && password.all { it.code in 33..126 })
         PDFBoxResourceLoader.init(context.applicationContext)
