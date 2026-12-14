@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -239,6 +240,10 @@ fun SummaryOutputCard(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    val screen = LocalToolScreen.current
+    val prefs = remember(context) { com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context) }
+    val historyEnabled = prefs.historyEnabled.collectAsState().value
+    val canSave = screen.name in setOf("GST_CALCULATOR", "LOAN_EMI_CALCULATOR", "AGE_CALCULATOR", "SPLIT_BILL", "NOTES_COUNTER", "DISCOUNT_CALCULATOR", "BMI_CALCULATOR", "UNIT_CONVERTER", "PERCENTAGE_CALCULATOR", "PROFIT_LOSS_CALCULATOR", "CGPA_PERCENTAGE_CALCULATOR", "FUEL_COST_PLANNER", "AREA_CONVERTER", "DATA_STORAGE_CONVERTER", "ROMAN_NUMERAL_CONVERTER", "PRIME_FACTOR_FINDER", "SPEED_CONVERTER", "INFLATION_CALCULATOR", "TIP_CALCULATOR", "ASPECT_RATIO_CALCULATOR", "MULTIPLICATION_TABLE", "FACTORIAL_EVEN_ODD", "LEAP_YEAR_CHECKER")
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -289,6 +294,12 @@ fun SummaryOutputCard(
 
             Spacer(modifier = Modifier.height(14.dp))
             content()
+            if (canSave && historyEnabled && !copyText.isNullOrBlank()) {
+                androidx.compose.material3.TextButton(onClick = {
+                    prefs.recordResult(screen.name, copyText)
+                    Toast.makeText(context, "Result saved", Toast.LENGTH_SHORT).show()
+                }, modifier = Modifier.fillMaxWidth()) { Text("Save result to history") }
+            }
         }
     }
 }
