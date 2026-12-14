@@ -1290,116 +1290,68 @@ private fun HomeTabContent(
 ) {
     val context = LocalContext.current
 
-    val searchFilteredTools = remember(searchQuery, allTools) {
-        if (searchQuery.isBlank()) {
-            emptyList()
-        } else {
-            allTools.filter {
-                it.title.contains(searchQuery, ignoreCase = true) ||
-                        it.description.contains(searchQuery, ignoreCase = true) ||
-                        it.category.title.contains(searchQuery, ignoreCase = true)
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var recentSearches by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    if (searchOpen) {
+        BackHandler { searchOpen = false; onSearchQueryChange("") }
+        val query = searchQuery.trim()
+        val results = allTools.filter { query.isEmpty() || it.title.contains(query, true) || it.description.contains(query, true) || it.category.title.contains(query, true) }
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { searchOpen = false; onSearchQueryChange("") }) { Text("Back") }
+                Text("Search tools", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             }
-        }
-    }
-
-    LazyColumn(
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 80.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        state = listState,
-        modifier = Modifier.fillMaxSize()
-    ) {
-        // Search Bar
-        item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
-                placeholder = { Text("Search ${allTools.size} tools...", fontSize = 14.sp, maxLines = 1) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = ApsBlue)
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchQueryChange("") }) {
-                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear Search")
+            OutlinedTextField(value = searchQuery, onValueChange = onSearchQueryChange,
+                singleLine = true, placeholder = { Text("Search tools...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = { IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Clear, contentDescription = "Clear") } },
+                shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth())
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (query.isEmpty() && recentSearches.isNotEmpty()) {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("RECENT SEARCHES", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { recentSearches = arrayListOf() }) { Text("Clear") }
                         }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                textStyle = MaterialTheme.typography.bodyMedium,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ApsBlue,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("home_search_bar")
-            )
-        }
-
-        // If actively searching, show search results
-        if (searchQuery.isNotBlank()) {
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "SEARCH RESULTS (${searchFilteredTools.size})",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        letterSpacing = 1.sp
-                    )
-                }
-            }
-
-            if (searchFilteredTools.isEmpty()) {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp)
-                        ) {
-                            Text(
-                                text = "No matching tools found",
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Try searching with keywords like photo, pdf, emi, age, bmi, or unit.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(recentSearches) { term -> TextButton(onClick = { onSearchQueryChange(term) }) { Text(term) } }
                         }
                     }
                 }
-            } else {
-                items(searchFilteredTools) { tool ->
-                    val isFav = favoriteScreens.contains(tool.screen.name)
-                    DashboardToolCard(
-                        tool = tool,
-                        isFavorite = isFav,
+                if (query.isEmpty()) {
+                    item { Text("FEATURED TOOLS", fontWeight = FontWeight.Bold) }
+                    item {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(allTools.take(6)) { tool -> RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) }) }
+                        }
+                    }
+                }
+                item { Text(if (query.isEmpty()) "ALL TOOLS (${results.size})" else "RESULTS (${results.size})", fontWeight = FontWeight.Bold) }
+                if (results.isEmpty()) item { Text("No matching tools found") }
+                items(results) { tool ->
+                    DashboardToolCard(tool = tool, isFavorite = tool.screen.name in favoriteScreens,
                         onToggleFavorite = { onToggleFavorite(tool.screen.name) },
                         onClick = {
-                            HapticUtils.performClick(context)
+                            if (query.isNotEmpty()) recentSearches = ArrayList((listOf(query) + recentSearches).distinct().take(8))
                             onNavigateToTool(tool.screen)
-                        }
-                    )
+                        })
                 }
             }
-        } else {
+        }
+        return
+    }
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 80.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp), state = listState, modifier = Modifier.fillMaxSize()) {
+        item {
+            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth().clickable { searchOpen = true }.testTag("home_search_bar")) {
+                Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Search, contentDescription = "Search", tint = ApsBlue)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Search ${allTools.size} tools...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                }
+            }
+        }
             item {
                 HomeProCard(isPremium = isPremium, onOpen = onOpenPro)
             }
@@ -1503,7 +1455,6 @@ private fun HomeTabContent(
                     }
                 )
             }
-        }
     }
 }
 
@@ -1950,12 +1901,13 @@ private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
                 Text("APS TOOLS PRO", color = Color.White, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(10.dp))
-            Text(if (isPremium) "PRO membership" else "Get more done with APS Tools PRO", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(if (isPremium) "PRO membership" else "Unlock PRO Tools.", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             Spacer(Modifier.height(4.dp))
-            Text(if (isPremium) "View membership details" else "Discover a smoother, more productive tool experience.", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+            Text(if (isPremium) "View membership details" else "Enjoy an Ad-Free Experience.", color = if (isPremium) Color.White else Color(0xFFFDE047), fontSize = 15.sp)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (isPremium) "View PRO" else "Discover PRO", color = Color.White, fontWeight = FontWeight.Bold)
+                if (!isPremium) { Text("₹99/month", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)) }
+                Text(if (isPremium) "View PRO" else "Explore PRO", color = Color.White, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
             }
