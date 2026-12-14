@@ -274,7 +274,6 @@ import com.aistudio.smarttoolkit.tyvz.ui.theme.WhiteboardBlueBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.WorldClockPurple
 import com.aistudio.smarttoolkit.tyvz.ui.theme.WorldClockPurpleBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
-import java.util.Calendar
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -985,12 +984,6 @@ fun DashboardScreen(
         allTools.filter { it.category in V1_VISIBLE_CATEGORIES && it.screen !in V1_HIDDEN_SCREENS }
     }
 
-    // Tool of the Day (dynamically rotates daily)
-    val toolOfTheDay = remember(allTools) {
-        val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        visibleTools[day % visibleTools.size]
-    }
-
     // Resolve recent tool definitions
     val recentTools = remember(recentScreenNames, visibleTools) {
         recentScreenNames.mapNotNull { name -> visibleTools.find { it.screen.name == name } }
@@ -1196,19 +1189,6 @@ fun DashboardScreen(
                 }
             }
         },
-        floatingActionButton = {
-            if (activeTab == NavTab.HOME) {
-                ExtendedFloatingActionButton(
-                    onClick = { shareAppAction() },
-                    icon = { Icon(Icons.Default.Share, contentDescription = "Share App") },
-                    text = { Text("Refer & Download", fontWeight = FontWeight.Bold) },
-                    containerColor = ApsBlue,
-                    contentColor = Color.White,
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.testTag("floating_share_button")
-                )
-            }
-        }
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -1219,7 +1199,8 @@ fun DashboardScreen(
                 NavTab.HOME -> HomeTabContent(
                     listState = homeListState,
                     allTools = visibleTools,
-                    toolOfTheDay = toolOfTheDay,
+                    isPremium = isPremium,
+                    onOpenPro = { showProDialog = true },
                     recentTools = recentTools,
                     favoriteScreens = favoriteScreens,
                     searchQuery = searchQuery,
@@ -1296,7 +1277,8 @@ fun DashboardScreen(
 private fun HomeTabContent(
     listState: LazyListState,
     allTools: List<ToolDefinition>,
-    toolOfTheDay: ToolDefinition,
+    isPremium: Boolean,
+    onOpenPro: () -> Unit,
     recentTools: List<ToolDefinition>,
     favoriteScreens: Set<String>,
     searchQuery: String,
@@ -1416,15 +1398,38 @@ private fun HomeTabContent(
                 }
             }
         } else {
-            // Tool of the Day Banner Card
             item {
-                ToolOfTheDayCard(
-                    tool = toolOfTheDay,
-                    onOpen = {
-                        HapticUtils.performClick(context)
-                        onNavigateToTool(toolOfTheDay.screen)
+                HomeProCard(isPremium = isPremium, onOpen = onOpenPro)
+            }
+            item {
+                Text("CATEGORIES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                allTools.groupBy { it.category }.entries.toList().chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { (category, tools) ->
+                            Card(modifier = Modifier.weight(1f).clickable { onExploreCategories() }, shape = RoundedCornerShape(16.dp)) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Icon(tools.first().icon, contentDescription = null, tint = ApsBlue)
+                                    Text(category.title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("${tools.size} tools", fontSize = 11.sp)
+                                }
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
-                )
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+            if (allTools.any { it.screen.name in favoriteScreens }) {
+                item {
+                    Text("FAVOURITES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(allTools.filter { it.screen.name in favoriteScreens }) { tool ->
+                            RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
+                        }
+                    }
+                }
             }
 
             // Recent Tools Section (if any have been used)
@@ -1471,7 +1476,7 @@ private fun HomeTabContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "QUICK ACCESS",
+                        text = "FEATURED TOOLS",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1928,109 +1933,25 @@ private fun SettingsActionRow(
 // REUSABLE SUB-COMPONENTS
 // -----------------------------------------------------------------------------------------
 @Composable
-private fun ToolOfTheDayCard(
-    tool: ToolDefinition,
-    onOpen: () -> Unit
-) {
+private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
     Card(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .testTag("tool_of_the_day_card")
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF1E3A8A), // Deep Blue
-                            Color(0xFF2563EB)  // Vibrant Aps Blue
-                        )
-                    )
-                )
-                .padding(18.dp)
+        Column(
+            Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF111827), Color(0xFF28354A)))).padding(18.dp)
         ) {
-            Column {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFFBBF24))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = "TOOL OF THE DAY",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color(0xFF78350F),
-                            letterSpacing = 0.8.sp
-                        )
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f))
-                    ) {
-                        Icon(
-                            imageVector = tool.icon,
-                            contentDescription = tool.title,
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = tool.title,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color.White
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = tool.description,
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.85f),
-                    lineHeight = 16.sp
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Open Now",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = Color(0xFFFBBF24))
+                Spacer(Modifier.width(8.dp))
+                Text("APS TOOLS PRO", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
             }
+            Spacer(Modifier.height(10.dp))
+            Text(if (isPremium) "PRO membership" else "Upgrade your experience", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(if (isPremium) "View membership details" else "Explore PRO membership", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+            Text(if (isPremium) "View PRO →" else "Explore PRO →", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
         }
     }
 }
