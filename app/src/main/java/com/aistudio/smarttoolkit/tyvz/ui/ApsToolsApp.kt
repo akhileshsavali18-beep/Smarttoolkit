@@ -91,6 +91,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                com.aistudio.smarttoolkit.tyvz.update.UpdateManager.cleanupInstalledUpdates(context.applicationContext)
                 AppAnalytics.initialize(context.applicationContext)
                 AppAnalytics.logAppOpened(context.applicationContext)
             } catch (e: Throwable) {
