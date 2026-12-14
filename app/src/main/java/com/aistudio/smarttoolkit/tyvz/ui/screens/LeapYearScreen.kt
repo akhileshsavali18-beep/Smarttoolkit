@@ -102,6 +102,8 @@ fun LeapYearScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     IconButton(
                         onClick = {
                             HapticUtils.performClick(context)
