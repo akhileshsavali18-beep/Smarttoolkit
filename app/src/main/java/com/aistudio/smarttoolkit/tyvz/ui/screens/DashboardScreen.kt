@@ -478,6 +478,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_merger"
             ),
             ToolDefinition(
+                screen = AppScreen.PDF_SPLITTER,
+                title = "PDF Splitter",
+                description = "Split a PDF into smaller documents offline.",
+                icon = Icons.Default.PictureAsPdf,
+                category = ToolCategory.PDF_TOOLS,
+                accentColor = CategoryImageBlue,
+                backgroundColor = CategoryImageBg,
+                testTag = "tool_card_pdf_splitter"
+            ),
+            ToolDefinition(
                 screen = AppScreen.PDF_MERGER,
                 title = "PDF Merger",
                 description = "Combine multiple PDF files offline.",
