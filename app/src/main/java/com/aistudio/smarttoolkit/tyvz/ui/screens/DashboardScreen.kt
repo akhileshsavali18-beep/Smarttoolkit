@@ -1263,14 +1263,15 @@ fun DashboardScreen(
                 NavTab.PROFILE -> ProfileTabContent(
                     listState = profileListState,
                     language = appLanguage,
+                    isPremium = isPremium,
+                    isDark = isCurrentlyDark,
+                    onOpenPro = { showProDialog = true },
+                    onThemeChange = { preferencesManager.setThemeMode(if (isCurrentlyDark) ThemeMode.LIGHT else ThemeMode.DARK) },
+                    onLanguageChange = { preferencesManager.setLanguage(it) },
                     onShareApp = { shareAppAction() },
                     onPrivacyPolicy = {
                         HapticUtils.performClick(context)
-                        showPrivacyDialog = true
-                    },
-                    onBuyCoffee = {
-                        HapticUtils.performClick(context)
-                        showCoffeeDialog = true
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://apstools.akhisave.online/"))) }
                     },
                     onCheckForUpdate = {
                         HapticUtils.performClick(context)
@@ -1731,138 +1732,68 @@ private fun FavoritesTabContent(
 private fun ProfileTabContent(
     listState: LazyListState,
     language: AppLanguage,
+    isPremium: Boolean,
+    isDark: Boolean,
+    onOpenPro: () -> Unit,
+    onThemeChange: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onShareApp: () -> Unit,
     onPrivacyPolicy: () -> Unit,
-    onBuyCoffee: () -> Unit,
     onCheckForUpdate: () -> Unit
 ) {
+    val context = LocalContext.current
+    var languageMenu by remember { mutableStateOf(false) }
+    val privacyOptionsRequired by ConsentManager.privacyOptionsRequired.collectAsState()
     LazyColumn(
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 80.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         state = listState,
         modifier = Modifier.fillMaxSize()
     ) {
-        // App Profile Card Header
+        item { Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+        item { HomeProCard(isPremium = isPremium, onOpen = onOpenPro) }
         item {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.aps_tools_logo),
-                        contentDescription = "App Icon",
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "APS TOOLS",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp,
-                        letterSpacing = 0.5.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(ApsBlue.copy(alpha = 0.1f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "100% Offline & Private • Zero Cloud Tracking",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ApsBlue
-                        )
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("APPEARANCE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SettingsActionRow(icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
+                        title = "Theme", subtitle = if (isDark) "Dark" else "Light", onClick = onThemeChange)
+                    HorizontalDivider()
+                    Box {
+                        SettingsActionRow(icon = Icons.Default.Public, title = "Language", subtitle = language.nativeName, onClick = { languageMenu = true })
+                        DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
+                            AppLanguage.values().forEach { option ->
+                                DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenu = false })
+                            }
+                        }
                     }
                 }
             }
         }
-
-        // Support & Community Section
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "SUPPORT & COMMUNITY",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        letterSpacing = 1.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    SettingsActionRow(
-                        icon = Icons.Default.Share,
-                        title = "Refer & Download",
-                        subtitle = "Share APS TOOLS with friends and download the app",
-                        onClick = onShareApp
-                    )
-
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                    SettingsActionRow(
-                        icon = Icons.Default.SystemUpdate,
-                        title = "Check for Updates",
-                        subtitle = "Check and install the latest APS TOOLS APK",
-                        onClick = onCheckForUpdate
-                    )
-
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                    SettingsActionRow(
-                        icon = Icons.Default.LocalCafe,
-                        title = "Support APS Tools ☕",
-                        subtitle = "Help us keep APS TOOLS free and improving",
-                        onClick = onBuyCoffee
-                    )
-
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                    SettingsActionRow(
-                        icon = Icons.Default.PrivacyTip,
-                        title = "Privacy Policy",
-                        subtitle = "Offline-first data security guarantee",
-                        onClick = onPrivacyPolicy
-                    )
-
-                    val context = LocalContext.current
-                    val privacyOptionsRequired by ConsentManager.privacyOptionsRequired.collectAsState()
-
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("SUPPORT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SettingsActionRow(Icons.Default.Share, "Share App", "Share APS Tools with friends", onShareApp)
+                    HorizontalDivider()
+                    SettingsActionRow(Icons.Default.SystemUpdate, "Check for Updates", "Check for a new version", onCheckForUpdate)
                     if (privacyOptionsRequired) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                        SettingsActionRow(
-                            icon = Icons.Default.PrivacyTip,
-                            title = "Privacy Choices",
-                            subtitle = "Manage your ad privacy and consent choices",
-                            onClick = {
-                                (context as? Activity)?.let { activity ->
-                                    ConsentManager.showPrivacyOptions(activity)
-                                }
-                            }
-                        )
+                        HorizontalDivider()
+                        SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Choices", "Manage ad consent") {
+                            (context as? Activity)?.let { ConsentManager.showPrivacyOptions(it) }
+                        }
                     }
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("ABOUT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Learn how information is handled", onPrivacyPolicy)
+                    HorizontalDivider()
+                    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
+                    Text("Version $version", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
                 }
             }
         }
