@@ -8,6 +8,55 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 
 object PdfEditUtils {
+    fun compress(context: Context, input: Uri, output: Uri, quality: Float, maxSide: Int): Pair<Long, Long> {
+        require(input != output)
+        PDFBoxResourceLoader.init(context.applicationContext)
+        val original = java.io.File.createTempFile("pdf_source_", ".pdf", context.cacheDir)
+        val candidate = java.io.File.createTempFile("pdf_compressed_", ".pdf", context.cacheDir)
+        try {
+            requireNotNull(context.contentResolver.openInputStream(input)).use { stream ->
+                original.outputStream().use { stream.copyTo(it) }
+            }
+            PDDocument.load(original, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+                require(!doc.isEncrypted)
+                val visited = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<com.tom_roush.pdfbox.cos.COSDictionary, Boolean>())
+                fun optimize(resources: com.tom_roush.pdfbox.pdmodel.PDResources?) {
+                    if (resources == null || !visited.add(resources.cosObject)) return
+                    for (name in resources.xObjectNames.toList()) {
+                        val obj = resources.getXObject(name)
+                        if (obj is com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject) {
+                            optimize(obj.resources)
+                        } else if (obj is com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject) {
+                            if (obj.isStencil || obj.cosObject.containsKey(com.tom_roush.pdfbox.cos.COSName.SMASK) ||
+                                obj.cosObject.containsKey(com.tom_roush.pdfbox.cos.COSName.MASK) ||
+                                obj.width.toLong() * obj.height > 12000000L) continue
+                            val bitmap = obj.image ?: continue
+                            try {
+                                if (bitmap.hasAlpha()) continue
+                                val scale = minOf(1f, maxSide.toFloat() / maxOf(bitmap.width, bitmap.height))
+                                val resized = if (scale < 1f) Bitmap.createScaledBitmap(bitmap,
+                                    (bitmap.width * scale).toInt().coerceAtLeast(1),
+                                    (bitmap.height * scale).toInt().coerceAtLeast(1), true) else bitmap
+                                try {
+                                    val replacement = com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(doc, resized, quality)
+                                    if (replacement.cosObject.getInt(com.tom_roush.pdfbox.cos.COSName.LENGTH) <
+                                        obj.cosObject.getInt(com.tom_roush.pdfbox.cos.COSName.LENGTH)) resources.put(name, replacement)
+                                } finally { if (resized !== bitmap) resized.recycle() }
+                            } finally { bitmap.recycle() }
+                        }
+                    }
+                }
+                for (page in doc.pages) optimize(page.resources)
+                doc.save(candidate)
+            }
+            val chosen = if (candidate.length() in 1 until original.length()) candidate else original
+            requireNotNull(context.contentResolver.openOutputStream(output, "wt")).use { out ->
+                chosen.inputStream().use { it.copyTo(out) }
+            }
+            return original.length() to chosen.length()
+        } finally { original.delete(); candidate.delete() }
+    }
+
     fun merge(context: Context, inputs: List<Uri>, output: Uri) {
         require(inputs.size in 2..20)
         require(output !in inputs)
