@@ -96,6 +96,8 @@ fun NotesCounterScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     IconButton(
                         onClick = { noteText = "" },
                         modifier = Modifier.size(48.dp).testTag("clear_notes_button")
