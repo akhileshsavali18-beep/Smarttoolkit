@@ -43,6 +43,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MergeType
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.BrandingWatermark
@@ -481,7 +487,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_UNLOCK,
                 title = "PDF Unlock",
                 description = "Remove PDF password protection with the correct password.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.LockOpen,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -491,7 +497,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_PROTECT,
                 title = "PDF Password Protect",
                 description = "Encrypt PDF files with a password offline.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.Lock,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -501,7 +507,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_WATERMARK,
                 title = "PDF Watermark",
                 description = "Add a custom text watermark to PDF pages offline.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.BrandingWatermark,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -511,7 +517,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_REORDER,
                 title = "PDF Reorder",
                 description = "Change the order of PDF pages offline.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.SwapVert,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -521,7 +527,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_ROTATE,
                 title = "PDF Rotate",
                 description = "Rotate selected PDF pages by 90, 180 or 270 degrees.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.RotateRight,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -531,7 +537,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_EXTRACTOR,
                 title = "PDF Page Extractor",
                 description = "Extract selected PDF pages and ranges offline.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.ContentCopy,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -541,7 +547,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_COMPRESSOR,
                 title = "PDF Compressor",
                 description = "Reduce PDF file size offline.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.Compress,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -551,7 +557,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_TO_IMAGE,
                 title = "PDF to Image",
                 description = "Convert PDF pages to JPG or PNG offline.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.Image,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -561,7 +567,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_SPLITTER,
                 title = "PDF Splitter",
                 description = "Split a PDF into smaller documents offline.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.ContentCut,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -571,7 +577,7 @@ fun DashboardScreen(
                 screen = AppScreen.PDF_MERGER,
                 title = "PDF Merger",
                 description = "Combine multiple PDF files offline.",
-                icon = Icons.Default.PictureAsPdf,
+                icon = Icons.Default.MergeType,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = CategoryImageBlue,
                 backgroundColor = CategoryImageBg,
@@ -2031,6 +2037,7 @@ private fun RecentToolChipCard(
     onClick: () -> Unit
 ) {
     Card(
+        border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue.copy(alpha = 0.8f)),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -2117,6 +2124,7 @@ private fun DashboardToolCard(
     onClick: () -> Unit
 ) {
     Card(
+        border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue.copy(alpha = 0.8f)),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
