@@ -29,6 +29,8 @@ enum class AppLanguage(val nativeName: String, val shortCode: String) {
  * 1. Pinned/Favorite tools on the home screen.
  * 2. Theme mode (System, Light, Dark) with Material 3 dynamic color support.
  */
+data class ToolHistoryEntry(val id: String, val screen: String, val time: Long)
+
 class AppPreferencesManager(context: Context) {
 
     private val prefs = context.getSharedPreferences("aps_tools_prefs", Context.MODE_PRIVATE)
@@ -120,8 +122,37 @@ class AppPreferencesManager(context: Context) {
         _notificationsEnabled.value = enabled
     }
 
+    private val _historyEnabled = MutableStateFlow(prefs.getBoolean("history_enabled", true))
+    val historyEnabled = _historyEnabled.asStateFlow()
+    private val _history = MutableStateFlow(runCatching {
+        val array = org.json.JSONArray(prefs.getString("tool_history", "[]") ?: "[]")
+        (0 until array.length()).map { i -> array.getJSONObject(i).let { ToolHistoryEntry(it.getString("id"), it.getString("screen"), it.getLong("time")) } }
+    }.getOrDefault(emptyList()))
+    val history = _history.asStateFlow()
+
+    private fun saveHistory(entries: List<ToolHistoryEntry>) {
+        val array = org.json.JSONArray()
+        entries.forEach { array.put(org.json.JSONObject().put("id", it.id).put("screen", it.screen).put("time", it.time)) }
+        prefs.edit().putString("tool_history", array.toString()).apply()
+        _history.value = entries
+    }
+    fun setHistoryEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("history_enabled", enabled).apply()
+        _historyEnabled.value = enabled
+    }
+    fun deleteHistory(id: String) {
+        saveHistory(_history.value.filterNot { it.id == id })
+    }
+    fun clearHistory() {
+        saveHistory(emptyList())
+        prefs.edit().remove(KEY_RECENT_TOOLS).apply()
+        _recentTools.value = emptyList()
+    }
+
     fun recordRecentTool(screenName: String) {
         if (screenName == AppScreen.SPLASH.name || screenName == AppScreen.DASHBOARD.name) return
+        if (!_historyEnabled.value) return
+        saveHistory((listOf(ToolHistoryEntry(java.util.UUID.randomUUID().toString(), screenName, System.currentTimeMillis())) + _history.value).take(200))
         val current = _recentTools.value.toMutableList()
         current.remove(screenName)
         current.add(0, screenName)
