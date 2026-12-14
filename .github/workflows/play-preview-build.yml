@@ -46,9 +46,21 @@ jobs:
         with:
           gradle-version: "9.7.1"
 
-      - name: Create temporary debug keystore
+      - name: Restore stable preview keystore
+        env:
+          APS_PREVIEW_KEYSTORE_B64: ${{ secrets.APS_PREVIEW_KEYSTORE_B64 }}
+          APS_PREVIEW_STORE_PASSWORD: ${{ secrets.APS_PREVIEW_STORE_PASSWORD }}
         run: |
-          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          set -eu
+          umask 077
+          test -n "$APS_PREVIEW_KEYSTORE_B64"
+          test -n "$APS_PREVIEW_STORE_PASSWORD"
+          printf '%s' "$APS_PREVIEW_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/aps-preview.p12"
+          keytool -list -keystore "$RUNNER_TEMP/aps-preview.p12" -storetype PKCS12 -storepass:env APS_PREVIEW_STORE_PASSWORD -alias preview >/dev/null
+          echo "APS_PREVIEW_KEYSTORE_PATH=$RUNNER_TEMP/aps-preview.p12" >> "$GITHUB_ENV"
+          echo "APS_PREVIEW_KEY_ALIAS=preview" >> "$GITHUB_ENV"
+          echo "APS_PREVIEW_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "APS_PREVIEW_VERSION_NAME=2.8-preview.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
       - name: Apply original launcher logo
         run: |
@@ -57,7 +69,12 @@ jobs:
           cp ic_launcher.png app/src/main/res/drawable/ic_launcher.png
 
       - name: Assemble debug APK
-        run: gradle --no-daemon assembleDebug
+        env:
+          APS_PREVIEW_STORE_PASSWORD: ${{ secrets.APS_PREVIEW_STORE_PASSWORD }}
+          APS_PREVIEW_KEY_PASSWORD: ${{ secrets.APS_PREVIEW_KEY_PASSWORD }}
+        run: |
+          test -n "$APS_PREVIEW_KEY_PASSWORD"
+          gradle --no-daemon assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -66,3 +83,7 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Remove preview keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/aps-preview.p12"
