@@ -1245,20 +1245,7 @@ fun DashboardScreen(
                     onBrowseTools = { activeTab = NavTab.CATEGORIES }
                 )
 
-                NavTab.HISTORY -> LazyColumn(
-                    state = historyListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item { Text("Recently used tools", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
-                    if (recentTools.isEmpty()) item { Text("No recently used tools yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    items(recentTools) { tool ->
-                        DashboardToolCard(tool = tool, isFavorite = tool.screen.name in favoriteScreens,
-                            onToggleFavorite = { preferencesManager.toggleFavorite(tool.screen.name) },
-                            onClick = { onNavigateToTool(tool.screen) })
-                    }
-                }
+                NavTab.HISTORY -> ToolHistoryTab(historyListState, visibleTools, preferencesManager, onNavigateToTool)
 
                 NavTab.PROFILE -> ProfileTabContent(
                     listState = profileListState,
@@ -2311,4 +2298,56 @@ private fun formatFileSize(bytes: Long): String {
 @Composable
 fun MainDashboardScreen(modifier: Modifier = Modifier) {
     com.aistudio.smarttoolkit.tyvz.ui.ApsToolsApp(modifier = modifier)
+}
+
+
+@Composable
+private fun ToolHistoryTab(
+    listState: LazyListState,
+    tools: List<ToolDefinition>,
+    preferences: AppPreferencesManager,
+    onOpen: (AppScreen) -> Unit
+) {
+    val history by preferences.history.collectAsState()
+    val enabled by preferences.historyEnabled.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    var confirmClear by remember { mutableStateOf(false) }
+    val entries = history.mapNotNull { entry -> tools.firstOrNull { it.screen.name == entry.screen }?.let { entry to it } }
+        .filter { it.second.title.contains(query.trim(), ignoreCase = true) }
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("History", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { confirmClear = true }, enabled = history.isNotEmpty()) { Text("Clear all") }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Save tool history", modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(checked = enabled, onCheckedChange = { preferences.setHistoryEnabled(it) })
+            }
+            OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
+                placeholder = { Text("Search history...") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth())
+        }
+        if (entries.isEmpty()) item { Text(if (query.isBlank()) "No tool history yet." else "No matching history.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        items(entries, key = { it.first.id }) { (entry, tool) ->
+            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable { onOpen(tool.screen) }) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(tool.icon, contentDescription = null, tint = ApsBlue, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(tool.title, fontWeight = FontWeight.Bold)
+                        Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(entry.time)), fontSize = 12.sp)
+                    }
+                    IconButton(onClick = { preferences.deleteHistory(entry.id) }) { Icon(Icons.Default.Clear, contentDescription = "Delete history entry") }
+                }
+            }
+        }
+    }
+    if (confirmClear) {
+        AlertDialog(onDismissRequest = { confirmClear = false }, title = { Text("Clear history?") },
+            text = { Text("All saved tool history will be deleted from this device.") },
+            confirmButton = { TextButton(onClick = { preferences.clearHistory(); confirmClear = false }) { Text("Clear all") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } })
+    }
 }
