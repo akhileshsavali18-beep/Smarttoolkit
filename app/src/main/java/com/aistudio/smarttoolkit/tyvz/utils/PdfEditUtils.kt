@@ -8,6 +8,41 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 
 object PdfEditUtils {
+    fun watermark(context: Context, input: Uri, output: Uri, label: String, fontSize: Float, opacity: Float, angle: Float, color: Int) {
+        require(input != output && label.isNotBlank() && label.length <= 100)
+        require(fontSize in 12f..100f && opacity in 0.1f..1f)
+        PDFBoxResourceLoader.init(context.applicationContext)
+        requireNotNull(context.contentResolver.openInputStream(input)).use { stream ->
+            PDDocument.load(stream).use { doc ->
+                require(!doc.isEncrypted)
+                val font = com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA_BOLD
+                val textWidth = font.getStringWidth(label) / 1000f
+                val state = com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState()
+                state.nonStrokingAlphaConstant = opacity
+                for (page in doc.pages) {
+                    val box = page.cropBox
+                    val size = minOf(fontSize, minOf(box.width, box.height) * 0.85f / textWidth.coerceAtLeast(1f))
+                    val radians = Math.toRadians(angle.toDouble())
+                    com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page,
+                        com.tom_roush.pdfbox.pdmodel.PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                        cs.saveGraphicsState()
+                        cs.setGraphicsStateParameters(state)
+                        cs.setNonStrokingColor(android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color))
+                        cs.beginText()
+                        cs.setFont(font, size)
+                        val x = box.lowerLeftX + box.width / 2 - (Math.cos(radians) * textWidth * size / 2).toFloat()
+                        val y = box.lowerLeftY + box.height / 2 - (Math.sin(radians) * textWidth * size / 2).toFloat()
+                        cs.setTextMatrix(com.tom_roush.pdfbox.util.Matrix.getRotateInstance(radians, x, y))
+                        cs.showText(label)
+                        cs.endText()
+                        cs.restoreGraphicsState()
+                    }
+                }
+                requireNotNull(context.contentResolver.openOutputStream(output, "wt")).use { doc.save(it) }
+            }
+        }
+    }
+
     fun reorder(context: Context, input: Uri, output: Uri, order: List<Int>) {
         require(input != output)
         PDFBoxResourceLoader.init(context.applicationContext)
