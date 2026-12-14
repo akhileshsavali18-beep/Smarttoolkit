@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -48,7 +49,7 @@ fun PdfCompressScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF Compressor") }, navigationIcon = {
+        TopAppBar(title = { Text("PDF Compressor", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
@@ -56,8 +57,7 @@ fun PdfCompressScreen(onBack: () -> Unit) {
         })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Reduce PDF size by optimizing embedded images. Text is not rasterized.")
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Select PDF") }
+            PdfSelectionCard("Select PDF", "Reduce PDF size by optimizing embedded images. Text is not rasterized.", Icons.Default.Compress, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
                 Text("PDF selected")
                 Text("Compression level")
