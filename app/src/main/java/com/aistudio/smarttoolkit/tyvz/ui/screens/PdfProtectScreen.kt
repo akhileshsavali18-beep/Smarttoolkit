@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -51,7 +52,7 @@ fun PdfProtectScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF Password Protect") }, navigationIcon = {
+        TopAppBar(title = { Text("PDF Password Protect", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
@@ -59,8 +60,7 @@ fun PdfProtectScreen(onBack: () -> Unit) {
         })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Encrypt a new PDF copy offline using 256-bit AES.")
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Select PDF") }
+            PdfSelectionCard("Select PDF", "Encrypt a new PDF copy offline using 256-bit AES.", Icons.Default.Lock, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
                 Text("PDF selected")
                 OutlinedTextField(value = password, onValueChange = { if (it.length <= 64) password = it }, label = { Text("Password") },
