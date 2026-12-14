@@ -1271,7 +1271,7 @@ fun DashboardScreen(
                     onShareApp = { shareAppAction() },
                     onPrivacyPolicy = {
                         HapticUtils.performClick(context)
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://apstools.akhisave.online/"))) }
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://akhileshsavali18-beep.github.io/Smarttoolkit/privacy-policy.html"))) }
                     },
                     onCheckForUpdate = {
                         HapticUtils.performClick(context)
@@ -1742,6 +1742,10 @@ private fun ProfileTabContent(
     onCheckForUpdate: () -> Unit
 ) {
     val context = LocalContext.current
+    var showFeedback by remember { mutableStateOf(false) }
+    var feedbackBusy by remember { mutableStateOf(false) }
+    var feedbackSent by remember { mutableStateOf(false) }
+    val appVersion = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "unknown" }
     var languageMenu by remember { mutableStateOf(false) }
     val privacyOptionsRequired by ConsentManager.privacyOptionsRequired.collectAsState()
     LazyColumn(
@@ -1777,6 +1781,12 @@ private fun ProfileTabContent(
                     SettingsActionRow(Icons.Default.Share, "Share App", "Share APS Tools with friends", onShareApp)
                     HorizontalDivider()
                     SettingsActionRow(Icons.Default.SystemUpdate, "Check for Updates", "Check for a new version", onCheckForUpdate)
+                    HorizontalDivider()
+                    SettingsActionRow(Icons.Default.ThumbUp, "Send Feedback", "Share your rating and suggestions") { feedbackSent = false; showFeedback = true }
+                    HorizontalDivider()
+                    SettingsActionRow(Icons.Default.Star, "Rate App", "Available after Google Play launch") {
+                        Toast.makeText(context, "Rating will be available after Google Play launch.", Toast.LENGTH_SHORT).show()
+                    }
                     if (privacyOptionsRequired) {
                         HorizontalDivider()
                         SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Choices", "Manage ad consent") {
@@ -1790,7 +1800,7 @@ private fun ProfileTabContent(
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(14.dp)) {
                     Text("ABOUT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SettingsActionRow(Icons.Default.Public, "App Website", "Visit the APS Tools website", onPrivacyPolicy)
+                    SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Read our privacy policy", onPrivacyPolicy)
                     HorizontalDivider()
                     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
                     Text("Version $version", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
@@ -1798,6 +1808,25 @@ private fun ProfileTabContent(
             }
         }
     }
+    if (showFeedback) {
+        InAppFeedbackDialog(isSubmitting = feedbackBusy, isSubmitted = feedbackSent,
+            onDismiss = { if (!feedbackBusy) showFeedback = false },
+            onSubmit = { rating, comment ->
+                if (!feedbackBusy && !feedbackSent) {
+                    if (comment.length > 2000) {
+                        Toast.makeText(context, "Please keep feedback under 2000 characters.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        feedbackBusy = true
+                        com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("feedback")
+                            .add(mapOf("rating" to rating, "comment" to comment.trim(), "appVersion" to appVersion,
+                                "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                            .addOnSuccessListener { feedbackBusy = false; feedbackSent = true }
+                            .addOnFailureListener { feedbackBusy = false; Toast.makeText(context, "Could not send feedback. Please try again.", Toast.LENGTH_LONG).show() }
+                    }
+                }
+            })
+    }
+
 }
 
 @Composable
