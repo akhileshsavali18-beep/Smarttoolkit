@@ -1055,7 +1055,7 @@ fun DashboardScreen(
             if (!homeSearchOpen) TopAppBar(
                 modifier = Modifier.fillMaxWidth(),
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (activeTab == NavTab.HOME) Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
                             painter = painterResource(id = R.drawable.aps_tools_logo),
                             contentDescription = "APS Tools Banner Logo",
@@ -1089,57 +1089,13 @@ fun DashboardScreen(
                             )
                         }
                     }
+                    else Text(if (activeTab == NavTab.CATEGORIES) "All Categories" else activeTab.localizedTitle(appLanguage), fontWeight = FontWeight.Bold)
                 },
                 actions = {
-                    TextButton(
-                        onClick = {
-                            HapticUtils.performClick(context)
-                            showProDialog = true
-                        },
-                        modifier = Modifier.testTag("pro_header_button")
-                    ) {
-                        Icon(Icons.Default.WorkspacePremium, contentDescription = "PRO")
-                        Text("PRO", fontWeight = FontWeight.Bold)
-                    }
-                    Box {
-                        TextButton(
-                            onClick = { showLanguageMenu = true },
-                            modifier = Modifier.testTag("language_header_button")
-                        ) { Text(appLanguage.shortCode, fontWeight = FontWeight.Bold) }
-                        DropdownMenu(expanded = showLanguageMenu, onDismissRequest = { showLanguageMenu = false }) {
-                            AppLanguage.values().forEach { language ->
-                                DropdownMenuItem(
-                                    text = { Text(language.nativeName) },
-                                    onClick = {
-                                        preferencesManager.setLanguage(language)
-                                        showLanguageMenu = false
-                                        HapticUtils.performClick(context)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            HapticUtils.performClick(context)
-                            preferencesManager.setThemeMode(if (isCurrentlyDark) ThemeMode.LIGHT else ThemeMode.DARK)
-                        },
-                        modifier = Modifier.testTag("theme_toggle_button").size(40.dp)
-                    ) {
-                        AnimatedContent(
-                            targetState = isCurrentlyDark,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.75f))
-                                    .togetherWith(fadeOut(animationSpec = tween(180)) + scaleOut(targetScale = 0.75f))
-                            },
-                            label = "theme_mode_switch"
-                        ) { inDark ->
-                            Icon(
-                                imageVector = if (inDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                contentDescription = if (inDark) "Switch to Light Mode" else "Switch to Dark Mode",
-                                tint = if (inDark) Color(0xFFFBBF24) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
-                            )
+                    if (activeTab == NavTab.HOME) {
+                        TextButton(onClick = { if (isPremium) activeTab = NavTab.PROFILE else showProDialog = true }) {
+                            Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(if (isPremium) "PRO ACTIVE" else "REMOVE ADS", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
                 },
@@ -1205,6 +1161,22 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            Column(Modifier.fillMaxSize()) {
+                if (!homeSearchOpen && !isPremium && activeTab != NavTab.HOME && activeTab != NavTab.PROFILE) {
+                    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable { showProDialog = true },
+                        colors = CardDefaults.cardColors(containerColor = ApsBlue.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp)) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = ApsBlue)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Unlock APS Tools PRO", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Ad-free experience • ₹99/month", fontSize = 12.sp)
+                            }
+                            TextButton(onClick = { showProDialog = true }) { Text("UPGRADE", fontSize = 12.sp) }
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f)) {
             when (activeTab) {
                 NavTab.HOME -> HomeTabContent(
                     listState = homeListState,
@@ -1271,6 +1243,8 @@ fun DashboardScreen(
                         checkForUpdate(showNoUpdateMessage = true)
                     }
                 )
+            }
+                }
             }
         }
     }
