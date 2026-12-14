@@ -1211,6 +1211,8 @@ fun DashboardScreen(
                     isPremium = isPremium,
                     onOpenPro = { showProDialog = true },
                     recentTools = recentTools,
+                    preferencesManager = preferencesManager,
+                    onOpenHistory = { activeTab = NavTab.HISTORY },
                     favoriteScreens = favoriteScreens,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
@@ -1292,6 +1294,8 @@ private fun HomeTabContent(
     isPremium: Boolean,
     onOpenPro: () -> Unit,
     recentTools: List<ToolDefinition>,
+    preferencesManager: AppPreferencesManager,
+    onOpenHistory: () -> Unit,
     favoriteScreens: Set<String>,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
@@ -1397,36 +1401,27 @@ private fun HomeTabContent(
                 }
             }
 
-            // Recent Tools Section (if any have been used)
             if (recentTools.isNotEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "RECENT TOOLS",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                letterSpacing = 1.sp
-                            )
+                    val history by preferencesManager.history.collectAsState()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            TextButton(onClick = onOpenHistory) { Text("History") }
                         }
-
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(recentTools.take(6)) { tool ->
-                                RecentToolChipCard(
-                                    tool = tool,
-                                    onClick = {
-                                        HapticUtils.performClick(context)
-                                        onNavigateToTool(tool.screen)
+                        recentTools.distinctBy { it.screen }.take(6).forEach { tool ->
+                            val time = history.firstOrNull { it.screen == tool.screen.name }?.time
+                            Card(modifier = Modifier.fillMaxWidth().clickable { onNavigateToTool(tool.screen) },
+                                shape = RoundedCornerShape(16.dp)) {
+                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(tool.icon, contentDescription = null, tint = tool.accentColor, modifier = Modifier.size(28.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(tool.title, fontWeight = FontWeight.Bold)
+                                        Text(tool.description, fontSize = 12.sp, maxLines = 1)
                                     }
-                                )
+                                    if (time != null) Text(android.text.format.DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(), fontSize = 11.sp)
+                                }
                             }
                         }
                     }
