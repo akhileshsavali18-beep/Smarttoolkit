@@ -2307,12 +2307,14 @@ private fun ToolHistoryTab(
     preferences: AppPreferencesManager,
     onOpen: (AppScreen) -> Unit
 ) {
-    val history by preferences.history.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val allHistory by preferences.history.collectAsState()
+    val history = allHistory.filter { it.result.isNotBlank() }
     val enabled by preferences.historyEnabled.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var confirmClear by remember { mutableStateOf(false) }
     val entries = history.mapNotNull { entry -> tools.firstOrNull { it.screen.name == entry.screen }?.let { entry to it } }
-        .filter { it.second.title.contains(query.trim(), ignoreCase = true) }
+        .filter { it.second.title.contains(query.trim(), ignoreCase = true) || it.first.result.contains(query.trim(), ignoreCase = true) }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -2321,14 +2323,14 @@ private fun ToolHistoryTab(
                 TextButton(onClick = { confirmClear = true }, enabled = history.isNotEmpty()) { Text("Clear all") }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Save tool history", modifier = Modifier.weight(1f))
+                Text("Save calculation history", modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = enabled, onCheckedChange = { preferences.setHistoryEnabled(it) })
             }
             OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
                 placeholder = { Text("Search history...") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth())
         }
-        if (entries.isEmpty()) item { Text(if (query.isBlank()) "No tool history yet." else "No matching history.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (entries.isEmpty()) item { Text(if (query.isBlank()) "No saved results yet." else "No matching history.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(entries, key = { it.first.id }) { (entry, tool) ->
             Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable { onOpen(tool.screen) }) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2336,6 +2338,11 @@ private fun ToolHistoryTab(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(tool.title, fontWeight = FontWeight.Bold)
+                        Text(entry.result, fontSize = 13.sp)
+                        TextButton(onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Result", entry.result))
+                        }) { Text("Copy result") }
                         Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(entry.time)), fontSize = 12.sp)
                     }
                     IconButton(onClick = { preferences.deleteHistory(entry.id) }) { Icon(Icons.Default.Clear, contentDescription = "Delete history entry") }
