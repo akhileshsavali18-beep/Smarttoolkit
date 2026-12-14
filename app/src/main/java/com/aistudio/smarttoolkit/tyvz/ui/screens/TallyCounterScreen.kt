@@ -166,6 +166,8 @@ fun TallyCounterScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     // Vibration Toggle
                     IconButton(
                         onClick = {
