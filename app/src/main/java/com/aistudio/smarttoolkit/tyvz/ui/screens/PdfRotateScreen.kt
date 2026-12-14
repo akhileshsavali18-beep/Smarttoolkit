@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -74,7 +75,7 @@ fun PdfRotateScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF Rotate") }, navigationIcon = {
+        TopAppBar(title = { Text("PDF Rotate", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
@@ -82,8 +83,7 @@ fun PdfRotateScreen(onBack: () -> Unit) {
         })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Rotate selected PDF pages clockwise without rasterizing text.")
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Select PDF") }
+            PdfSelectionCard("Select PDF", "Rotate selected PDF pages clockwise without rasterizing text.", Icons.Default.RotateRight, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
                 Text("Total pages: $count")
                 OutlinedTextField(value = selection, onValueChange = { if (it.length <= 2000) selection = it },
