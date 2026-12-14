@@ -134,6 +134,8 @@ fun DataConverterScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+
                     IconButton(onClick = {
                         HapticUtils.performClick(context)
                         inputAmount = "1"
