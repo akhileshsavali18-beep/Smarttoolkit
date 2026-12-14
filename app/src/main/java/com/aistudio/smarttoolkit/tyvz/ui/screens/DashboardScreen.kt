@@ -1199,7 +1199,7 @@ fun DashboardScreen(
                 },
                 actions = {
                     if (activeTab == NavTab.HOME) {
-                        TextButton(onClick = { if (isPremium) activeTab = NavTab.PROFILE else showProDialog = true }) {
+                        Button(onClick = { if (isPremium) activeTab = NavTab.PROFILE else showProDialog = true }, modifier = Modifier.padding(end = 8.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(12.dp)) {
                             Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp))
                             Text(if (isPremium) "PRO ACTIVE" else "REMOVE ADS", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
@@ -1270,15 +1270,15 @@ fun DashboardScreen(
             Column(Modifier.fillMaxSize()) {
                 if (!homeSearchOpen && !isPremium && activeTab != NavTab.HOME && activeTab != NavTab.PROFILE) {
                     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable { showProDialog = true },
-                        colors = CardDefaults.cardColors(containerColor = ApsBlue.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp)) {
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE7A3), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(16.dp)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = ApsBlue)
+                            Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = Color(0xFF805300))
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Unlock APS Tools PRO", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Text("Ad-free experience • ₹99/month", fontSize = 12.sp)
                             }
-                            TextButton(onClick = { showProDialog = true }) { Text("UPGRADE", fontSize = 12.sp) }
+                            Button(onClick = { showProDialog = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC947), contentColor = Color(0xFF422800)), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("UPGRADE", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
@@ -1729,7 +1729,7 @@ private fun FavoritesTabContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "YOUR STARRED TOOLS (${favoriteTools.size})",
+                    text = "YOUR FAVOURITE TOOLS (${favoriteTools.size})",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
