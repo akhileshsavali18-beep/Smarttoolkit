@@ -372,6 +372,7 @@ fun DashboardScreen(
 
     // Search query on Home / Categories
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var homeSearchOpen by rememberSaveable { mutableStateOf(false) }
 
     val allTools = remember {
         listOf(
@@ -1051,7 +1052,7 @@ fun DashboardScreen(
             .fillMaxSize()
             .statusBarsPadding(),
         topBar = {
-            TopAppBar(
+            if (!homeSearchOpen) TopAppBar(
                 modifier = Modifier.fillMaxWidth(),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1147,7 +1148,7 @@ fun DashboardScreen(
                 )
             )
         },
-        bottomBar = {
+        bottomBar = { if (!homeSearchOpen) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Sticky Banner Ad (hidden for PRO users)
                 StickyBannerAd(
@@ -1197,7 +1198,7 @@ fun DashboardScreen(
                     }
                 }
             }
-        },
+        } },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -1214,6 +1215,8 @@ fun DashboardScreen(
                     preferencesManager = preferencesManager,
                     onOpenHistory = { activeTab = NavTab.HISTORY },
                     favoriteScreens = favoriteScreens,
+                    searchOpen = homeSearchOpen,
+                    onSearchOpenChange = { homeSearchOpen = it },
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     onToggleFavorite = { screenName ->
@@ -1297,6 +1300,8 @@ private fun HomeTabContent(
     preferencesManager: AppPreferencesManager,
     onOpenHistory: () -> Unit,
     favoriteScreens: Set<String>,
+    searchOpen: Boolean,
+    onSearchOpenChange: (Boolean) -> Unit,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
@@ -1305,22 +1310,20 @@ private fun HomeTabContent(
 ) {
     val context = LocalContext.current
 
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var recentSearches by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     if (searchOpen) {
-        BackHandler { searchOpen = false; onSearchQueryChange("") }
+        BackHandler { onSearchOpenChange(false); onSearchQueryChange("") }
         val query = searchQuery.trim()
         val results = allTools.filter { query.isEmpty() || it.title.contains(query, true) || it.description.contains(query, true) || it.category.title.contains(query, true) }
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { searchOpen = false; onSearchQueryChange("") }) { Text("Back") }
-                Text("Search tools", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                OutlinedTextField(value = searchQuery, onValueChange = onSearchQueryChange,
+                    singleLine = true, placeholder = { Text("Search ${allTools.size} tools...", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ApsBlue) },
+                    shape = RoundedCornerShape(28.dp), modifier = Modifier.weight(1f),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ApsBlue, unfocusedBorderColor = ApsBlue.copy(alpha = 0.65f)))
+                TextButton(onClick = { onSearchOpenChange(false); onSearchQueryChange("") }) { Text("Cancel") }
             }
-            OutlinedTextField(value = searchQuery, onValueChange = onSearchQueryChange,
-                singleLine = true, placeholder = { Text("Search tools...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = { IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Clear, contentDescription = "Clear") } },
-                shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth())
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (query.isEmpty() && recentSearches.isNotEmpty()) {
                     item {
@@ -1334,22 +1337,48 @@ private fun HomeTabContent(
                     }
                 }
                 if (query.isEmpty()) {
-                    item { Text("FEATURED TOOLS", fontWeight = FontWeight.Bold) }
+                    item { Text("Featured Tools", fontWeight = FontWeight.Bold) }
                     item {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(allTools.take(6)) { tool -> RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) }) }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            allTools.take(8).chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    pair.forEach { tool ->
+                                        OutlinedButton(onClick = { onNavigateToTool(tool.screen) }, modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(6.dp)) { Text(tool.title, fontSize = 12.sp, maxLines = 2) }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                 }
                 item { Text(if (query.isEmpty()) "ALL TOOLS (${results.size})" else "RESULTS (${results.size})", fontWeight = FontWeight.Bold) }
                 if (results.isEmpty()) item { Text("No matching tools found") }
-                items(results) { tool ->
-                    DashboardToolCard(tool = tool, isFavorite = tool.screen.name in favoriteScreens,
-                        onToggleFavorite = { onToggleFavorite(tool.screen.name) },
-                        onClick = {
-                            if (query.isNotEmpty()) recentSearches = ArrayList((listOf(query) + recentSearches).distinct().take(8))
-                            onNavigateToTool(tool.screen)
-                        })
+                items(results.chunked(2)) { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { tool ->
+                            Card(modifier = Modifier.weight(1f).clickable {
+                                if (query.isNotEmpty()) recentSearches = ArrayList((listOf(query) + recentSearches).distinct().take(8))
+                                onNavigateToTool(tool.screen)
+                            }, shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(tool.icon, contentDescription = null, tint = tool.accentColor, modifier = Modifier.size(26.dp))
+                                        Spacer(Modifier.weight(1f))
+                                        IconButton(onClick = { onToggleFavorite(tool.screen.name) }, modifier = Modifier.size(40.dp)) {
+                                            val selected = tool.screen.name in favoriteScreens
+                                            Icon(if (selected) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = "Favourite", tint = if (selected) Color(0xFFE53955) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                    Text(tool.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
+                                    Text(tool.description, fontSize = 11.sp, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -1359,7 +1388,8 @@ private fun HomeTabContent(
         verticalArrangement = Arrangement.spacedBy(16.dp), state = listState, modifier = Modifier.fillMaxSize()) {
         item {
             Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth().clickable { searchOpen = true }.testTag("home_search_bar")) {
+                border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue.copy(alpha = 0.75f)),
+                modifier = Modifier.fillMaxWidth().clickable { onSearchOpenChange(true) }.testTag("home_search_bar")) {
                 Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Search, contentDescription = "Search", tint = ApsBlue)
                     Spacer(Modifier.width(12.dp))
