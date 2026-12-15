@@ -1514,6 +1514,10 @@ private fun HomeTabContent(
     }
     var recentPage by rememberSaveable { mutableStateOf(false) }
     var recentQuery by rememberSaveable { mutableStateOf("") }
+    val recentPageListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val searchPageListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    var searchFocusRequested by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(searchOpen) { if (!searchOpen) searchFocusRequested = false }
     var confirmRecentClear by remember { mutableStateOf(false) }
     val recentTimes by preferencesManager.recentTimes.collectAsState()
     if (recentPage) {
@@ -1525,7 +1529,7 @@ private fun HomeTabContent(
                 IconButton(onClick = { confirmRecentClear = true }, enabled = recentTools.isNotEmpty()) { Icon(Icons.Default.DeleteSweep, "Clear recently used") }
             }
             OutlinedTextField(value = recentQuery, onValueChange = { recentQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search recently used") })
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+            LazyColumn(modifier = Modifier.weight(1f), state = recentPageListState, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
                 val matches = recentTools.filter { it.title.contains(recentQuery, true) }
                 if (matches.isEmpty()) item { Text("No recently used tools") }
                 items(matches) { tool ->
@@ -1548,7 +1552,7 @@ private fun HomeTabContent(
     if (searchOpen) {
         BackHandler { onSearchOpenChange(false); onSearchQueryChange("") }
         val focusRequester = remember { FocusRequester() }
-        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        LaunchedEffect(Unit) { if (!searchFocusRequested) { focusRequester.requestFocus(); searchFocusRequested = true } }
         val query = searchQuery.trim()
         val results = allTools.filter { query.isEmpty() || it.title.contains(query, true) || it.description.contains(query, true) || it.category.title.contains(query, true) }
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -1561,7 +1565,7 @@ private fun HomeTabContent(
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ApsBlue, unfocusedBorderColor = ApsBlue.copy(alpha = 0.65f)))
                 TextButton(onClick = { onSearchOpenChange(false); onSearchQueryChange("") }) { Text("Cancel") }
             }
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(modifier = Modifier.weight(1f), state = searchPageListState, contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (query.isEmpty() && recentSearches.isNotEmpty()) {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
