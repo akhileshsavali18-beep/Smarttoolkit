@@ -93,7 +93,6 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
 import com.aistudio.smarttoolkit.tyvz.ui.theme.QrIndigo
 import com.aistudio.smarttoolkit.tyvz.ui.theme.QrIndigoBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.Slate100
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import com.aistudio.smarttoolkit.tyvz.utils.QrUtils
@@ -472,7 +471,7 @@ fun QrToolScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Slate100)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .padding(14.dp)
                             )
 
@@ -572,7 +571,7 @@ fun QrToolScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Slate100)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .padding(14.dp)
                             )
 
