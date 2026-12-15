@@ -20,7 +20,7 @@ import androidx.core.view.WindowCompat
 
 private val DarkColorScheme =
   darkColorScheme(
-    primary = IndigoDark,
+    primary = ApsBlueLight,
     onPrimary = Color(0xFF0F172A),
     primaryContainer = IndigoDarkContainer,
     onPrimaryContainer = Color(0xFFDBEAFE),
@@ -29,13 +29,19 @@ private val DarkColorScheme =
     secondaryContainer = Color(0xFF0369A1),
     onSecondaryContainer = Color(0xFFE0F2FE),
     tertiary = CategoryFinanceGreen,
-    background = BackgroundDark,
-    surface = SurfaceDark,
-    surfaceVariant = SurfaceVariantDark,
+    background = Color.Black,
+    surface = Color(0xFF121212),
+    surfaceVariant = Color(0xFF202020),
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF101010),
+    surfaceContainer = Color(0xFF121212),
+    surfaceContainerHigh = Color(0xFF1C1C1C),
+    surfaceContainerHighest = Color(0xFF242424),
     onBackground = OnSurfaceDark,
     onSurface = OnSurfaceDark,
     onSurfaceVariant = OnSurfaceVariantDark,
-    outline = OutlineDark,
+    outline = ApsBlueLight,
+    outlineVariant = Color(0xFF365B86),
   )
 
 private val LightColorScheme =
@@ -52,7 +58,7 @@ private val LightColorScheme =
     onTertiary = Color.White,
     tertiaryContainer = CategoryFinanceBg,
     onTertiaryContainer = CategoryFinanceGreen,
-    background = BackgroundLight,
+    background = Color.White,
     surface = SurfaceLight,
     surfaceVariant = SurfaceVariantLight,
     onBackground = OnSurfaceLight,
@@ -91,9 +97,9 @@ fun MyApplicationTheme(
         insetsController.isAppearanceLightNavigationBars = !darkTheme
 
         // Seamless blend with app surface background
-        val statusBarColor = colorScheme.surface.toArgb()
+        val statusBarColor = colorScheme.background.toArgb()
         window.statusBarColor = statusBarColor
-        window.navigationBarColor = colorScheme.surface.toArgb()
+        window.navigationBarColor = colorScheme.background.toArgb()
       }
     }
   }
@@ -108,7 +114,6 @@ fun ApsToolsTheme(
   val context = LocalContext.current
   val preferencesManager = androidx.compose.runtime.remember { com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context) }
   val themeMode by preferencesManager.themeMode.collectAsState()
-  val useDynamicColor by preferencesManager.useDynamicColor.collectAsState()
 
   val isDarkTheme = when (themeMode) {
     com.aistudio.smarttoolkit.tyvz.model.ThemeMode.LIGHT -> false
@@ -117,7 +122,7 @@ fun ApsToolsTheme(
 
   MyApplicationTheme(
     darkTheme = isDarkTheme,
-    dynamicColor = useDynamicColor,
+    dynamicColor = false,
     content = content
   )
 }
