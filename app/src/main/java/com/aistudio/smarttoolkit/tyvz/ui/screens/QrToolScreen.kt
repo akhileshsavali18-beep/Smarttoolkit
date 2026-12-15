@@ -630,11 +630,14 @@ fun QrToolScreen(
             }
         }
 
+    }
+}
 
 @Composable
-private fun CameraQrScanner(
+internal fun CameraQrScanner(
     onDetected: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    formats: List<com.google.zxing.BarcodeFormat> = listOf(com.google.zxing.BarcodeFormat.QR_CODE)
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -705,7 +708,7 @@ private fun CameraQrScanner(
 
     val currentOnDetected by androidx.compose.runtime.rememberUpdatedState(onDetected)
     var cameraError by remember { mutableStateOf(false) }
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner, hasCameraPermission) {
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, hasCameraPermission, formats) {
         val future = ProcessCameraProvider.getInstance(context)
         val main = ContextCompat.getMainExecutor(context)
         val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -725,7 +728,7 @@ private fun CameraQrScanner(
                     .build()
                 preview = v
                 analysis = frames
-                frames.setAnalyzer(worker, QrFrameAnalyzer { result ->
+                frames.setAnalyzer(worker, QrFrameAnalyzer(formats) { result ->
                     main.execute { if (!disposed.get()) currentOnDetected(result) }
                 })
                 p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, v, frames)
@@ -750,7 +753,7 @@ private fun CameraQrScanner(
     )
 }
 
-private class QrFrameAnalyzer(private val onDetected: (String) -> Unit) : ImageAnalysis.Analyzer {
+private class QrFrameAnalyzer(private val formats: List<com.google.zxing.BarcodeFormat>, private val onDetected: (String) -> Unit) : ImageAnalysis.Analyzer {
     private var lastDetected: String? = null
     private var lastTime = 0L
     override fun analyze(image: ImageProxy) {
@@ -768,7 +771,7 @@ private class QrFrameAnalyzer(private val onDetected: (String) -> Unit) : ImageA
             val source = com.google.zxing.PlanarYUVLuminanceSource(data, width, height, 0, 0, width, height, false)
             val binary = com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(source))
             val decoded = com.google.zxing.MultiFormatReader().decode(binary, mapOf(
-                com.google.zxing.DecodeHintType.POSSIBLE_FORMATS to listOf(com.google.zxing.BarcodeFormat.QR_CODE),
+                com.google.zxing.DecodeHintType.POSSIBLE_FORMATS to formats,
                 com.google.zxing.DecodeHintType.TRY_HARDER to true
             )).text
             val now = android.os.SystemClock.elapsedRealtime()
