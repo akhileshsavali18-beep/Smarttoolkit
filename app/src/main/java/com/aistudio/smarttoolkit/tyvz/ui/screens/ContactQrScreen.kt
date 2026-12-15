@@ -41,6 +41,7 @@ fun ContactQrScreen(onBack: () -> Unit) {
     var company by remember { mutableStateOf("") }
     var website by remember { mutableStateOf("") }
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var savedPng by remember { mutableStateOf<android.net.Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val valid = name.isNotBlank()
@@ -53,6 +54,7 @@ fun ContactQrScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) {
                         requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
                     }
+                    savedPng = uri
                     message = "Contact QR saved."
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { message = "Unable to save QR." }
@@ -63,19 +65,19 @@ fun ContactQrScreen(onBack: () -> Unit) {
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Contact QR Generator") },
             navigationIcon = { IconButton(modifier = Modifier.size(48.dp), onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = { ToolHeaderActions(); IconButton(modifier = Modifier.size(48.dp), onClick = { name = ""; phone = ""; email = ""; company = ""; website = ""; bitmap = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
+            actions = { ToolHeaderActions(); IconButton(modifier = Modifier.size(48.dp), onClick = { name = ""; phone = ""; email = ""; company = ""; website = ""; bitmap = null; savedPng = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                 Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Default.Person, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                     Text("Create Contact QR", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Create a scannable digital contact card.")
-                    OutlinedTextField(value = name, onValueChange = { name = it; bitmap = null }, label = { Text("Full name") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = phone, onValueChange = { phone = it; bitmap = null }, label = { Text("Phone number") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
-                    OutlinedTextField(value = email, onValueChange = { email = it; bitmap = null }, label = { Text("Email") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = company, onValueChange = { company = it; bitmap = null }, label = { Text("Company") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = website, onValueChange = { website = it; bitmap = null }, label = { Text("Website") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = name, onValueChange = { name = it; bitmap = null; savedPng = null; message = "" }, label = { Text("Full name (required)") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = phone, onValueChange = { phone = it; bitmap = null; savedPng = null; message = "" }, label = { Text("Phone number") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
+                    OutlinedTextField(value = email, onValueChange = { email = it; bitmap = null; savedPng = null; message = "" }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Email), label = { Text("Email") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = company, onValueChange = { company = it; bitmap = null; savedPng = null; message = "" }, label = { Text("Company") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = website, onValueChange = { website = it; bitmap = null; savedPng = null; message = "" }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri), label = { Text("Website") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
                     Button(onClick = {
                         val payload = buildString {
                             append("BEGIN:VCARD\r\nVERSION:3.0\r\n")
@@ -87,8 +89,17 @@ fun ContactQrScreen(onBack: () -> Unit) {
                             if (website.isNotBlank()) append("URL:").append(contactEscape(website)).append("\r\n")
                             append("END:VCARD\r\n")
                         }
-                        bitmap = QrUtils.generateQrBitmap(payload, 1200)
-                        message = if (bitmap == null) "Unable to generate QR. Try shorter content." else ""
+                        busy = true
+                        savedPng = null
+                        message = ""
+                        scope.launch {
+                            try {
+                                bitmap = withContext(Dispatchers.Default) { QrUtils.generateQrBitmap(payload, 1200) }
+                                message = if (bitmap == null) "Unable to generate QR. Try shorter content." else ""
+                            } finally {
+                                busy = false
+                            }
+                        }
                     }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth()) { Text("Generate Contact QR") }
                 }
             }
@@ -98,10 +109,11 @@ fun ContactQrScreen(onBack: () -> Unit) {
                         Image(image.asImageBitmap(), "Contact QR code", Modifier.fillMaxWidth().background(Color.White).padding(8.dp))
                         Text("Anyone who scans this QR can read the included contact details.")
                         Button(onClick = { save.launch("APS_Contact_QR.png") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save PNG") }
+                        savedPng?.let { ShareSavedCode(it, !busy) }
                     }
                 }
             }
-            if (busy) CircularProgressIndicator()
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (message.isNotEmpty()) Text(message)
         }
     }

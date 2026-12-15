@@ -13,21 +13,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions
-import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import com.google.zxing.*
-import com.google.zxing.common.HybridBinarizer
 import kotlinx.coroutines.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BarcodeScannerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val formats = remember { listOf(BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A) }
     var result by remember { mutableStateOf<String?>(null) }
@@ -39,13 +34,7 @@ fun BarcodeScannerScreen(onBack: () -> Unit) {
             camera = false; busy = true; result = null; error = ""
             scope.launch {
                 try {
-                    result = withContext(Dispatchers.IO) {
-                        val bmp = requireNotNull(ImageUtils.loadBitmapFromUri(context, uri))
-                        val pixels = IntArray(bmp.width * bmp.height)
-                        bmp.getPixels(pixels, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-                        val source = RGBLuminanceSource(bmp.width, bmp.height, pixels)
-                        MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)), mapOf(DecodeHintType.POSSIBLE_FORMATS to formats, DecodeHintType.TRY_HARDER to true)).text
-                    }
+                    result = decodeScanPhoto(context, uri, formats)
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { error = "No supported barcode found. Try a clearer photo." }
                 finally { busy = false }
@@ -57,13 +46,13 @@ fun BarcodeScannerScreen(onBack: () -> Unit) {
             navigationIcon = { IconButton(modifier = Modifier.size(48.dp), onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { ToolHeaderActions(); IconButton(modifier = Modifier.size(48.dp), onClick = { camera = false; result = null; error = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Scan Barcode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Scan using your camera or a saved image.")
+                    Text("Scan Code 128, Code 39, EAN-13, EAN-8 or UPC-A with the camera or a saved photo.")
                     Button(onClick = { camera = !camera; error = ""; result = null }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (camera) "Stop Camera" else "Start Camera") }
-                    if (camera) CameraQrScanner(onDetected = { result = it; camera = false }, modifier = Modifier.fillMaxWidth().aspectRatio(1f), formats = formats)
+                    if (camera) CameraQrScanner(onDetected = { if (camera) { result = it; camera = false } }, modifier = Modifier.fillMaxWidth().aspectRatio(1f), formats = formats)
                     OutlinedButton(onClick = { camera = false; picker.launch("image/*") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Choose Barcode Photo") }
                 }
             }
@@ -71,13 +60,11 @@ fun BarcodeScannerScreen(onBack: () -> Unit) {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Barcode Detected", fontWeight = FontWeight.Bold)
-                        Text(value)
-                        SaveScanResult(value, com.aistudio.smarttoolkit.tyvz.model.AppScreen.BARCODE_SCANNER)
-                        Button(onClick = { clipboard.setText(AnnotatedString(value)) }, modifier = Modifier.fillMaxWidth()) { Text("Copy Result") }
+                        ScanResultActions(value, com.aistudio.smarttoolkit.tyvz.model.AppScreen.BARCODE_SCANNER)
                     }
                 }
             }
-            if (busy) CircularProgressIndicator()
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         }
     }

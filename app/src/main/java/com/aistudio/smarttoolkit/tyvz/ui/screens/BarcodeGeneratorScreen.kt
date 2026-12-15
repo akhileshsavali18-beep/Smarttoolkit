@@ -28,7 +28,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import kotlinx.coroutines.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BarcodeGeneratorScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -38,6 +38,7 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
     var value by remember { mutableStateOf("") }
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var error by remember { mutableStateOf("") }
+    var savedPng by remember { mutableStateOf<android.net.Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri: Uri? ->
@@ -49,6 +50,7 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) {
                         requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
                     }
+                    savedPng = uri
                     message = "Barcode saved."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Unable to save barcode." }
@@ -57,7 +59,7 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
         }
     }
     LaunchedEffect(value, format) {
-        bitmap = null; error = ""; message = ""
+        bitmap = null; savedPng = null; error = ""; message = ""
         if (value.isNotBlank()) {
             delay(250)
             try {
@@ -75,20 +77,29 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Barcode Generator") },
             navigationIcon = { IconButton(modifier = Modifier.size(48.dp), onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = { ToolHeaderActions(); IconButton(modifier = Modifier.size(48.dp), onClick = { value = ""; format = formats.first(); bitmap = null; message = ""; error = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
+            actions = { ToolHeaderActions(); IconButton(modifier = Modifier.size(48.dp), onClick = { value = ""; format = formats.first(); bitmap = null; savedPng = null; message = ""; error = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                 Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Default.QrCodeScanner, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                     Text("Create Barcode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Generate standard barcodes offline.")
-                    formats.chunked(2).forEach { group ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            group.forEach { f -> FilterChip(selected = format == f, onClick = { bitmap = null; format = f }, label = { Text(f.name.replace('_', '-')) }, enabled = !busy) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        formats.forEach { f ->
+                            FilterChip(selected = format == f, onClick = {
+                                if (format != f) {
+                                    bitmap = null
+                                    savedPng = null
+                                    format = f
+                                }
+                            }, label = { Text(f.name.replace('_', '-')) }, enabled = !busy)
                         }
                     }
-                    OutlinedTextField(value = value, onValueChange = { if (it.length <= 80) { bitmap = null; value = it } }, label = { Text("Barcode content") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    val numeric = format == BarcodeFormat.EAN_13 || format == BarcodeFormat.EAN_8 || format == BarcodeFormat.UPC_A
+                    OutlinedTextField(value = value, onValueChange = { if (it != value && it.length <= 80) { bitmap = null; savedPng = null; value = it } }, label = { Text("Barcode content") },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = if (numeric) androidx.compose.ui.text.input.KeyboardType.Number else androidx.compose.ui.text.input.KeyboardType.Text),
+                        isError = error.isNotEmpty(), singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
                     Text(when(format) { BarcodeFormat.EAN_13 -> "12 or 13 digits"; BarcodeFormat.EAN_8 -> "7 or 8 digits"; BarcodeFormat.UPC_A -> "11 or 12 digits"; else -> "Enter supported letters or numbers" }, style = MaterialTheme.typography.bodySmall)
                     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
                 }
@@ -97,12 +108,13 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Image(image.asImageBitmap(), "Generated barcode", Modifier.fillMaxWidth().background(Color.White).padding(8.dp))
-                        Text(value)
+                        androidx.compose.foundation.text.selection.SelectionContainer { Text(value) }
                         Button(onClick = { save.launch("APS_Barcode.png") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save PNG") }
+                        savedPng?.let { ShareSavedCode(it, !busy) }
                     }
                 }
             }
-            if (busy) CircularProgressIndicator()
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (message.isNotEmpty()) Text(message)
         }
     }

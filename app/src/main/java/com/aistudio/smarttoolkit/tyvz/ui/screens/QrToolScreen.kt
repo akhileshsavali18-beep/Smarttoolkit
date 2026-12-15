@@ -15,7 +15,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.concurrent.atomic.AtomicBoolean
-import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,6 +23,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,9 +46,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
@@ -78,10 +80,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -92,7 +92,6 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
 import com.aistudio.smarttoolkit.tyvz.ui.theme.QrIndigo
-import com.aistudio.smarttoolkit.tyvz.ui.theme.QrIndigoBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import com.aistudio.smarttoolkit.tyvz.utils.QrUtils
@@ -101,7 +100,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun QrToolScreen(
     onBack: () -> Unit,
@@ -110,10 +109,11 @@ fun QrToolScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
-    val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Generate, 1: Scan
+    val generateScroll = rememberScrollState()
+    val scanScroll = rememberScrollState()
 
     // Generation State
     var qrTextInput by remember { mutableStateOf("") }
@@ -124,7 +124,7 @@ fun QrToolScreen(
     // Scan State
     var scannedText by remember { mutableStateOf<String?>(null) }
     var scanError by remember { mutableStateOf<String?>(null) }
-    var scannedImageBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var readingPhoto by remember { mutableStateOf(false) }
 
     // Update QR Bitmap whenever text changes
     LaunchedEffect(qrTextInput, qrSize) {
@@ -132,7 +132,9 @@ fun QrToolScreen(
         qrError = false
         if (qrTextInput.isNotBlank()) {
             kotlinx.coroutines.delay(250)
-            val bmp = withContext(Dispatchers.Default) { QrUtils.generateQrBitmap(qrTextInput, qrSize) }
+            val content = qrTextInput
+            val pixels = qrSize
+            val bmp = withContext(Dispatchers.Default) { QrUtils.generateQrBitmap(content, pixels) }
             qrBitmap = bmp
             qrError = bmp == null
         }
@@ -142,20 +144,18 @@ fun QrToolScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            scope.launch(Dispatchers.IO) {
-                val bmp = ImageUtils.loadBitmapFromUri(context, uri)
-                if (bmp != null) {
-                    val decoded = QrUtils.decodeQrBitmap(bmp)
-                    withContext(Dispatchers.Main) {
-                        scannedImageBitmap = bmp
-                        if (decoded != null) {
-                            scannedText = decoded
-                            scanError = null
-                        } else {
-                            scannedText = null
-                            scanError = "No valid QR code detected in this image. Try another photo."
-                        }
-                    }
+            readingPhoto = true
+            scannedText = null
+            scanError = null
+            scope.launch {
+                try {
+                    scannedText = decodeScanPhoto(context, uri, listOf(com.google.zxing.BarcodeFormat.QR_CODE))
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    scanError = "No QR code found. Try a clearer photo."
+                } finally {
+                    readingPhoto = false
                 }
             }
         }
@@ -177,6 +177,7 @@ fun QrToolScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        enabled = selectedTab == 0 || !readingPhoto,
                         onClick = {
                             if (selectedTab == 0) {
                                 qrTextInput = ""
@@ -186,7 +187,6 @@ fun QrToolScreen(
                             } else {
                                 scannedText = null
                                 scanError = null
-                                scannedImageBitmap = null
                             }
                         },
                         modifier = Modifier.size(48.dp).testTag("reset_qr_button")
@@ -205,6 +205,8 @@ fun QrToolScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
         ) {
             // Tabs: Generate vs Scan
             TabRow(
@@ -240,7 +242,7 @@ fun QrToolScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(if (selectedTab == 0) generateScroll else scanScroll)
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -268,7 +270,7 @@ fun QrToolScreen(
 
                             AppInputField(
                                 value = qrTextInput,
-                                onValueChange = { qrBitmap = null; qrTextInput = it },
+                                onValueChange = { if (it != qrTextInput) { qrBitmap = null; qrTextInput = it } },
                                 label = "Content to encode",
                                 placeholder = "https://example.com",
                                 leadingIcon = Icons.Default.QrCode,
@@ -279,7 +281,7 @@ fun QrToolScreen(
                     }
 
                     Text("Output resolution", fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(600, 1200, 1800).forEach { size ->
                             androidx.compose.material3.FilterChip(
                                 selected = qrSize == size,
@@ -305,7 +307,7 @@ fun QrToolScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(240.dp)
+                                    .widthIn(max = 240.dp).fillMaxWidth().aspectRatio(1f)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(Color.White)
                                         .padding(12.dp),
@@ -406,29 +408,34 @@ fun QrToolScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                text = "Point your camera at a QR code to scan instantly",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-                            )
-
-                            CameraQrScanner(
-                                onDetected = { result ->
-                                    scannedText = result
-                                    scanError = null
-                                    scannedImageBitmap = null
-                                    HapticUtils.performSuccess(context)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .aspectRatio(0.78f)
-                            )
+                            when {
+                                readingPhoto -> androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                                scannedText != null || scanError != null -> {
+                                    OutlinedButton(onClick = {
+                                        scannedText = null
+                                        scanError = null
+                                    }, modifier = Modifier.fillMaxWidth()) { Text("Scan again") }
+                                }
+                                else -> {
+                                    Text("Point the camera at a QR code or choose a photo.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.padding(vertical = 10.dp))
+                                    CameraQrScanner(
+                                        onDetected = { result ->
+                                            if (!readingPhoto && scannedText == null && selectedTab == 1) {
+                                                scannedText = result
+                                                HapticUtils.performSuccess(context)
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).aspectRatio(1f)
+                                    )
+                                }
+                            }
 
                             Spacer(modifier = Modifier.height(12.dp))
 
                             OutlinedButton(
+                                enabled = !readingPhoto,
                                 onClick = {
                                     photoPickerLauncher.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -450,179 +457,17 @@ fun QrToolScreen(
                         }
                     }
 
-                    if (scannedText != null) {
-                        val text = scannedText!!
-                        SummaryOutputCard(
-                            title = "QR Code Detected",
-                            accentColor = QrIndigo
-                        ) {
-                            SaveScanResult(text, com.aistudio.smarttoolkit.tyvz.model.AppScreen.QR_CODE_TOOL)
-                            Text(
-                                text = text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(14.dp)
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        clipboardManager.setText(AnnotatedString(text))
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.ContentCopy,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Copy")
-                                }
-
-                                if (text.startsWith("http://", ignoreCase = true) ||
-                                    text.startsWith("https://", ignoreCase = true)
-                                ) {
-                                    Button(
-                                        onClick = {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(text)))
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.secondary
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.OpenInBrowser,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Open")
-                                    }
-                                }
-                            }
-                        }
-                    } else if (scanError != null) {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = scanError!!,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(16.dp)
-                            )
+                    scannedText?.let { text ->
+                        SummaryOutputCard(title = "QR Code Detected", accentColor = QrIndigo) {
+                            ScanResultActions(text, com.aistudio.smarttoolkit.tyvz.model.AppScreen.QR_CODE_TOOL)
                         }
                     }
-                Spacer(modifier = Modifier.height(16.dp))
-
-                            Button(
-                                onClick = {
-                                    photoPickerLauncher.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                    )
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.testTag("pick_qr_scan_button")
-                            ) {
-                                Icon(imageVector = Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Choose Image to Decode", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-
-                    // Scanned Result Card
-                    if (scannedText != null) {
-                        val text = scannedText!!
-                        SummaryOutputCard(
-                            title = "QR Code Detected",
-                            accentColor = QrIndigo
-                        ) {
-                            Text(
-                                text = text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(14.dp)
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        clipboardManager.setText(AnnotatedString(text))
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Copy")
-                                }
-
-                                if (text.startsWith("http://", ignoreCase = true) || text.startsWith("https://", ignoreCase = true)) {
-                                    Button(
-                                        onClick = {
-                                            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(text))
-                                            context.startActivity(browserIntent)
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(imageVector = Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Open")
-                                    }
-                                }
-                            }
-                        }
-                    } else if (scanError != null) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = scanError!!,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
-                    }
+                    scanError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+}
 
 
 @Composable
@@ -677,7 +522,7 @@ internal fun CameraQrScanner(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Camera permission is needed to scan QR codes.",
+                    text = "Camera permission is needed to scan codes.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -735,7 +580,7 @@ internal fun CameraQrScanner(
         }
     }
     if (cameraError) {
-        Text("Camera unavailable. You can still choose a QR photo.", color = MaterialTheme.colorScheme.error)
+        Text("Camera unavailable. You can still choose a photo.", color = MaterialTheme.colorScheme.error)
         return
     }
 
