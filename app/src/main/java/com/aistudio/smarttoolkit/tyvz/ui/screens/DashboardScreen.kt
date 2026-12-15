@@ -392,6 +392,15 @@ fun DashboardScreen(
     // Search query on Home / Categories
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var homeSearchOpen by rememberSaveable { mutableStateOf(false) }
+    val savedHistory by preferencesManager.history.collectAsState()
+    var confirmHistoryClear by remember { mutableStateOf(false) }
+    if (confirmHistoryClear) {
+        AlertDialog(onDismissRequest = { confirmHistoryClear = false },
+            title = { Text("Delete all history?") },
+            text = { Text("All saved results will be deleted from this device. Recently used tools will not be affected.") },
+            confirmButton = { TextButton(onClick = { preferencesManager.clearHistory(); confirmHistoryClear = false }) { Text("Delete All", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { confirmHistoryClear = false }) { Text("Cancel") } })
+    }
 
     val allTools = remember {
         listOf(
@@ -1275,6 +1284,11 @@ fun DashboardScreen(
                         Button(onClick = { if (isPremium) activeTab = NavTab.PROFILE else showProDialog = true }, modifier = Modifier.padding(end = 8.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(12.dp)) {
                             Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp))
                             Text(if (isPremium) "PRO ACTIVE" else "REMOVE ADS", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
+                    }
+                    if (activeTab == NavTab.HISTORY) {
+                        IconButton(onClick = { confirmHistoryClear = true }, enabled = savedHistory.any { it.result.isNotBlank() }) {
+                            Icon(Icons.Default.DeleteSweep, contentDescription = "Delete all history")
                         }
                     }
                 },
@@ -2600,16 +2614,11 @@ private fun ToolHistoryTab(
     val history = allHistory.filter { it.result.isNotBlank() }
     val enabled by preferences.historyEnabled.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
-    var confirmClear by remember { mutableStateOf(false) }
     val entries = history.mapNotNull { entry -> tools.firstOrNull { it.screen.name == entry.screen }?.let { entry to it } }
         .filter { it.second.title.contains(query.trim(), ignoreCase = true) || it.first.result.contains(query.trim(), ignoreCase = true) }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("History", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { confirmClear = true }, enabled = history.isNotEmpty()) { Text("Clear all") }
-            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Save calculation history", modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = enabled, onCheckedChange = { preferences.setHistoryEnabled(it) })
@@ -2637,11 +2646,5 @@ private fun ToolHistoryTab(
                 }
             }
         }
-    }
-    if (confirmClear) {
-        AlertDialog(onDismissRequest = { confirmClear = false }, title = { Text("Clear history?") },
-            text = { Text("All saved tool history will be deleted from this device.") },
-            confirmButton = { TextButton(onClick = { preferences.clearHistory(); confirmClear = false }) { Text("Clear all") } },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } })
     }
 }
