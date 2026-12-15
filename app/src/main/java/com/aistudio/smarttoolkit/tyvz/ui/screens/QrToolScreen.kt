@@ -117,8 +117,10 @@ fun QrToolScreen(
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Generate, 1: Scan
 
     // Generation State
-    var qrTextInput by remember { mutableStateOf("https://google.com") }
+    var qrTextInput by remember { mutableStateOf("") }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var qrSize by remember { mutableIntStateOf(600) }
+    var qrError by remember { mutableStateOf(false) }
 
     // Scan State
     var scannedText by remember { mutableStateOf<String?>(null) }
@@ -126,16 +128,14 @@ fun QrToolScreen(
     var scannedImageBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
     // Update QR Bitmap whenever text changes
-    LaunchedEffect(qrTextInput) {
+    LaunchedEffect(qrTextInput, qrSize) {
+        qrBitmap = null
+        qrError = false
         if (qrTextInput.isNotBlank()) {
-            withContext(Dispatchers.Default) {
-                val bmp = QrUtils.generateQrBitmap(qrTextInput)
-                withContext(Dispatchers.Main) {
-                    qrBitmap = bmp
-                }
-            }
-        } else {
-            qrBitmap = null
+            kotlinx.coroutines.delay(250)
+            val bmp = withContext(Dispatchers.Default) { QrUtils.generateQrBitmap(qrTextInput, qrSize) }
+            qrBitmap = bmp
+            qrError = bmp == null
         }
     }
 
@@ -187,6 +187,8 @@ fun QrToolScreen(
                         onClick = {
                             if (selectedTab == 0) {
                                 qrTextInput = ""
+                                qrSize = 600
+                                qrError = false
                                 qrBitmap = null
                             } else {
                                 scannedText = null
@@ -273,7 +275,7 @@ fun QrToolScreen(
 
                             AppInputField(
                                 value = qrTextInput,
-                                onValueChange = { qrTextInput = it },
+                                onValueChange = { qrBitmap = null; qrTextInput = it },
                                 label = "Content to encode",
                                 placeholder = "https://example.com",
                                 leadingIcon = Icons.Default.QrCode,
@@ -283,6 +285,17 @@ fun QrToolScreen(
                         }
                     }
 
+                    Text("Output resolution", fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(600, 1200, 1800).forEach { size ->
+                            androidx.compose.material3.FilterChip(
+                                selected = qrSize == size,
+                                onClick = { if (qrSize != size) { qrBitmap = null; qrSize = size } },
+                                label = { Text("${size}px") }
+                            )
+                        }
+                    }
+                    if (qrError) Text("Content is too long or cannot be encoded. Try shorter text.", color = MaterialTheme.colorScheme.error)
                     // QR Display Card
                     if (qrBitmap != null) {
                         Card(
