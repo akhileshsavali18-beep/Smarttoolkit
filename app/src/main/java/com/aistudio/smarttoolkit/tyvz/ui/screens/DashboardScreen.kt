@@ -1561,13 +1561,49 @@ private fun HomeTabContent(
                 HomeProCard(isPremium = isPremium, onOpen = onOpenPro)
             }
             item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Featured Tools", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onExploreCategories(ToolCategory.ALL) }) { Text("View All (${allTools.size})") }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(allTools.take(6)) { tool ->
+                        RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
+                    }
+                }
+            }
+            if (allTools.any { it.screen.name in favoriteScreens }) {
+                item {
+                    Text("Favourites", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(allTools.filter { it.screen.name in favoriteScreens }) { tool ->
+                            RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
+                        }
+                    }
+                }
+            }
+            if (recentTools.isNotEmpty()) {
+                item {
+                    val history by preferencesManager.history.collectAsState()
+                    Text("Recently Used", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(recentTools.distinctBy { it.screen }.take(6)) { tool ->
+                            val time = history.firstOrNull { it.screen == tool.screen.name }?.time
+                            val subtitle = time?.let { if (System.currentTimeMillis() - it < 60_000L) "Just now" else android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() }
+                            RecentToolChipCard(tool = tool, subtitle = subtitle, onClick = { onNavigateToTool(tool.screen) })
+                        }
+                    }
+                }
+            }
+            item {
                 Text("CATEGORIES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 allTools.groupBy { it.category }.entries.toList().chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { (category, tools) ->
-                            Card(modifier = Modifier.weight(1f).clickable { onExploreCategories(category) }, shape = RoundedCornerShape(16.dp)) {
-                                Column(Modifier.padding(12.dp)) {
+                            Card(modifier = Modifier.weight(1f).clickable { onExploreCategories(category) }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue)) {
+                                Row(Modifier.heightIn(min = 76.dp).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Icon(when (category) {
                                         ToolCategory.IMAGE_TOOLS -> Icons.Default.Image
                                         ToolCategory.PDF_TOOLS -> Icons.Default.PictureAsPdf
@@ -1577,8 +1613,10 @@ private fun HomeTabContent(
                                         ToolCategory.MATH_EDUCATION -> Icons.Default.School
                                         else -> Icons.Default.Category
                                     }, contentDescription = null, tint = ApsBlue)
+                                    Column(Modifier.weight(1f)) {
                                     Text(category.title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     Text(if (tools.size == 1) "1 tool" else "${tools.size} tools", fontSize = 11.sp)
+                                    }
                                 }
                             }
                         }
@@ -1587,78 +1625,7 @@ private fun HomeTabContent(
                     Spacer(Modifier.height(8.dp))
                 }
             }
-            if (allTools.any { it.screen.name in favoriteScreens }) {
-                item {
-                    Text("FAVOURITES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(allTools.filter { it.screen.name in favoriteScreens }) { tool ->
-                            RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
-                        }
-                    }
-                }
-            }
 
-            if (recentTools.isNotEmpty()) {
-                item {
-                    val history by preferencesManager.history.collectAsState()
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            TextButton(onClick = onOpenHistory) { Text("History") }
-                        }
-                        recentTools.distinctBy { it.screen }.take(6).forEach { tool ->
-                            val time = history.firstOrNull { it.screen == tool.screen.name }?.time
-                            Card(modifier = Modifier.fillMaxWidth().clickable { onNavigateToTool(tool.screen) },
-                                shape = RoundedCornerShape(16.dp)) {
-                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(tool.icon, contentDescription = null, tint = tool.accentColor, modifier = Modifier.size(28.dp))
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(tool.title, fontWeight = FontWeight.Bold)
-                                        Text(tool.description, fontSize = 12.sp, maxLines = 1)
-                                    }
-                                    if (time != null) Text(if (System.currentTimeMillis() - time < 60_000L) "Just now" else android.text.format.DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(), fontSize = 11.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Quick Access Grid Section (Top 6 tools)
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "FEATURED TOOLS",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        letterSpacing = 1.sp
-                    )
-                    TextButton(onClick = { onExploreCategories(ToolCategory.ALL) }) {
-                        Text("View All (${allTools.size})", fontSize = 12.sp, color = ApsBlue, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-            // 6 Top Tools Cards
-            items(allTools.take(6)) { tool ->
-                val isFav = favoriteScreens.contains(tool.screen.name)
-                DashboardToolCard(
-                    tool = tool,
-                    isFavorite = isFav,
-                    onToggleFavorite = { onToggleFavorite(tool.screen.name) },
-                    onClick = {
-                        HapticUtils.performClick(context)
-                        onNavigateToTool(tool.screen)
-                    }
-                )
-            }
     }
 }
 
@@ -2125,6 +2092,7 @@ private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
 @Composable
 private fun RecentToolChipCard(
     tool: ToolDefinition,
+    subtitle: String? = null,
     onClick: () -> Unit
 ) {
     Card(
@@ -2134,11 +2102,13 @@ private fun RecentToolChipCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .clickable(onClick = onClick)
-            .width(130.dp)
+            .width(108.dp)
+            .height(116.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(12.dp)
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize().padding(8.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -2162,10 +2132,11 @@ private fun RecentToolChipCard(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
+            if (subtitle != null) Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
