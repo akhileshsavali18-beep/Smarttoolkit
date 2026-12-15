@@ -87,13 +87,7 @@ fun CgpaCalculatorScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "CGPA to Percentage",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("CGPA to Percentage") },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -102,7 +96,7 @@ fun CgpaCalculatorScreen(
                 actions = {
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
-                    IconButton(onClick = {
+                    IconButton(modifier = Modifier.size(48.dp), onClick = {
                         HapticUtils.performClick(context)
                         cgpaInput = "8.0"
                         multiplierInput = "9.5"

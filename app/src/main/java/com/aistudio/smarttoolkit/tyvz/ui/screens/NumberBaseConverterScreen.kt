@@ -158,12 +158,7 @@ fun NumberBaseConverterScreen(
         modifier = modifier.testTag("screen_number_base"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Number Base Converter",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Number Base Converter") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

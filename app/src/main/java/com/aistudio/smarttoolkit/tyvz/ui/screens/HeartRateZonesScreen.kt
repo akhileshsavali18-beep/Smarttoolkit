@@ -97,13 +97,7 @@ fun HeartRateZonesScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "Target Heart Rate Zones",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Target Heart Rate Zones") },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")

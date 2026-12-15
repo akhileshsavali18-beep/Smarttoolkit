@@ -80,13 +80,7 @@ fun NotesCounterScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Notes & Word Counter",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Notes & Word Counter") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

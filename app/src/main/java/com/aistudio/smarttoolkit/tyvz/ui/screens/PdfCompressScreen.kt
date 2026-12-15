@@ -49,11 +49,11 @@ fun PdfCompressScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF Compressor", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
+        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Compressor") }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(onClick = { input = null; level = 1; result = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; level = 1; result = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

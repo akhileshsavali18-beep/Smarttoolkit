@@ -218,12 +218,7 @@ fun SoundMeterScreen(
         modifier = modifier.testTag("screen_sound_meter"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Sound Level Decibel Meter",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Sound Level Decibel Meter") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

@@ -74,11 +74,11 @@ fun PdfReorderScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF Reorder", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
+        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Reorder") }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(onClick = { input = null; count = 0; selection = ""; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; selection = ""; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

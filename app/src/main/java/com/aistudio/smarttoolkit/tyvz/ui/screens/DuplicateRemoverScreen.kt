@@ -113,12 +113,7 @@ fun DuplicateRemoverScreen(
         modifier = modifier.testTag("screen_duplicate_remover"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Duplicate Line & Word Remover",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Duplicate Line & Word Remover") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

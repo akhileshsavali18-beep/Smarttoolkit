@@ -124,13 +124,7 @@ fun ImageToPdfScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Image to PDF",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Image to PDF") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

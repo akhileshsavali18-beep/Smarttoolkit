@@ -97,13 +97,7 @@ fun LoanEmiScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Loan EMI Calculator",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Loan EMI Calculator") },
                 navigationIcon = {
                     IconButton(
                         onClick = {

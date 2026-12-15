@@ -129,12 +129,7 @@ fun EventCountdownScreen(
         modifier = modifier.testTag("screen_countdown"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Event Countdown Timer",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Event Countdown Timer") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

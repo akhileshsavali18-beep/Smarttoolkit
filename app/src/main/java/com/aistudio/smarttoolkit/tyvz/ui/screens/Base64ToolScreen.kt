@@ -108,12 +108,7 @@ fun Base64ToolScreen(
         modifier = modifier.testTag("screen_base64"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Base64 Encoder / Decoder",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Base64 Encoder / Decoder") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

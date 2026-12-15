@@ -44,7 +44,7 @@ fun ScanHistoryScreen(onBack: () -> Unit) {
     var clear by remember { mutableStateOf(false) }
     val scans = history.filter { it.screen in scanSources && it.result.isNotBlank() }
     Scaffold(topBar = {
-        CenterAlignedTopAppBar(title = { Text("Scan History", fontWeight = FontWeight.Bold) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = { ToolHeaderActions(); IconButton(onClick = { clear = true }, enabled = scans.isNotEmpty()) { Icon(Icons.Default.Delete, "Clear scans") } })
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Scan History") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = { ToolHeaderActions(); IconButton(onClick = { clear = true }, enabled = scans.isNotEmpty()) { Icon(Icons.Default.Delete, "Clear scans") } })
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("Search scans") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }

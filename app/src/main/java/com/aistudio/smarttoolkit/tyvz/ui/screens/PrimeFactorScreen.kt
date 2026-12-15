@@ -162,12 +162,7 @@ fun PrimeFactorScreen(
         modifier = modifier.testTag("screen_prime_factor"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Prime Number & Factors",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Prime Number & Factors") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

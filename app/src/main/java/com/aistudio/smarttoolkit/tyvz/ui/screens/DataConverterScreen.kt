@@ -121,13 +121,7 @@ fun DataConverterScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "Data & Storage Converter",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Data & Storage Converter") },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -136,7 +130,7 @@ fun DataConverterScreen(
                 actions = {
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
-                    IconButton(onClick = {
+                    IconButton(modifier = Modifier.size(48.dp), onClick = {
                         HapticUtils.performClick(context)
                         inputAmount = "1"
                         fromUnitIndex = 3

@@ -91,11 +91,11 @@ fun PdfToImageScreen(onBack: () -> Unit) {
     val selected = page.toIntOrNull()
     val valid = count > 0 && (allPages || (selected != null && selected in 1..count))
     Scaffold(topBar = {
-        TopAppBar(title = { Text("PDF to Image", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
+        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF to Image") }, navigationIcon = {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(onClick = { input = null; count = 0; page = "1"; allPages = true; png = false; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; page = "1"; allPages = true; png = false; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),

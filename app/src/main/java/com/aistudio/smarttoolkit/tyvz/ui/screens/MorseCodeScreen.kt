@@ -122,12 +122,7 @@ fun MorseCodeScreen(
         modifier = modifier.testTag("screen_morse_code"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Morse Code Converter",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Morse Code Converter") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

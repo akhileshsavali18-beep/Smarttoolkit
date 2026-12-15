@@ -164,13 +164,7 @@ fun QrToolScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "QR Code Hub",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("QR Code Hub") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

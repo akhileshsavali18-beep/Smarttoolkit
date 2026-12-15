@@ -40,3 +40,17 @@ fun ToolHeaderActions() {
             confirmButton = { TextButton(onClick = { showPro = false }) { Text("OK") } })
     }
 }
+
+@Composable
+fun ToolHeaderTitle(title: String) {
+    // Keep the two lines within the small app bar when font scaling is enabled.
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        maxLines = if (largeText) 1 else 2,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+    )
+}

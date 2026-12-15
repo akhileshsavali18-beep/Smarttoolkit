@@ -113,12 +113,7 @@ fun TipCalculatorScreen(
         modifier = modifier.testTag("screen_tip_calculator"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Tip & Round-Up Calculator",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Tip & Round-Up Calculator") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -131,6 +126,7 @@ fun TipCalculatorScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             billInput = "1000"

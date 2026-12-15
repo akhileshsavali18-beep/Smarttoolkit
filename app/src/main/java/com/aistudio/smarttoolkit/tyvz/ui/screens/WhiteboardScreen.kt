@@ -134,10 +134,14 @@ fun WhiteboardScreen(
                         Text(
                             text = if (currentMode == BoardMode.WHITEBOARD) "Whiteboard Pad" else "Quick Signature Pad",
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             fontSize = 17.sp
                         )
                         Text(
                             text = if (currentMode == BoardMode.WHITEBOARD) "Draw & sketch ideas" else "Sign documents with clean exports",
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -427,6 +431,8 @@ fun WhiteboardScreen(
                         Text(
                             text = "Sign on the line",
                             color = Color(0xFF94A3B8),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             fontSize = 11.sp
                         )
                     }

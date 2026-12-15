@@ -102,13 +102,7 @@ fun AreaConverterScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "Area & Land Converter",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Area & Land Converter") },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -117,7 +111,7 @@ fun AreaConverterScreen(
                 actions = {
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
-                    IconButton(onClick = {
+                    IconButton(modifier = Modifier.size(48.dp), onClick = {
                         HapticUtils.performClick(context)
                         inputAmount = "1000"
                         fromUnit = areaUnits[0]

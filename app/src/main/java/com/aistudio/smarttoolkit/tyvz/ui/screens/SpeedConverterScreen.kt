@@ -89,12 +89,7 @@ fun SpeedConverterScreen(
         modifier = modifier.testTag("screen_speed_converter"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Speed & Velocity Converter",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Speed & Velocity Converter") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

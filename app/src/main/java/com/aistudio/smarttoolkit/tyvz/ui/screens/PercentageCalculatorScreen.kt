@@ -119,13 +119,7 @@ fun PercentageCalculatorScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "Percentage Calculator",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Percentage Calculator") },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
                         Icon(
@@ -138,6 +132,7 @@ fun PercentageCalculatorScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             inputX = "10"

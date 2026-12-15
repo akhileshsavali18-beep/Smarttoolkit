@@ -92,13 +92,7 @@ fun DiscountCalculatorScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Discount Calculator",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Discount Calculator") },
                 navigationIcon = {
                     IconButton(
                         onClick = {

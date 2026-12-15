@@ -121,12 +121,7 @@ fun InflationCalculatorScreen(
         modifier = modifier.testTag("screen_inflation"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Inflation & Purchasing Power",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Inflation & Purchasing Power") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -139,6 +134,7 @@ fun InflationCalculatorScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             currentAmountInput = "100000"

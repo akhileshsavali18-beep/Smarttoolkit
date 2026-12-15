@@ -131,13 +131,7 @@ fun ImageResizerScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Image Resizer",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Image Resizer") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

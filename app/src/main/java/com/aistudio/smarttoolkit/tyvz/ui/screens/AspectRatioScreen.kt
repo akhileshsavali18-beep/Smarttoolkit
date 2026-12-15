@@ -91,12 +91,7 @@ fun AspectRatioScreen(
         modifier = modifier.testTag("screen_aspect_ratio"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Aspect Ratio Calculator",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Aspect Ratio Calculator") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -109,6 +104,7 @@ fun AspectRatioScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             widthInput = "1920"

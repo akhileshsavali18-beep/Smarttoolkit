@@ -54,9 +54,9 @@ fun QrImageScannerScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        CenterAlignedTopAppBar(title = { Text("QR Scanner from Image", fontWeight = FontWeight.Bold, maxLines = 1) },
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("QR Scanner from Image") },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = { ToolHeaderActions(); IconButton(onClick = { result = null; error = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
+            actions = { ToolHeaderActions(); IconButton(modifier = Modifier.size(48.dp), onClick = { result = null; error = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {

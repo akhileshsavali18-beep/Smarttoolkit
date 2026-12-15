@@ -98,12 +98,7 @@ fun FactorialEvenOddScreen(
         modifier = modifier.testTag("screen_factorial_even_odd"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Factorial & Even/Odd Checker",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Factorial & Even/Odd Checker") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -116,6 +111,7 @@ fun FactorialEvenOddScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             inputStr = "7"

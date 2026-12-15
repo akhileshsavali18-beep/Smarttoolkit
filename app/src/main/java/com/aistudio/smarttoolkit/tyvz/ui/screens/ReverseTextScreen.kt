@@ -83,12 +83,7 @@ fun ReverseTextScreen(
         modifier = modifier.testTag("screen_reverse_text"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Reverse Text & Inverter",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Reverse Text & Inverter") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

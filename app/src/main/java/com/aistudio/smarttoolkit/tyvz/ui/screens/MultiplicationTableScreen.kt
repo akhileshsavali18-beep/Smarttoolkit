@@ -80,12 +80,7 @@ fun MultiplicationTableScreen(
         modifier = modifier.testTag("screen_multiplication_table"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Multiplication Table Generator",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Multiplication Table Generator") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

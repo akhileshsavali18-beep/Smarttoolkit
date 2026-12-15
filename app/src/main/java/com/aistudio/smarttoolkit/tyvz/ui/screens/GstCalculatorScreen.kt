@@ -103,13 +103,7 @@ fun GstCalculatorScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "GST Calculator",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("GST Calculator") },
                 navigationIcon = {
                     IconButton(
                         onClick = {

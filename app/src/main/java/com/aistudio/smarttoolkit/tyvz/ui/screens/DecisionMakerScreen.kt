@@ -111,12 +111,7 @@ fun DecisionMakerScreen(
         modifier = modifier.testTag("screen_decision_maker"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Decision Maker & Picker",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Decision Maker & Picker") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

@@ -61,9 +61,9 @@ fun ContactQrScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        CenterAlignedTopAppBar(title = { Text("Contact QR Generator", fontWeight = FontWeight.Bold, maxLines = 1) },
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Contact QR Generator") },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = { ToolHeaderActions(); IconButton(onClick = { name = ""; phone = ""; email = ""; company = ""; website = ""; bitmap = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
+            actions = { ToolHeaderActions(); IconButton(modifier = Modifier.size(48.dp), onClick = { name = ""; phone = ""; email = ""; company = ""; website = ""; bitmap = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {

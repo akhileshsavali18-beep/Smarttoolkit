@@ -86,12 +86,7 @@ fun UrlSlugGeneratorScreen(
         modifier = modifier.testTag("screen_url_slug"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Text to URL Slug Generator",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Text to URL Slug Generator") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

@@ -132,13 +132,7 @@ fun BmiCalculatorScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "BMI & Health Calculator",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("BMI & Health Calculator") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -154,6 +148,7 @@ fun BmiCalculatorScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             if (isMetric) {

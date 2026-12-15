@@ -102,6 +102,8 @@ fun ScreenLightScreen(
                         title = {
                             Text(
                                 text = "Screen Ambient Light",
+                                maxLines = 2,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (selectedColor == Color.White && brightnessAlpha > 0.6f) Color.Black else Color.White

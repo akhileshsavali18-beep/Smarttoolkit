@@ -93,12 +93,7 @@ fun SleepCycleCalculatorScreen(
         modifier = modifier.testTag("screen_sleep_cycle"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Sleep Cycle Calculator",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Sleep Cycle Calculator") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

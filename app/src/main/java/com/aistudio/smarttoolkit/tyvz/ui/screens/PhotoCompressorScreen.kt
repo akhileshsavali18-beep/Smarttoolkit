@@ -129,13 +129,7 @@ fun PhotoCompressorScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Photo Compressor",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Photo Compressor") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

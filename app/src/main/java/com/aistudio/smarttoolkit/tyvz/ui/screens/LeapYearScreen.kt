@@ -87,12 +87,7 @@ fun LeapYearScreen(
         modifier = modifier.testTag("screen_leap_year"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Leap Year Checker",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Leap Year Checker") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -105,6 +100,7 @@ fun LeapYearScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             yearInput = "2028"

@@ -115,12 +115,7 @@ fun DeadPixelTesterScreen(
             modifier = modifier.testTag("screen_dead_pixel_tester"),
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            text = "Dead Pixel / Color Tester",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    },
+                    title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Dead Pixel / Color Tester") },
                     navigationIcon = {
                         IconButton(
                             onClick = onBack,

@@ -89,13 +89,7 @@ fun FuelCostScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "Fuel Cost & Mileage",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Fuel Cost & Mileage") },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -104,7 +98,7 @@ fun FuelCostScreen(
                 actions = {
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
-                    IconButton(onClick = {
+                    IconButton(modifier = Modifier.size(48.dp), onClick = {
                         HapticUtils.performClick(context)
                         distanceInput = "200"
                         mileageInput = "15.0"

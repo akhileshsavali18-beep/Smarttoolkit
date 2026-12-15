@@ -120,12 +120,7 @@ fun UrlEncoderScreen(
         modifier = modifier.testTag("screen_url_encoder"),
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "URL Encoder / Decoder",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("URL Encoder / Decoder") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,

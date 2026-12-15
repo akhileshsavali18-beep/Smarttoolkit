@@ -147,13 +147,7 @@ fun TallyCounterScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Digital Tally Counter",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                },
+                title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Digital Tally Counter") },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -170,6 +164,7 @@ fun TallyCounterScreen(
 
                     // Vibration Toggle
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             vibrationEnabled = !vibrationEnabled
                             if (vibrationEnabled) HapticUtils.performClick(context)
