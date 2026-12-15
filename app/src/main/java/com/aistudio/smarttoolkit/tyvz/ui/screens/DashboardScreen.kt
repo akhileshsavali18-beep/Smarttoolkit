@@ -594,6 +594,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_to_pdf"
             ),
             ToolDefinition(
+                screen = AppScreen.BARCODE_GENERATOR,
+                title = "Barcode Generator",
+                description = "Generate CODE 128, CODE 39, EAN and UPC barcodes offline.",
+                icon = androidx.compose.material.icons.Icons.Default.QrCodeScanner,
+                category = ToolCategory.QR_SCANNER,
+                accentColor = QrIndigo,
+                backgroundColor = QrIndigoBg,
+                testTag = "tool_card_barcode_generator"
+            ),
+            ToolDefinition(
                 screen = AppScreen.QR_CODE_TOOL,
                 title = "QR Code Generator & Scanner",
                 description = "Generate crisp custom QR codes and scan instantly from camera or gallery.",
