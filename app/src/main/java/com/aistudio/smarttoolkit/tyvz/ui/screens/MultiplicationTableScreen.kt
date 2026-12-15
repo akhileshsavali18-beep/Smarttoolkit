@@ -84,7 +84,7 @@ fun MultiplicationTableScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("multiplication_back_button")
+                        modifier = Modifier.size(48.dp).testTag("multiplication_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
@@ -93,6 +93,7 @@ fun MultiplicationTableScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             copyToClipboard(context, tableTextCopy, "Multiplication table copied")
                         }

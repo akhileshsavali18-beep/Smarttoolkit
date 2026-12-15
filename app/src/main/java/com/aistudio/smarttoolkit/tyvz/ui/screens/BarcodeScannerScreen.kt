@@ -54,7 +54,7 @@ fun BarcodeScannerScreen(onBack: () -> Unit) {
     }
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Barcode Scanner") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            navigationIcon = { IconButton(modifier = Modifier.size(48.dp), onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { ToolHeaderActions(); IconButton(modifier = Modifier.size(48.dp), onClick = { camera = false; result = null; error = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -95,7 +95,7 @@ fun AspectRatioScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("aspect_ratio_back_button")
+                        modifier = Modifier.size(48.dp).testTag("aspect_ratio_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }

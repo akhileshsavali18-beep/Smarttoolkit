@@ -119,11 +119,12 @@ fun DeadPixelTesterScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = onBack,
-                            modifier = Modifier.testTag("dead_pixel_back_button")
+                            modifier = Modifier.size(48.dp).testTag("dead_pixel_back_button")
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
                     },
+                    actions = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions() },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     )

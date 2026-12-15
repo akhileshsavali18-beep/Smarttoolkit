@@ -171,7 +171,7 @@ fun UnitConverterScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("unit_converter_back_button")
+                        modifier = Modifier.size(48.dp).testTag("unit_converter_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,

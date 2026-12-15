@@ -74,7 +74,7 @@ fun PdfExtractScreen(onBack: () -> Unit) {
     }
     Scaffold(topBar = {
         TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Page Extractor") }, navigationIcon = {
-            IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
             IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; selection = ""; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }

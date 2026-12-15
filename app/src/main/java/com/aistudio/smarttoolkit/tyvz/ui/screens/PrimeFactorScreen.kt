@@ -166,7 +166,7 @@ fun PrimeFactorScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("prime_back_button")
+                        modifier = Modifier.size(48.dp).testTag("prime_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
@@ -175,6 +175,7 @@ fun PrimeFactorScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             numberInput = ""

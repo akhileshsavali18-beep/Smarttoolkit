@@ -222,13 +222,15 @@ fun SoundMeterScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("sound_meter_back_button")
+                        modifier = Modifier.size(48.dp).testTag("sound_meter_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             minDb = currentDb

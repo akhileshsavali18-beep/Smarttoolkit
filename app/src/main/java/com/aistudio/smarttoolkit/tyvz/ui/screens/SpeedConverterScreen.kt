@@ -93,7 +93,7 @@ fun SpeedConverterScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("speed_back_button")
+                        modifier = Modifier.size(48.dp).testTag("speed_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
@@ -102,6 +102,7 @@ fun SpeedConverterScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
                             updateAllFromKmh(0.0)

@@ -151,7 +151,7 @@ fun TallyCounterScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("tally_back_button")
+                        modifier = Modifier.size(48.dp).testTag("tally_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -179,6 +179,7 @@ fun TallyCounterScreen(
 
                     // Reset action
                     IconButton(
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             if (count > 0) showResetDialog = true
                         }

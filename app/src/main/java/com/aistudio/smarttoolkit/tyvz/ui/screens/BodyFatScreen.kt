@@ -119,12 +119,13 @@ fun BodyFatScreen(
             CenterAlignedTopAppBar(
                 title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Body Fat Estimator") },
                 navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(48.dp).testTag("btn_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+                    IconButton(modifier = Modifier.size(48.dp), onClick = {
                         HapticUtils.performClick(context)
                         isMale = true
                         heightCmInput = "175"

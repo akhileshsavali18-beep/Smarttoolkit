@@ -123,7 +123,7 @@ fun DataConverterScreen(
             CenterAlignedTopAppBar(
                 title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Data & Storage Converter") },
                 navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(48.dp).testTag("btn_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },

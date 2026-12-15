@@ -91,7 +91,7 @@ fun LeapYearScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("leap_year_back_button")
+                        modifier = Modifier.size(48.dp).testTag("leap_year_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }

@@ -92,7 +92,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
             }
         }
     }
-    Scaffold(topBar = { ImageToolHeader(title = when (title) {
+    Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = tr("Back", "ಹಿಂದೆ"), resetLabel = tr("Reset", "ಮರುಹೊಂದಿಸಿ"), title = when (title) {
         "Image Cropper" -> tr("Image Cropper", "ಚಿತ್ರ ಕತ್ತರಿಸುವಿಕೆ")
         "Image Converter" -> tr("Image Converter", "ಚಿತ್ರ ಸ್ವರೂಪ ಪರಿವರ್ತನೆ")
         "Image Rotate" -> tr("Image Rotate", "ಚಿತ್ರ ತಿರುಗಿಸಿ")

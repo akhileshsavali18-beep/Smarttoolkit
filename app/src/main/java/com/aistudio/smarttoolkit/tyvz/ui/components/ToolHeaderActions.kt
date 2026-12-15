@@ -3,6 +3,8 @@ package com.aistudio.smarttoolkit.tyvz.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.runtime.*
@@ -16,7 +18,7 @@ import com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager
 val LocalToolScreen = staticCompositionLocalOf { AppScreen.DASHBOARD }
 
 @Composable
-fun ToolHeaderActions() {
+fun ToolHeaderActions(inactiveTint: Color = MaterialTheme.colorScheme.onSurface) {
     val screen = LocalToolScreen.current
     val context = LocalContext.current
     val prefs = remember(context) { AppPreferencesManager.getInstance(context) }
@@ -31,7 +33,7 @@ fun ToolHeaderActions() {
             Icon(if (selected) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                 modifier = Modifier.size(22.dp),
                 contentDescription = if (selected) "Remove favourite" else "Add favourite",
-                tint = if (selected) Color(0xFFE53955) else MaterialTheme.colorScheme.onSurface)
+                tint = if (selected) Color(0xFFE53955) else inactiveTint)
         }
     }
     if (showPro) {
@@ -52,5 +54,31 @@ fun ToolHeaderTitle(title: String) {
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         maxLines = if (largeText) 1 else 2,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ToolResetHeader(
+    title: String,
+    busy: Boolean,
+    onBack: () -> Unit,
+    onReset: () -> Unit,
+    backLabel: String,
+    resetLabel: String
+) {
+    CenterAlignedTopAppBar(
+        title = { ToolHeaderTitle(title) },
+        navigationIcon = {
+            IconButton(onClick = onBack, enabled = !busy, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = backLabel)
+            }
+        },
+        actions = {
+            ToolHeaderActions()
+            IconButton(onClick = onReset, enabled = !busy, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Default.Refresh, contentDescription = resetLabel)
+            }
+        }
     )
 }

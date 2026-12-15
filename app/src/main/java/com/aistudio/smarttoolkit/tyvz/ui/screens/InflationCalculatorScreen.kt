@@ -125,7 +125,7 @@ fun InflationCalculatorScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("inflation_back_button")
+                        modifier = Modifier.size(48.dp).testTag("inflation_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }

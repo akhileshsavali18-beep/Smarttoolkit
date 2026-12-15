@@ -99,12 +99,13 @@ fun HeartRateZonesScreen(
             CenterAlignedTopAppBar(
                 title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Target Heart Rate Zones") },
                 navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(48.dp).testTag("btn_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
+                    IconButton(modifier = Modifier.size(48.dp), onClick = {
                         HapticUtils.performClick(context)
                         ageInput = "25"
                         rhrInput = "65"

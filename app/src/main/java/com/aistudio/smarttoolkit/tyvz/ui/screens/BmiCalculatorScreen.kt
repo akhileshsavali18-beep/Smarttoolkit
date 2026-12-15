@@ -136,7 +136,7 @@ fun BmiCalculatorScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("bmi_back_button")
+                        modifier = Modifier.size(48.dp).testTag("bmi_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,

@@ -117,7 +117,7 @@ fun TipCalculatorScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("tip_back_button")
+                        modifier = Modifier.size(48.dp).testTag("tip_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }

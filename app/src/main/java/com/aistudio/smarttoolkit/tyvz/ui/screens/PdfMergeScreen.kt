@@ -53,7 +53,7 @@ fun PdfMergeScreen(onBack: () -> Unit) {
     }
     Scaffold(topBar = {
         TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Merger") }, navigationIcon = {
-            IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
             IconButton(modifier = Modifier.size(48.dp), onClick = { inputs = emptyList(); message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }

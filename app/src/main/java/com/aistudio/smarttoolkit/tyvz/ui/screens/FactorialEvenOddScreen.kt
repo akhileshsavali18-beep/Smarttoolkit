@@ -102,7 +102,7 @@ fun FactorialEvenOddScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("factorial_back_button")
+                        modifier = Modifier.size(48.dp).testTag("factorial_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }

@@ -150,7 +150,7 @@ fun WhiteboardScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("whiteboard_back_button")
+                        modifier = Modifier.size(48.dp).testTag("whiteboard_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -159,6 +159,7 @@ fun WhiteboardScreen(
                     }
                 },
                 actions = {
+                    com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
                     // Clear canvas
                     IconButton(
                         onClick = {
@@ -167,7 +168,7 @@ fun WhiteboardScreen(
                             undonePaths.clear()
                             currentPath = null
                         },
-                        modifier = Modifier.testTag("whiteboard_clear_button")
+                        modifier = Modifier.size(48.dp).testTag("whiteboard_clear_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,

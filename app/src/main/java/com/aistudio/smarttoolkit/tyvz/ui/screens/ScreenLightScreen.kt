@@ -113,7 +113,7 @@ fun ScreenLightScreen(
                         navigationIcon = {
                             IconButton(
                                 onClick = onBack,
-                                modifier = Modifier.testTag("screen_light_back_button")
+                                modifier = Modifier.size(48.dp).testTag("screen_light_back_button")
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowBack,
@@ -123,7 +123,8 @@ fun ScreenLightScreen(
                             }
                         },
                         actions = {
-                            IconButton(onClick = { showControls = false }) {
+                            com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions(inactiveTint = if (selectedColor == Color.White && brightnessAlpha > 0.6f) Color.Black else Color.White)
+                            IconButton(modifier = Modifier.size(48.dp), onClick = { showControls = false }) {
                                 Icon(
                                     Icons.Default.VisibilityOff,
                                     contentDescription = "Hide Controls",

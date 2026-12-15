@@ -92,7 +92,7 @@ fun PdfToImageScreen(onBack: () -> Unit) {
     val valid = count > 0 && (allPages || (selected != null && selected in 1..count))
     Scaffold(topBar = {
         TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF to Image") }, navigationIcon = {
-            IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
             IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; page = "1"; allPages = true; png = false; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
