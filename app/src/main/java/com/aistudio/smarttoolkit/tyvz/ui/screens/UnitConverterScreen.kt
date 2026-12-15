@@ -3,6 +3,11 @@ package com.aistudio.smarttoolkit.tyvz.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +76,7 @@ enum class UnitCategory(val title: String) {
 
 data class UnitItem(val id: String, val name: String, val symbol: String)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun UnitConverterScreen(
     onBack: () -> Unit,
@@ -207,12 +212,15 @@ fun UnitConverterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Category Tabs: Length, Weight, Temperature
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
@@ -231,7 +239,6 @@ fun UnitConverterScreen(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (isSelected) UnitCyan else Color.Transparent)
                             .clickable {
@@ -240,7 +247,7 @@ fun UnitConverterScreen(
                                     selectedCategory = cat
                                 }
                             }
-                            .padding(vertical = 8.dp)
+                            .padding(horizontal = 8.dp, vertical = 12.dp)
                             .testTag("unit_category_${cat.name.lowercase()}")
                     ) {
                         Row(
@@ -354,11 +361,17 @@ fun UnitConverterScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "$inputValue ${fromUnit.symbol} =",
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                maxLines = 1,
+                                softWrap = false,
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = "$formattedResult ${toUnit.symbol}",
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                maxLines = 1,
+                                softWrap = false,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Black,
                                 color = UnitCyan
@@ -416,9 +429,9 @@ fun UnitConverterScreen(
                         }
                         val isCurrentTarget = unit.id == toUnitId
 
-                        Row(
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
@@ -437,6 +450,9 @@ fun UnitConverterScreen(
                             )
                             Text(
                                 text = formatter.format(eqValue),
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                maxLines = 1,
+                                softWrap = false,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isCurrentTarget) UnitCyan else MaterialTheme.colorScheme.onSurfaceVariant

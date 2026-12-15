@@ -1,6 +1,10 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +54,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.theme.LeapYearGreen
-import com.aistudio.smarttoolkit.tyvz.ui.theme.LeapYearGreenBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 private fun checkLeapYear(year: Int): Pair<Boolean, String> {
@@ -65,7 +68,7 @@ private fun checkLeapYear(year: Int): Pair<Boolean, String> {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LeapYearScreen(
     onBack: () -> Unit,
@@ -119,13 +122,15 @@ fun LeapYearScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Info Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = LeapYearGreenBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -164,7 +169,8 @@ fun LeapYearScreen(
             }
 
             // Quick Year Chips
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -186,6 +192,8 @@ fun LeapYearScreen(
                 onValueChange = { yearInput = it.filter { ch -> ch.isDigit() } },
                 label = { Text("Year (AD/CE)") },
                 placeholder = { Text("e.g. 2028, 2024...") },
+                singleLine = true,
+                isError = yearInput.isNotEmpty() && (yearVal == null || yearVal <= 0),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -196,7 +204,7 @@ fun LeapYearScreen(
             // Result Display Card
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = if (leapResult.first) LeapYearGreenBg else MaterialTheme.colorScheme.surfaceVariant
+                    containerColor = if (leapResult.first) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant
                 ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -216,7 +224,11 @@ fun LeapYearScreen(
                             modifier = Modifier.size(28.dp)
                         )
                         Text(
-                            text = if (leapResult.first) "LEAP YEAR (366 Days)" else "COMMON YEAR (365 Days)",
+                            text = when {
+                                yearVal == null || yearVal <= 0 -> "Enter a valid year"
+                                leapResult.first -> "LEAP YEAR (366 Days)"
+                                else -> "COMMON YEAR (365 Days)"
+                            },
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = if (leapResult.first) LeapYearGreen else MaterialTheme.colorScheme.onSurface

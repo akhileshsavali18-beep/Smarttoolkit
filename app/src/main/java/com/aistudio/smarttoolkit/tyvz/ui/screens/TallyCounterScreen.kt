@@ -12,6 +12,11 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,12 +79,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.theme.TallyPurple
-import com.aistudio.smarttoolkit.tyvz.ui.theme.TallyPurpleBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 data class TallyLap(val lapNumber: Int, val count: Int, val timeStamp: String)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TallyCounterScreen(
     onBack: () -> Unit,
@@ -202,14 +206,15 @@ fun TallyCounterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Target selector presets
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Target:",
@@ -245,7 +250,7 @@ fun TallyCounterScreen(
                         brush = Brush.radialGradient(
                             colors = listOf(
                                 TallyPurple.copy(alpha = 0.15f),
-                                TallyPurpleBg.copy(alpha = 0.4f),
+                                MaterialTheme.colorScheme.surface,
                                 MaterialTheme.colorScheme.surfaceVariant
                             )
                         )
@@ -282,7 +287,11 @@ fun TallyCounterScreen(
                     ) { targetNum ->
                         Text(
                             text = "$targetNum",
-                            fontSize = 68.sp,
+                            fontSize = when (targetNum.toString().length) {
+                                in 1..4 -> 60.sp
+                                in 5..7 -> 36.sp
+                                else -> 24.sp
+                            },
                             fontWeight = FontWeight.Black,
                             color = TallyPurple
                         )
@@ -328,9 +337,9 @@ fun TallyCounterScreen(
             }
 
             // Quick Step Controls (+1, +5, +10, -1)
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 // Decrement (-1)
@@ -356,8 +365,7 @@ fun TallyCounterScreen(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = TallyPurple),
                     modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .testTag("tally_plus_1")
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -370,7 +378,7 @@ fun TallyCounterScreen(
                     onClick = { increment(5) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .testTag("tally_plus_5")
                 ) {
                     Text("+5", fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -381,7 +389,7 @@ fun TallyCounterScreen(
                     onClick = { increment(10) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .testTag("tally_plus_10")
                 ) {
                     Text("+10", fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -437,7 +445,7 @@ fun TallyCounterScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
+                        .heightIn(max = 320.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
@@ -475,8 +483,6 @@ fun TallyCounterScreen(
                         }
                     }
                 }
-            } else {
-                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }

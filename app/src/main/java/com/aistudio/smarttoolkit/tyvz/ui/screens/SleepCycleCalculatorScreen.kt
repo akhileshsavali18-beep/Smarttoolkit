@@ -1,6 +1,8 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +48,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.theme.SleepCyclePurple
-import com.aistudio.smarttoolkit.tyvz.ui.theme.SleepCyclePurpleBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 private fun formatTime(hour24: Int, minute: Int): String {
@@ -55,7 +56,7 @@ private fun formatTime(hour24: Int, minute: Int): String {
     return String.format("%d:%02d %s", h12, minute, ampm)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SleepCycleCalculatorScreen(
     onBack: () -> Unit,
@@ -132,7 +133,7 @@ fun SleepCycleCalculatorScreen(
         ) {
             // Header Info Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = SleepCyclePurpleBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -205,10 +206,10 @@ fun SleepCycleCalculatorScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (mode == 0) "Target Wake-Up Time" else "Bedtime",
@@ -234,7 +235,8 @@ fun SleepCycleCalculatorScreen(
                     )
 
                     // Minute chips
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -245,8 +247,7 @@ fun SleepCycleCalculatorScreen(
                                     HapticUtils.performClick(context)
                                     selectedMinute = m
                                 },
-                                label = { Text(":$m") },
-                                modifier = Modifier.weight(1f)
+                                label = { Text(":" + m.toString().padStart(2, '0')) },
                             )
                         }
                     }
@@ -264,7 +265,7 @@ fun SleepCycleCalculatorScreen(
                 val isOptimal = cycles in 5..6
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isOptimal) SleepCyclePurpleBg else MaterialTheme.colorScheme.surface
+                        containerColor = if (isOptimal) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()

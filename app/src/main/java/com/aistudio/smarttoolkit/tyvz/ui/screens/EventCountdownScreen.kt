@@ -2,6 +2,12 @@ package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.CountdownIndigo
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CountdownIndigoBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import kotlinx.coroutines.delay
@@ -66,22 +71,28 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-@OptIn(ExperimentalMaterial3Api::class)
+// A null offset denotes January 1 of the next local calendar year.
+private fun countdownMidnight(daysAhead: Int?): Long = Calendar.getInstance().apply {
+    if (daysAhead == null) {
+        set(get(Calendar.YEAR) + 1, Calendar.JANUARY, 1)
+    } else {
+        add(Calendar.DAY_OF_YEAR, daysAhead)
+    }
+    set(Calendar.HOUR_OF_DAY, 0)
+    set(Calendar.MINUTE, 0)
+    set(Calendar.SECOND, 0)
+    set(Calendar.MILLISECOND, 0)
+}.timeInMillis
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EventCountdownScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var eventTitle by remember { mutableStateOf("New Year 2027 Celebration") }
-    val defaultTarget = remember {
-        val cal = Calendar.getInstance()
-        cal.add(Calendar.DAY_OF_YEAR, 60)
-        cal.set(Calendar.HOUR_OF_DAY, 0)
-        cal.set(Calendar.MINUTE, 0)
-        cal.set(Calendar.SECOND, 0)
-        cal.timeInMillis
-    }
+    var eventTitle by remember { mutableStateOf("New Year") }
+    val defaultTarget = remember { countdownMidnight(null) }
     var targetDateMillis by remember { mutableLongStateOf(defaultTarget) }
     var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -115,6 +126,7 @@ fun EventCountdownScreen(
                     set(Calendar.HOUR_OF_DAY, 0)
                     set(Calendar.MINUTE, 0)
                     set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
                 }
                 targetDateMillis = chosen.timeInMillis
                 HapticUtils.performClick(context)
@@ -149,13 +161,15 @@ fun EventCountdownScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = CountdownIndigoBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -196,7 +210,8 @@ fun EventCountdownScreen(
             }
 
             // Quick Preset Events
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -204,7 +219,7 @@ fun EventCountdownScreen(
                     "Next Week" to 7,
                     "30 Days" to 30,
                     "100 Days" to 100,
-                    "New Year" to 120
+                    "New Year" to null
                 )
                 presets.forEach { (name, dayOffset) ->
                     FilterChip(
@@ -212,12 +227,7 @@ fun EventCountdownScreen(
                         onClick = {
                             HapticUtils.performClick(context)
                             eventTitle = name
-                            val c = Calendar.getInstance()
-                            c.add(Calendar.DAY_OF_YEAR, dayOffset)
-                            c.set(Calendar.HOUR_OF_DAY, 0)
-                            c.set(Calendar.MINUTE, 0)
-                            c.set(Calendar.SECOND, 0)
-                            targetDateMillis = c.timeInMillis
+                            targetDateMillis = countdownMidnight(dayOffset)
                         },
                         label = { Text(name, fontSize = 11.sp) }
                     )
@@ -241,7 +251,7 @@ fun EventCountdownScreen(
                 onClick = { showDatePicker() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
                     .testTag("countdown_date_picker_button"),
                 shape = RoundedCornerShape(12.dp)
             ) {
@@ -259,7 +269,7 @@ fun EventCountdownScreen(
                     .fillMaxWidth()
                     .testTag("countdown_display_card"),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CountdownIndigoBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
@@ -288,9 +298,11 @@ fun EventCountdownScreen(
                         )
                     } else {
                         // 4 Blocks: Days, Hours, Minutes, Seconds
-                        Row(
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
+                            maxItemsInEachRow = 2,
+                        horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
                             CountdownBox(value = days.toString(), label = "DAYS")
                             CountdownBox(value = hours.toString().padStart(2, '0'), label = "HOURS")
@@ -308,7 +320,7 @@ fun EventCountdownScreen(
             }
 
             // Action Buttons
-            val shareSummary = "$eventTitle is in $days days, $hours hours, and $minutes minutes! (Tracked with APS Tools)"
+            val shareSummary = if (isPast) "$eventTitle has arrived!" else "$eventTitle is in $days days, $hours hours, and $minutes minutes! (Tracked with APS Tools)"
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -353,10 +365,10 @@ private fun CountdownBox(value: String, label: String) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.size(width = 72.dp, height = 80.dp)
+        modifier = Modifier.widthIn(min = 72.dp).heightIn(min = 80.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {

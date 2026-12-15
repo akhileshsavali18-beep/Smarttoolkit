@@ -1,6 +1,8 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.WorldClockPurple
-import com.aistudio.smarttoolkit.tyvz.ui.theme.WorldClockPurpleBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -70,7 +71,7 @@ data class WorldTimezone(
     val flagEmoji: String
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun WorldClockScreen(
     onBack: () -> Unit,
@@ -154,7 +155,7 @@ fun WorldClockScreen(
             // Local Time Card
             Card(
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = WorldClockPurpleBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -164,10 +165,10 @@ fun WorldClockScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "YOUR LOCAL TIME (${localZone.id})",
@@ -196,14 +197,14 @@ fun WorldClockScreen(
                         text = localTimeFormat.format(Date(baseTime)),
                         fontSize = 34.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF4C1D95)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
                         text = localDateFormat.format(Date(baseTime)),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF5B21B6)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -221,10 +222,10 @@ fun WorldClockScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "TIME COMPARISON SLIDER",
@@ -286,12 +287,12 @@ fun WorldClockScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(tz.flagEmoji, fontSize = 28.sp)

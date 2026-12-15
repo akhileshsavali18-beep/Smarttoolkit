@@ -3,6 +3,8 @@ package com.aistudio.smarttoolkit.tyvz.ui.screens
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +57,6 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DayBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.DayBlueBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.SimpleDateFormat
@@ -63,7 +64,7 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DayFinderScreen(
     onBack: () -> Unit,
@@ -219,7 +220,7 @@ fun DayFinderScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(formattedDate, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Text("Tap to change date", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -228,7 +229,8 @@ fun DayFinderScreen(
                     }
 
                     // Quick buttons
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -241,7 +243,6 @@ fun DayFinderScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
                         ) {
                             Text("Today", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
@@ -254,7 +255,6 @@ fun DayFinderScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
                         ) {
                             Text("Y2K (2000)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
@@ -268,7 +268,6 @@ fun DayFinderScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
                         ) {
                             Text("Next Year", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
@@ -279,7 +278,7 @@ fun DayFinderScreen(
             // Day Result Card
             Card(
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = DayBlueBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -289,10 +288,10 @@ fun DayFinderScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Event, contentDescription = null, tint = DayBlue, modifier = Modifier.size(20.dp))
@@ -325,7 +324,7 @@ fun DayFinderScreen(
                         text = dayOfWeekName,
                         fontSize = 38.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1E3A8A)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     HorizontalDivider(color = DayBlue.copy(alpha = 0.2f))
@@ -364,7 +363,7 @@ fun DayFinderScreen(
                                 val shareText = "Date Facts:\nDate: $formattedDate\nDay of Week: $dayOfWeekName ($relativeText)\nDay $dayOfYear / $totalDaysInYear (Week $weekOfYear)\nZodiac: $zodiacSign\n\nChecked via APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share Date")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
