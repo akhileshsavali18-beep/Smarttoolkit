@@ -1,6 +1,10 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -51,13 +56,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.AspectRatioBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.AspectRatioBlueBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
-import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 private fun gcd(a: Long, b: Long): Long = if (b == 0L) a else gcd(b, a % b)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AspectRatioScreen(
     onBack: () -> Unit,
@@ -67,8 +71,8 @@ fun AspectRatioScreen(
     var widthInput by remember { mutableStateOf("1920") }
     var heightInput by remember { mutableStateOf("1080") }
 
-    val widthVal = widthInput.toDoubleOrNull() ?: 0.0
-    val heightVal = heightInput.toDoubleOrNull() ?: 0.0
+    val widthVal = widthInput.toIntOrNull()?.toDouble() ?: 0.0
+    val heightVal = heightInput.toIntOrNull()?.toDouble() ?: 0.0
 
     val simplifiedRatio = remember(widthVal, heightVal) {
         val wLong = widthVal.toLong()
@@ -124,13 +128,15 @@ fun AspectRatioScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Info Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = AspectRatioBlueBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -170,7 +176,8 @@ fun AspectRatioScreen(
 
             // Quick Preset Chips
             Text("Common Standard Presets", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -202,6 +209,7 @@ fun AspectRatioScreen(
                     value = widthInput,
                     onValueChange = { widthInput = it },
                     label = { Text("Width (px)") },
+                    singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier
                         .weight(1f)
@@ -212,12 +220,18 @@ fun AspectRatioScreen(
                     value = heightInput,
                     onValueChange = { heightInput = it },
                     label = { Text("Height (px)") },
+                    singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("input_ratio_height"),
                     shape = RoundedCornerShape(12.dp)
                 )
+            }
+
+            if (widthVal <= 0 || heightVal <= 0) {
+                Text("Enter positive whole numbers for both pixel dimensions.", color = MaterialTheme.colorScheme.error)
+                return@Column
             }
 
             // Result Card
@@ -236,14 +250,17 @@ fun AspectRatioScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
                             Text(
                                 text = simplifiedRatio,
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        maxLines = 1,
+                        softWrap = false,
                                 style = MaterialTheme.typography.headlineMedium.copy(
                                     fontWeight = FontWeight.Black,
                                     color = AspectRatioBlue
@@ -260,7 +277,7 @@ fun AspectRatioScreen(
 
                         Button(
                             onClick = {
-                                copyToClipboard(context, "$simplifiedRatio ($widthInput x $heightInput)", "Ratio copied")
+                                copyToClipboard(context, "Aspect ratio", "$simplifiedRatio ($widthInput x $heightInput)")
                             },
                             modifier = Modifier.testTag("button_copy_ratio")
                         ) {
@@ -273,8 +290,8 @@ fun AspectRatioScreen(
                     // Scaled Resolution Previews for 4K, 1080p, 720p
                     if (widthVal > 0 && heightVal > 0) {
                         val ratio = widthVal / heightVal
-                        val h1080 = (1080 / ratio).roundToInt()
-                        val w720 = (720 * ratio).roundToInt()
+                        val h1080 = (1080 / ratio).roundToLong().coerceAtLeast(1L)
+                        val w720 = (720 * ratio).roundToLong().coerceAtLeast(1L)
 
                         Text(
                             text = "Scaled Equivalence: Width 1080px → Height ${h1080}px | Height 720px → Width ${w720}px",

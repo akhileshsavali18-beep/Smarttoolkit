@@ -1,6 +1,10 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,12 +58,11 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.CgpaIndigo
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CgpaIndigoBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CgpaCalculatorScreen(
     onBack: () -> Unit,
@@ -68,13 +71,13 @@ fun CgpaCalculatorScreen(
     val context = LocalContext.current
     var cgpaInput by remember { mutableStateOf("8.5") }
     var multiplierInput by remember { mutableStateOf("9.5") }
-    var selectedPreset by remember { mutableStateOf("9.5 (CBSE/VTU)") }
+    var selectedPreset by remember { mutableStateOf("×9.5") }
 
     val df = remember { DecimalFormat("#,##0.00") }
 
     val cgpa = cgpaInput.toDoubleOrNull() ?: 0.0
     val multiplier = multiplierInput.toDoubleOrNull() ?: 9.5
-    val percentage = (cgpa * multiplier).coerceIn(0.0, 100.0)
+    val percentage = cgpa * multiplier
 
     val gradeClassification = when {
         percentage >= 75.0 -> "First Class with Distinction (Grade O/A+)"
@@ -98,9 +101,9 @@ fun CgpaCalculatorScreen(
 
                     IconButton(modifier = Modifier.size(48.dp), onClick = {
                         HapticUtils.performClick(context)
-                        cgpaInput = "8.0"
+                        cgpaInput = "8.5"
                         multiplierInput = "9.5"
-                        selectedPreset = "9.5 (CBSE/VTU)"
+                        selectedPreset = "×9.5"
                     }) {
                         Icon(Icons.Default.Refresh, contentDescription = "Reset")
                     }
@@ -116,6 +119,8 @@ fun CgpaCalculatorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -148,19 +153,20 @@ fun CgpaCalculatorScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("9.5 (CBSE/VTU)", "10.0 (Direct)", "Custom").forEach { preset ->
+                        listOf("×9.5", "×10", "Custom").forEach { preset ->
                             FilterChip(
                                 selected = selectedPreset == preset,
                                 onClick = {
                                     HapticUtils.performClick(context)
                                     selectedPreset = preset
                                     when (preset) {
-                                        "9.5 (CBSE/VTU)" -> multiplierInput = "9.5"
-                                        "10.0 (Direct)" -> multiplierInput = "10.0"
+                                        "×9.5" -> multiplierInput = "9.5"
+                                        "×10" -> multiplierInput = "10.0"
                                     }
                                 },
                                 label = { Text(preset, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
@@ -168,7 +174,6 @@ fun CgpaCalculatorScreen(
                                     selectedContainerColor = CgpaIndigo,
                                     selectedLabelColor = Color.White
                                 ),
-                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -177,7 +182,7 @@ fun CgpaCalculatorScreen(
                         AppInputField(
                             value = multiplierInput,
                             onValueChange = { multiplierInput = it },
-                            label = "Custom Multiplier Formula Factor",
+                            label = "Custom multiplier",
                             placeholder = "e.g. 7.1 or 9.5",
                             testTag = "input_multiplier"
                         )
@@ -185,10 +190,23 @@ fun CgpaCalculatorScreen(
                 }
             }
 
+            val issue = when {
+                cgpaInput.toDoubleOrNull()?.isFinite() != true || cgpa !in 0.0..10.0 ->
+                    "Enter a CGPA between 0 and 10."
+                multiplierInput.toDoubleOrNull()?.isFinite() != true || multiplier <= 0.0 ->
+                    "Enter a positive multiplier."
+                cgpa * multiplier > 100.0 -> "This exceeds 100%. Check the multiplier."
+                else -> null
+            }
+            if (issue != null) {
+                Text(issue, color = MaterialTheme.colorScheme.error)
+                return@Column
+            }
+
             // Results Card
             Card(
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = CgpaIndigoBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -198,10 +216,10 @@ fun CgpaCalculatorScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.School, contentDescription = null, tint = CgpaIndigo, modifier = Modifier.size(20.dp))
@@ -241,14 +259,14 @@ fun CgpaCalculatorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Text(
-                            text = "Result Division: $gradeClassification",
+                            text = "Estimated grade: $gradeClassification",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1E1B4B)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
@@ -260,7 +278,8 @@ fun CgpaCalculatorScreen(
 
                     HorizontalDivider(color = CgpaIndigo.copy(alpha = 0.2f))
 
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -271,7 +290,6 @@ fun CgpaCalculatorScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = CgpaIndigo),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
@@ -283,9 +301,8 @@ fun CgpaCalculatorScreen(
                                 val shareText = "Academic Conversion:\nCGPA: $cgpaInput\nPercentage: ${df.format(percentage)}%\n$gradeClassification\n\nCalculated via APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share CGPA")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, tint = CgpaIndigo, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))

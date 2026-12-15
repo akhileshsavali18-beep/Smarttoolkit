@@ -1,6 +1,10 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,7 +60,6 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.PrimeGreen
-import com.aistudio.smarttoolkit.tyvz.ui.theme.PrimeGreenBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import kotlin.math.sqrt
@@ -70,7 +73,7 @@ data class PrimeFactorResult(
     val prevPrime: Long?
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PrimeFactorScreen(
     onBack: () -> Unit,
@@ -194,13 +197,15 @@ fun PrimeFactorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = PrimeGreenBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -241,7 +246,8 @@ fun PrimeFactorScreen(
             }
 
             // Quick Preset Samples
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -264,6 +270,9 @@ fun PrimeFactorScreen(
                 onValueChange = { numberInput = it },
                 label = "Enter Positive Integer",
                 placeholder = "e.g. 84",
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                isError = numberInput.isNotBlank() && result == null,
+                errorMessage = "Enter an integer from 1 to 10,000,000,000.",
                 testTag = "input_prime_number"
             )
 
@@ -292,10 +301,10 @@ fun PrimeFactorScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "Classification",
@@ -368,16 +377,16 @@ fun PrimeFactorScreen(
 
                 // Action Buttons
                 val shareSummary = "${r.number} is a $statusText. Prime factors: $factorizationStr. Divisors: ${r.allFactors.joinToString(", ")}"
-                Row(
+                FlowRow(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
                         onClick = {
                             HapticUtils.performSuccess(context)
-                            copyToClipboard(context, shareSummary, "Prime Factorization")
+                            copyToClipboard(context, "Prime Factorization", shareSummary)
                         },
-                        modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = PrimeGreen),
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -391,7 +400,6 @@ fun PrimeFactorScreen(
                             HapticUtils.performClick(context)
                             ImageUtils.shareText(context, shareSummary, "Share Factors")
                         },
-                        modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                         shape = RoundedCornerShape(10.dp)
                     ) {

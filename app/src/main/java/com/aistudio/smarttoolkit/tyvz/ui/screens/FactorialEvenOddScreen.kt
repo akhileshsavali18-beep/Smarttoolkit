@@ -1,6 +1,10 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.FactorialTeal
-import com.aistudio.smarttoolkit.tyvz.ui.theme.FactorialTealBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import java.math.BigInteger
 
@@ -65,7 +68,7 @@ private fun computeFactorial(n: Int): BigInteger {
     return result
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FactorialEvenOddScreen(
     onBack: () -> Unit,
@@ -74,7 +77,7 @@ fun FactorialEvenOddScreen(
     val context = LocalContext.current
     var inputStr by remember { mutableStateOf("7") }
 
-    val intVal = inputStr.toIntOrNull()
+    val intVal = inputStr.toIntOrNull()?.takeIf { it >= 0 }
 
     val isEven = remember(intVal) {
         if (intVal != null) intVal % 2 == 0 else null
@@ -130,13 +133,15 @@ fun FactorialEvenOddScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Info Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = FactorialTealBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -175,7 +180,8 @@ fun FactorialEvenOddScreen(
             }
 
             // Quick Preset Chips
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -194,8 +200,10 @@ fun FactorialEvenOddScreen(
             // Number Input Field
             OutlinedTextField(
                 value = inputStr,
-                onValueChange = { inputStr = it.filter { ch -> ch.isDigit() } },
-                label = { Text("Enter Integer (n)") },
+                onValueChange = { inputStr = it },
+                singleLine = true,
+                isError = inputStr.isNotEmpty() && intVal == null,
+                label = { Text("Non-negative integer") },
                 placeholder = { Text("e.g. 5, 10, 25...") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier
@@ -246,22 +254,23 @@ fun FactorialEvenOddScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Factorial Result (${digitCount} digits)",
+                            text = if (digitCount > 0) "Factorial ($digitCount digits)" else "Factorial",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Button(
                             onClick = {
-                                if (factorialResult.isNotBlank()) {
-                                    copyToClipboard(context, factorialResult, "Factorial copied")
+                                if (digitCount > 0) {
+                                    copyToClipboard(context, "Factorial", factorialResult)
                                 }
                             },
+                            enabled = digitCount > 0,
                             modifier = Modifier.testTag("button_copy_factorial")
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -271,7 +280,11 @@ fun FactorialEvenOddScreen(
                     }
 
                     Text(
-                        text = if (intVal != null) "$intVal! = $factorialResult" else "Enter a number",
+                        text = when {
+                            digitCount > 0 -> "$intVal! = $factorialResult"
+                            inputStr.isEmpty() -> "Enter a number"
+                            else -> "Enter a whole number from 0 to 200 for factorial."
+                        },
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,

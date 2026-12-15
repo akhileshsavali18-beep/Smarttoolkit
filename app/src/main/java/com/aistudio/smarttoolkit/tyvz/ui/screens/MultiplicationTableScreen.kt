@@ -1,6 +1,10 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,10 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.MultiplyAmber
-import com.aistudio.smarttoolkit.tyvz.ui.theme.MultiplyAmberBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MultiplicationTableScreen(
     onBack: () -> Unit,
@@ -95,7 +98,7 @@ fun MultiplicationTableScreen(
                     IconButton(
                         modifier = Modifier.size(48.dp),
                         onClick = {
-                            copyToClipboard(context, tableTextCopy, "Multiplication table copied")
+                            copyToClipboard(context, "Multiplication table", tableTextCopy)
                         }
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = "Copy Table")
@@ -107,136 +110,133 @@ fun MultiplicationTableScreen(
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = (156 * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)).dp),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Header Info Card
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MultiplyAmberBg),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MultiplyAmber),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Calculate,
-                            contentDescription = null,
-                            tint = androidx.compose.ui.graphics.Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Times Table for $selectedNumber",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MultiplyAmber
-                        )
-                        Text(
-                            text = "Quick math table view up to 1-100 with one-tap copy",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // Quick Preset Chips for Common Numbers
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(2, 3, 5, 7, 9, 12, 15, 25).forEach { num ->
-                    FilterChip(
-                        selected = selectedNumber == num,
-                        onClick = {
-                            HapticUtils.performClick(context)
-                            selectedNumber = num
-                        },
-                        label = { Text("$num", fontSize = 12.sp) }
-                    )
-                }
-            }
-
-            // Custom Number Slider (1 to 100)
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Select Number: $selectedNumber", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-                    Text("Range: 1 to $maxRange", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Slider(
-                    value = selectedNumber.toFloat(),
-                    onValueChange = { selectedNumber = it.toInt() },
-                    valueRange = 1f..100f,
-                    steps = 98,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            // Range filter chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(10, 20, 30).forEach { r ->
-                    FilterChip(
-                        selected = maxRange == r,
-                        onClick = {
-                            HapticUtils.performClick(context)
-                            maxRange = r
-                        },
-                        label = { Text("Up to ×$r") },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // Grid of Multiplication Results
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(tableLines) { (n, i, res) ->
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    // Header Info Card
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "$n × $i",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                            )
-                            Text(
-                                text = "$res",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MultiplyAmber),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Calculate,
+                                    contentDescription = null,
+                                    tint = androidx.compose.ui.graphics.Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Times Table for $selectedNumber",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MultiplyAmber
                                 )
+                                Text(
+                                    text = "Quick math table view up to 1-100 with one-tap copy",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    // Quick Preset Chips for Common Numbers
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(2, 3, 5, 7, 9, 12, 15, 25).forEach { num ->
+                            FilterChip(
+                                selected = selectedNumber == num,
+                                onClick = {
+                                    HapticUtils.performClick(context)
+                                    selectedNumber = num
+                                },
+                                label = { Text("$num", fontSize = 12.sp) }
                             )
                         }
+                    }
+
+                    // Custom Number Slider (1 to 100)
+                    Column {
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Select Number: $selectedNumber", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                            Text("Range: 1 to $maxRange", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Slider(
+                            value = selectedNumber.toFloat(),
+                            onValueChange = { selectedNumber = it.toInt() },
+                            valueRange = 1f..100f,
+                            steps = 98,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    // Range filter chips
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(10, 20, 30).forEach { r ->
+                            FilterChip(
+                                selected = maxRange == r,
+                                onClick = {
+                                    HapticUtils.performClick(context)
+                                    maxRange = r
+                                },
+                                label = { Text("Up to ×$r") },
+                            )
+                        }
+                    }
+                }
+            }
+            items(tableLines) { (n, i, res) ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "$n × $i =",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                        Text(
+                            text = "$res",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = MultiplyAmber
+                            )
+                        )
                     }
                 }
             }

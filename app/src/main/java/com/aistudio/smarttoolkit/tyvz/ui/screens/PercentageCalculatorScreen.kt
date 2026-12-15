@@ -2,6 +2,10 @@ package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +62,6 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.PercentOrange
-import com.aistudio.smarttoolkit.tyvz.ui.theme.PercentOrangeBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
@@ -68,7 +72,7 @@ enum class PercentageMode(val title: String) {
     WHAT_PERCENT("X is ?% of Y")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PercentageCalculatorScreen(
     onBack: () -> Unit,
@@ -95,18 +99,22 @@ fun PercentageCalculatorScreen(
             }
             PercentageMode.PERCENT_CHANGE -> {
                 if (valX == 0.0) {
-                    Triple("0%", "Cannot calculate change from 0", 0.0)
+                    Triple("—", "Cannot calculate change from 0", 0.0)
                 } else {
                     val change = ((valY - valX) / valX) * 100.0
                     val sign = if (change > 0) "+" else ""
-                    val type = if (change >= 0) "Increase" else "Decrease"
+                    val type = when {
+                        change > 0 -> "Increase"
+                        change < 0 -> "Decrease"
+                        else -> "No change"
+                    }
                     val formula = "Change from $valX to $valY: (($valY - $valX) ÷ $valX) × 100"
                     Triple("$sign${df.format(change)}% ($type)", formula, change)
                 }
             }
             PercentageMode.WHAT_PERCENT -> {
                 if (valY == 0.0) {
-                    Triple("0%", "Division by zero", 0.0)
+                    Triple("—", "Division by zero", 0.0)
                 } else {
                     val pct = (valX / valY) * 100.0
                     val formula = "$valX is ($valX ÷ $valY) × 100 of $valY"
@@ -135,8 +143,8 @@ fun PercentageCalculatorScreen(
                         modifier = Modifier.size(48.dp),
                         onClick = {
                             HapticUtils.performClick(context)
-                            inputX = "10"
-                            inputY = "100"
+                            inputX = "15"
+                            inputY = "250"
                         }
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = "Reset")
@@ -153,12 +161,15 @@ fun PercentageCalculatorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Mode Selector Chips
-            Row(
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -174,7 +185,6 @@ fun PercentageCalculatorScreen(
                             selectedContainerColor = PercentOrange,
                             selectedLabelColor = Color.White
                         ),
-                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -216,11 +226,26 @@ fun PercentageCalculatorScreen(
                 }
             }
 
+            val issue = when {
+                inputX.toDoubleOrNull()?.isFinite() != true || inputY.toDoubleOrNull()?.isFinite() != true ->
+                    "Enter a number in both fields."
+                selectedMode == PercentageMode.PERCENT_CHANGE && valX == 0.0 ->
+                    "Percentage change needs a nonzero initial value."
+                selectedMode == PercentageMode.WHAT_PERCENT && valY == 0.0 ->
+                    "The total cannot be zero."
+                !calculationResult.third.isFinite() -> "Use smaller numbers."
+                else -> null
+            }
+            if (issue != null) {
+                Text(issue, color = MaterialTheme.colorScheme.error)
+                return@Column
+            }
+
             // Result Display Card
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = PercentOrangeBg
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -231,10 +256,10 @@ fun PercentageCalculatorScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "CALCULATED RESULT",
@@ -261,15 +286,18 @@ fun PercentageCalculatorScreen(
 
                     Text(
                         text = calculationResult.first,
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        maxLines = 1,
+                        softWrap = false,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF9A3412)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
                         text = calculationResult.second,
                         fontSize = 13.sp,
-                        color = Color(0xFF7C2D12).copy(alpha = 0.8f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                     )
 
                     HorizontalDivider(
@@ -277,7 +305,8 @@ fun PercentageCalculatorScreen(
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
 
-                    Row(
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -288,7 +317,6 @@ fun PercentageCalculatorScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = PercentOrange),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
@@ -300,9 +328,8 @@ fun PercentageCalculatorScreen(
                                 val shareText = "Percentage Calculation:\n${calculationResult.second}\n= ${calculationResult.first}\n\nCalculated with APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share Result")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, tint = PercentOrange, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
