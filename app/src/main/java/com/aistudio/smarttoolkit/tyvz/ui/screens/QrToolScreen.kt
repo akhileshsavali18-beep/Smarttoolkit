@@ -463,6 +463,7 @@ fun QrToolScreen(
                             title = "QR Code Detected",
                             accentColor = QrIndigo
                         ) {
+                            SaveScanResult(text, com.aistudio.smarttoolkit.tyvz.model.AppScreen.QR_CODE_TOOL)
                             Text(
                                 text = text,
                                 style = MaterialTheme.typography.bodyMedium,
