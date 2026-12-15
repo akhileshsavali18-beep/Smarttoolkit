@@ -594,6 +594,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_to_pdf"
             ),
             ToolDefinition(
+                screen = AppScreen.CONTACT_QR_GENERATOR,
+                title = "Contact QR Generator",
+                description = "Create a digital contact card as a QR code.",
+                icon = Icons.Default.Person,
+                category = ToolCategory.QR_SCANNER,
+                accentColor = QrIndigo,
+                backgroundColor = QrIndigoBg,
+                testTag = "tool_card_contact_qr"
+            ),
+            ToolDefinition(
                 screen = AppScreen.QR_IMAGE_SCANNER,
                 title = "QR Scanner from Image",
                 description = "Read QR codes from saved images and screenshots offline.",
