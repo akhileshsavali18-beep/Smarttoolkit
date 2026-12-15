@@ -72,6 +72,7 @@ fun BarcodeScannerScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Barcode Detected", fontWeight = FontWeight.Bold)
                         Text(value)
+                        SaveScanResult(value, com.aistudio.smarttoolkit.tyvz.model.AppScreen.BARCODE_SCANNER)
                         Button(onClick = { clipboard.setText(AnnotatedString(value)) }, modifier = Modifier.fillMaxWidth()) { Text("Copy Result") }
                     }
                 }
