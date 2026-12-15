@@ -22,13 +22,14 @@ fun ToolHeaderActions() {
     val prefs = remember(context) { AppPreferencesManager.getInstance(context) }
     val favourites by prefs.favoriteTools.collectAsState()
     var showPro by remember { mutableStateOf(false) }
-    Button(onClick = { showPro = true }, contentPadding = PaddingValues(horizontal = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800))) {
-        Text("PRO", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    Button(onClick = { showPro = true }, modifier = Modifier.widthIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800))) {
+        Text("PRO", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium)
     }
     if (screen != AppScreen.DASHBOARD && screen != AppScreen.SPLASH) {
         val selected = screen.name in favourites
-        IconButton(onClick = { prefs.toggleFavorite(screen.name) }, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = { prefs.toggleFavorite(screen.name) }, modifier = Modifier.size(48.dp)) {
             Icon(if (selected) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                modifier = Modifier.size(22.dp),
                 contentDescription = if (selected) "Remove favourite" else "Add favourite",
                 tint = if (selected) Color(0xFFE53955) else MaterialTheme.colorScheme.onSurface)
         }
