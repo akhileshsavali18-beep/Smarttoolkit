@@ -71,6 +71,7 @@ fun QrImageScannerScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("QR Code Detected", fontWeight = FontWeight.Bold)
                         Text(value)
+                        SaveScanResult(value, com.aistudio.smarttoolkit.tyvz.model.AppScreen.QR_IMAGE_SCANNER)
                         OutlinedButton(onClick = { context.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, value) }, "Share QR result")) }, modifier = Modifier.fillMaxWidth()) { Text("Share Result") }
                         Button(onClick = { clipboard.setText(AnnotatedString(value)) }, modifier = Modifier.fillMaxWidth()) { Text("Copy Result") }
                     }
