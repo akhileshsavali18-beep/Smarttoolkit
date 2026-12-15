@@ -43,6 +43,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Image
@@ -1452,9 +1454,16 @@ private fun HomeTabContent(
 ) {
     val context = LocalContext.current
 
-    var recentSearches by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val searchPrefs = remember(context) { context.getSharedPreferences("aps_search_history", android.content.Context.MODE_PRIVATE) }
+    var recentSearches by remember { mutableStateOf(runCatching { val array = org.json.JSONArray(searchPrefs.getString("terms", "[]") ?: "[]"); ArrayList((0 until array.length()).map { array.getString(it) }) }.getOrDefault(arrayListOf<String>())) }
+    fun saveSearches(terms: ArrayList<String>) {
+        recentSearches = terms
+        searchPrefs.edit().putString("terms", org.json.JSONArray(terms).toString()).apply()
+    }
     if (searchOpen) {
         BackHandler { onSearchOpenChange(false); onSearchQueryChange("") }
+        val focusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
         val query = searchQuery.trim()
         val results = allTools.filter { query.isEmpty() || it.title.contains(query, true) || it.description.contains(query, true) || it.category.title.contains(query, true) }
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -1462,7 +1471,8 @@ private fun HomeTabContent(
                 OutlinedTextField(value = searchQuery, onValueChange = onSearchQueryChange,
                     singleLine = true, placeholder = { Text("Search ${allTools.size} tools...", fontSize = 13.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ApsBlue) },
-                    shape = RoundedCornerShape(28.dp), modifier = Modifier.weight(1f),
+                    trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Clear, "Clear search") } },
+                    shape = RoundedCornerShape(28.dp), modifier = Modifier.weight(1f).focusRequester(focusRequester),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ApsBlue, unfocusedBorderColor = ApsBlue.copy(alpha = 0.65f)))
                 TextButton(onClick = { onSearchOpenChange(false); onSearchQueryChange("") }) { Text("Cancel") }
             }
@@ -1471,7 +1481,7 @@ private fun HomeTabContent(
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("RECENT SEARCHES", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            TextButton(onClick = { recentSearches = arrayListOf() }) { Text("Clear") }
+                            TextButton(onClick = { saveSearches(arrayListOf()) }) { Text("Clear") }
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(recentSearches) { term -> TextButton(onClick = { onSearchQueryChange(term) }) { Text(term) } }
@@ -1500,12 +1510,12 @@ private fun HomeTabContent(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { tool ->
                             Card(modifier = Modifier.weight(1f).clickable {
-                                if (query.isNotEmpty()) recentSearches = ArrayList((listOf(query) + recentSearches).distinct().take(8))
+                                if (query.isNotEmpty()) saveSearches(ArrayList((listOf(query.take(100)) + recentSearches).distinct().take(8)))
                                 onNavigateToTool(tool.screen)
                             }, shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                                Column(Modifier.padding(10.dp)) {
+                                Column(Modifier.heightIn(min = 112.dp).padding(10.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(tool.icon, contentDescription = null, tint = tool.accentColor, modifier = Modifier.size(26.dp))
                                         Spacer(Modifier.weight(1f))
@@ -1592,7 +1602,7 @@ private fun HomeTabContent(
                                         Text(tool.title, fontWeight = FontWeight.Bold)
                                         Text(tool.description, fontSize = 12.sp, maxLines = 1)
                                     }
-                                    if (time != null) Text(android.text.format.DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(), fontSize = 11.sp)
+                                    if (time != null) Text(if (System.currentTimeMillis() - time < 60_000L) "Just now" else android.text.format.DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(), fontSize = 11.sp)
                                 }
                             }
                         }
