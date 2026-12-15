@@ -631,8 +631,6 @@ fun QrToolScreen(
             }
         }
 
-    }
-}
 
 @Composable
 internal fun CameraQrScanner(
