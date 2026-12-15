@@ -27,7 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ImageEditorScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -67,7 +67,12 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
         busy = true
         scope.launch {
             try {
-                preview = withContext(Dispatchers.Default) { operation(source) }
+                val result = withContext(Dispatchers.Default) { operation(source) }
+                preview = result
+                x = "0"
+                y = "0"
+                width = result.width.toString()
+                height = result.height.toString()
                 message = ""
             } catch (e: Exception) { message = e.message ?: "Invalid image settings" }
             finally { busy = false }
@@ -86,7 +91,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                         val bytes = ImageEditUtils.encode(source, selectedFormat, selectedQuality)
                         requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
                     }
-                    message = "Image saved"
+                    message = tr("Image saved", "ಚಿತ್ರ ಉಳಿಸಲಾಗಿದೆ")
                 } catch (e: Exception) { message = e.message ?: "Save failed" }
                 finally { busy = false }
             }
@@ -102,15 +107,23 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
         "Image Metadata Remover" -> tr("Image Metadata Remover", "ಚಿತ್ರದ ಮಾಹಿತಿ ತೆಗೆದುಹಾಕಿ")
         "Image Merger" -> tr("Image Merger", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ")
         else -> title
-    }, busy = busy, onBack = onBack, onReset = { original = null; preview = null; x = "0"; y = "0"; width = ""; height = ""; message = "" }) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+    }, busy = busy, onBack = onBack, onReset = { original = null; preview = null; format = "PNG"; quality = 90f; x = "0"; y = "0"; width = ""; height = ""; message = "" }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ImageToolPicker(title, preview != null, busy, kannada) { picker.launch("image/*") }
             preview?.let { bitmap ->
+                val leftPx = x.toIntOrNull() ?: -1
+                val topPx = y.toIntOrNull() ?: -1
+                val widthPx = width.toIntOrNull() ?: -1
+                val heightPx = height.toIntOrNull() ?: -1
+                val validCrop = leftPx in 0 until bitmap.width && topPx in 0 until bitmap.height &&
+                    widthPx in 1..(bitmap.width - leftPx) && heightPx in 1..(bitmap.height - topPx)
+                val needsCrop = title == "Image Cropper" &&
+                    (leftPx != 0 || topPx != 0 || widthPx != bitmap.width || heightPx != bitmap.height)
                 ImageToolCard {
                 if (title == "Image Cropper") {
                     val cropColor = MaterialTheme.colorScheme.primary
-                    Box(Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height).heightIn(max = 320.dp)) {
+                    Box(Modifier.fillMaxWidth().height(300.dp)) {
                         Image(bitmap.asImageBitmap(), "Image preview", Modifier.matchParentSize(), contentScale = ContentScale.Fit)
                         Canvas(Modifier.matchParentSize().pointerInput(bitmap, busy) {
                             if (!busy) {
@@ -127,7 +140,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                                     x = x1.toString(); y = y1.toString()
                                     width = (x2 - x1).toString(); height = (y2 - y1).toString()
                                 }
-                                detectDragGestures(onDragStart = { start = it; end = it }) { change, _ ->
+                                detectDragGestures(onDragStart = { start = it; end = it; message = "" }) { change, _ ->
                                     change.consume()
                                     end = change.position
                                     updateSelection()
@@ -150,7 +163,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                 }
                 Text("${bitmap.width} × ${bitmap.height} px")
                 when (title) {
-                    "Image Rotate" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    "Image Rotate" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(90, 180, 270).forEach { angle ->
                             OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.rotate(it, angle) } }) { Text("$angle°") }
                         }
@@ -162,41 +175,47 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                     "Image Cropper" -> {
                         Text(tr("Crop aspect ratio", "ಚಿತ್ರದ ಅನುಪಾತ"))
                         listOf(listOf("1:1" to 1f, "4:3" to 4f/3f), listOf("16:9" to 16f/9f, "9:16" to 9f/16f)).forEach { ratios ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 ratios.forEach { (label, ratio) ->
                                     OutlinedButton(enabled = !busy, onClick = {
                                         val w = minOf(bitmap.width, (bitmap.height * ratio).toInt()).coerceAtLeast(1)
                                         val h = minOf(bitmap.height, (w / ratio).toInt()).coerceAtLeast(1)
                                         x = ((bitmap.width - w) / 2).toString()
                                         y = ((bitmap.height - h) / 2).toString()
-                                        width = w.toString(); height = h.toString()
+                                        width = w.toString(); height = h.toString(); message = ""
                                     }) { Text(label) }
                                 }
                             }
                         }
-                        OutlinedTextField(x, { x = it }, label = { Text(tr("Left (px)", "ಎಡ (px)")) }, singleLine = true, enabled = !busy)
-                        OutlinedTextField(y, { y = it }, label = { Text(tr("Top (px)", "ಮೇಲೆ (px)")) }, singleLine = true, enabled = !busy)
-                        OutlinedTextField(width, { width = it }, label = { Text(tr("Width (px)", "ಅಗಲ (px)")) }, singleLine = true, enabled = !busy)
-                        OutlinedTextField(height, { height = it }, label = { Text(tr("Height (px)", "ಎತ್ತರ (px)")) }, singleLine = true, enabled = !busy)
-                        Button(enabled = !busy, onClick = {
-                            val a = x.toIntOrNull(); val b = y.toIntOrNull()
-                            val w = width.toIntOrNull(); val h = height.toIntOrNull()
-                            if (a == null || b == null || w == null || h == null) message = "Enter valid pixel values"
-                            else edit { ImageEditUtils.crop(it, a, b, w, h) }
-                        }) { Text(tr("Apply crop", "ಕತ್ತರಿಸಿ")) }
+                        OutlinedTextField(x, { x = it; message = "" }, modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(tr("Left (px)", "ಎಡ (px)")) }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(y, { y = it; message = "" }, modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(tr("Top (px)", "ಮೇಲೆ (px)")) }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(width, { width = it; message = "" }, modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(tr("Width (px)", "ಅಗಲ (px)")) }, singleLine = true, enabled = !busy)
+                        OutlinedTextField(height, { height = it; message = "" }, modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(tr("Height (px)", "ಎತ್ತರ (px)")) }, singleLine = true, enabled = !busy)
+                        if (!validCrop) {
+                            Text(tr("Choose an area inside the image.", "ಚಿತ್ರದ ಒಳಗಿನ ಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ."), color = MaterialTheme.colorScheme.error)
+                        } else if (needsCrop) {
+                            Text(tr("Apply the crop before saving or sharing.", "ಉಳಿಸುವ ಅಥವಾ ಹಂಚುವ ಮೊದಲು ಕತ್ತರಿಸಿ."))
+                        }
+                        Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && validCrop && needsCrop,
+                            onClick = { edit { ImageEditUtils.crop(it, leftPx, topPx, widthPx, heightPx) } }
+                        ) { Text(tr("Apply crop", "ಕತ್ತರಿಸಿ")) }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("JPG", "PNG", "WEBP").forEach { f ->
-                        FilterChip(selected = format == f, onClick = { format = f }, label = { Text(f) }, enabled = !busy)
+                        FilterChip(selected = format == f, onClick = { format = f; message = "" }, label = { Text(f) }, enabled = !busy)
                     }
                 }
                 if (format != "PNG") {
-                    Text("Quality: ${quality.toInt()}%")
-                    Slider(value = quality, onValueChange = { quality = it }, valueRange = 1f..100f, enabled = !busy)
+                    Text(tr("Quality", "ಗುಣಮಟ್ಟ") + " · ${quality.toInt()}%")
+                    Slider(value = quality, onValueChange = { quality = it; message = "" }, valueRange = 1f..100f, enabled = !busy)
                 }
-                Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text(tr("Save image", "ಚಿತ್ರ ಉಳಿಸಿ")) }
-                OutlinedButton(enabled = !busy, onClick = {
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && !needsCrop, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text(tr("Save image", "ಚಿತ್ರ ಉಳಿಸಿ")) }
+                OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy && !needsCrop, onClick = {
                     val image = preview ?: return@OutlinedButton
                     val selectedFormat = format
                     val selectedQuality = quality.toInt()
@@ -217,10 +236,10 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                     preview = original
                     x = "0"; y = "0"; width = original?.width.toString(); height = original?.height.toString()
                     message = ""
-                }) { Text(tr("Reset", "ಮರುಹೊಂದಿಸಿ")) }
+                }) { Text(tr("Restore original", "ಮೂಲ ಚಿತ್ರಕ್ಕೆ ಹಿಂತಿರುಗಿ")) }
             }
             }
-            if (busy) CircularProgressIndicator()
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (message.isNotBlank()) Text(message)
         }
     }

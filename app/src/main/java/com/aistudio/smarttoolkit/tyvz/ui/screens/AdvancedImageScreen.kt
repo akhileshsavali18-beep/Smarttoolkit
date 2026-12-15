@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -39,9 +39,18 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     val merger = title == "Image Merger"
     val viewer = title == "Image Metadata Viewer"
+    val watermarkTool = title == "Image Watermark"
+    fun reset() {
+        sources = emptyList()
+        preview = null
+        metadata = emptyMap()
+        watermark = ""
+        horizontal = true
+        message = ""
+    }
     fun load(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        if (uris.size > 8) { message = "Select at most 8 images"; return }
+        if (merger && uris.size !in 2..8) { message = tr("Select 2 to 8 images.", "2 ರಿಂದ 8 ಚಿತ್ರಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ."); return }
         busy = true
         scope.launch {
             try {
@@ -53,7 +62,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                 }
                 sources = images
                 metadata = info
-                preview = if (merger) null else images.firstOrNull()
+                preview = if (merger || watermarkTool) null else images.firstOrNull()
                 message = ""
             } catch (e: Exception) { message = e.message ?: "Unable to open image" }
             finally { busy = false }
@@ -71,7 +80,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                         val bytes = ImageEditUtils.removeMetadata(image)
                         requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
                     }
-                    message = "Image saved"
+                    message = tr("Image saved", "ಚಿತ್ರ ಉಳಿಸಲಾಗಿದೆ")
                 } catch (e: Exception) { message = e.message ?: "Save failed" }
                 finally { busy = false }
             }
@@ -87,24 +96,32 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
         "Image Metadata Remover" -> tr("Image Metadata Remover", "ಚಿತ್ರದ ಮಾಹಿತಿ ತೆಗೆದುಹಾಕಿ")
         "Image Merger" -> tr("Image Merger", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ")
         else -> title
-    }, busy = busy, onBack = onBack, onReset = { sources = emptyList(); preview = null; metadata = emptyMap(); watermark = ""; message = "" }) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+    }, busy = busy, onBack = onBack, onReset = { reset() }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ImageToolPicker(title, sources.isNotEmpty() || metadata.isNotEmpty(), busy, kannada) { if (merger) multiple.launch("image/*") else single.launch("image/*") }
             if (sources.isNotEmpty() || metadata.isNotEmpty()) ImageToolCard {
-            metadata.forEach { (key, value) -> Text("$key: $value") }
+            metadata.forEach { (key, value) ->
+                    Text(key, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    androidx.compose.foundation.text.selection.SelectionContainer { Text(value) }
+                }
             if (merger) {
-                Text("${sources.size} images selected")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = horizontal, onClick = { horizontal = true; preview = null }, label = { Text(tr("Horizontal", "ಅಡ್ಡಲಾಗಿ")) }, enabled = !busy)
-                    FilterChip(selected = !horizontal, onClick = { horizontal = false; preview = null }, label = { Text(tr("Vertical", "ಲಂಬವಾಗಿ")) }, enabled = !busy)
+                Text(tr("${sources.size} images selected", "${sources.size} ಚಿತ್ರಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ"))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        sources.forEachIndexed { index, image ->
+                            Image(image.asImageBitmap(), "Image ${index + 1}", Modifier.size(64.dp), contentScale = ContentScale.Fit)
+                        }
+                    }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FilterChip(selected = horizontal, onClick = { horizontal = true; preview = null; message = "" }, label = { Text(tr("Horizontal", "ಅಡ್ಡಲಾಗಿ")) }, enabled = !busy)
+                    FilterChip(selected = !horizontal, onClick = { horizontal = false; preview = null; message = "" }, label = { Text(tr("Vertical", "ಲಂಬವಾಗಿ")) }, enabled = !busy)
                 }
             }
-            if (title == "Image Watermark") {
-                OutlinedTextField(watermark, { watermark = it; preview = sources.firstOrNull() }, label = { Text(tr("Watermark text", "ವಾಟರ್‌ಮಾರ್ಕ್ ಪಠ್ಯ")) }, enabled = !busy, singleLine = true)
+            if (watermarkTool) {
+                OutlinedTextField(watermark, { watermark = it; preview = null; message = "" }, modifier = Modifier.fillMaxWidth(), label = { Text(tr("Watermark text", "ವಾಟರ್‌ಮಾರ್ಕ್ ಪಠ್ಯ")) }, enabled = !busy, singleLine = true)
             }
-            if (merger || title == "Image Watermark") {
-                Button(enabled = !busy && if (merger) sources.size >= 2 else sources.isNotEmpty() && watermark.isNotBlank(), onClick = {
+            if (merger || watermarkTool) {
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && if (merger) sources.size >= 2 else sources.isNotEmpty() && watermark.isNotBlank(), onClick = {
                     busy = true
                     val images = sources
                     val direction = horizontal
@@ -118,14 +135,14 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                         } catch (e: Exception) { message = e.message ?: "Processing failed" }
                         finally { busy = false }
                     }
-                }) { Text(if (merger) "Merge images" else "Apply watermark") }
+                }) { Text(if (merger) tr("Merge images", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ") else tr("Apply watermark", "ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಿ")) }
             }
-            preview?.let {
+            (preview ?: sources.firstOrNull()?.takeIf { watermarkTool })?.let {
                 Image(it.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
                 Text("${it.width} × ${it.height} px")
-                if (title == "Image Metadata Remover") Text("Save a new PNG without copying original metadata.")
-                Button(enabled = !busy, onClick = { save.launch("APS_${System.currentTimeMillis()}.png") }) { Text(tr("Save PNG", "PNG ಉಳಿಸಿ")) }
-                OutlinedButton(enabled = !busy, onClick = {
+                if (title == "Image Metadata Remover") Text(tr("Save a new PNG without copying original metadata.", "ಮೂಲ ಚಿತ್ರದ ಮಾಹಿತಿಯಿಲ್ಲದೆ ಹೊಸ PNG ಉಳಿಸಿ."))
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && preview != null, onClick = { save.launch("APS_${System.currentTimeMillis()}.png") }) { Text(tr("Save PNG", "PNG ಉಳಿಸಿ")) }
+                OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy && preview != null, onClick = {
                     val image = preview ?: return@OutlinedButton
                     val selectedFormat = "PNG"
                     val selectedQuality = 100
@@ -143,9 +160,9 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                     }
                 }) { Text(tr("Share image", "ಚಿತ್ರ ಹಂಚಿಕೊಳ್ಳಿ")) }
             }
-            OutlinedButton(enabled = !busy, onClick = { sources = emptyList(); preview = null; metadata = emptyMap(); watermark = ""; message = "" }) { Text(tr("Reset", "ಮರುಹೊಂದಿಸಿ")) }
+            OutlinedButton(enabled = !busy, onClick = { reset() }) { Text(tr("Reset", "ಮರುಹೊಂದಿಸಿ")) }
             }
-            if (busy) CircularProgressIndicator()
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (message.isNotBlank()) Text(message)
         }
     }

@@ -9,6 +9,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import android.widget.Toast
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,14 +85,13 @@ import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlueContainer
 import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.Slate100
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PhotoCompressorScreen(
     onBack: () -> Unit,
@@ -97,7 +102,6 @@ fun PhotoCompressorScreen(
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
 
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var originalBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var originalSizeBytes by remember { mutableStateOf(0L) }
     var quality by remember { mutableFloatStateOf(60f) }
@@ -107,20 +111,32 @@ fun PhotoCompressorScreen(
     var compressedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var savedFile by remember { mutableStateOf<File?>(null) }
 
+    var loading by remember { mutableStateOf(false) }
+    fun clearResult() {
+        compressedBytes = null
+        compressedBitmap = null
+        savedFile = null
+    }
+
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            selectedUri = uri
-            compressedBytes = null
-            compressedBitmap = null
-            savedFile = null
-            scope.launch(Dispatchers.IO) {
-                val size = ImageUtils.getUriFileSize(context, uri)
-                val bmp = ImageUtils.loadBitmapFromUri(context, uri)
-                withContext(Dispatchers.Main) {
-                    originalSizeBytes = size
+            loading = true
+            scope.launch {
+                try {
+                    val bmp = withContext(Dispatchers.IO) {
+                        requireNotNull(ImageUtils.loadBitmapFromUri(context, uri))
+                    }
+                    originalSizeBytes = withContext(Dispatchers.IO) { ImageUtils.getUriFileSize(context, uri) }
                     originalBitmap = bmp
+                    clearResult()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Toast.makeText(context, "Unable to open this image. Try another photo.", Toast.LENGTH_LONG).show()
+                } finally {
+                    loading = false
                 }
             }
         }
@@ -147,8 +163,10 @@ fun PhotoCompressorScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        enabled = !loading && !isCompressing,
                         onClick = {
-                            selectedUri = null
+                            quality = 60f
+                            originalSizeBytes = 0L
                             originalBitmap = null
                             compressedBytes = null
                             compressedBitmap = null
@@ -175,10 +193,13 @@ fun PhotoCompressorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (loading) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             // Select Photo Card / Preview
             Card(
                 shape = RoundedCornerShape(22.dp),
@@ -199,7 +220,7 @@ fun PhotoCompressorScreen(
                                 .fillMaxWidth()
                                 .height(200.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Slate100),
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
@@ -212,14 +233,14 @@ fun PhotoCompressorScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        Row(
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
                                 Text(
-                                    text = "Original Dimensions",
+                                    text = "Input dimensions",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -247,6 +268,7 @@ fun PhotoCompressorScreen(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         OutlinedButton(
+                            enabled = !loading && !isCompressing,
                             onClick = {
                                 photoPickerLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -294,6 +316,7 @@ fun PhotoCompressorScreen(
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Button(
+                            enabled = !loading && !isCompressing,
                             onClick = {
                                 photoPickerLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -319,10 +342,10 @@ fun PhotoCompressorScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
-                        Row(
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -350,7 +373,7 @@ fun PhotoCompressorScreen(
 
                         Slider(
                             value = quality,
-                            onValueChange = { quality = it },
+                            onValueChange = { quality = it; clearResult() },
                             valueRange = 10f..95f,
                             colors = SliderDefaults.colors(
                                 thumbColor = ApsBlue,
@@ -359,27 +382,25 @@ fun PhotoCompressorScreen(
                             modifier = Modifier.testTag("quality_slider")
                         )
 
-                        Row(
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             QuickPercentChip(
                                 label = "Small (30%)",
                                 isSelected = quality.toInt() == 30,
-                                onClick = { quality = 30f },
-                                modifier = Modifier.weight(1f)
+                                onClick = { quality = 30f; clearResult() },
                             )
                             QuickPercentChip(
                                 label = "Balanced (60%)",
                                 isSelected = quality.toInt() == 60,
-                                onClick = { quality = 60f },
-                                modifier = Modifier.weight(1f)
+                                onClick = { quality = 60f; clearResult() },
                             )
                             QuickPercentChip(
                                 label = "High (80%)",
                                 isSelected = quality.toInt() == 80,
-                                onClick = { quality = 80f },
-                                modifier = Modifier.weight(1f)
+                                onClick = { quality = 80f; clearResult() },
                             )
                         }
                     }
@@ -391,28 +412,29 @@ fun PhotoCompressorScreen(
                         val bmp = originalBitmap ?: return@Button
                         HapticUtils.performClick(context)
                         isCompressing = true
-                        scope.launch(Dispatchers.IO) {
-                            val data = ImageUtils.compressBitmap(bmp, quality.toInt())
-                            val file = ImageUtils.saveBytesToCacheFile(
-                                context,
-                                data,
-                                "compressed_${System.currentTimeMillis()}.jpg"
-                            )
-                            val decoded = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size)
-                            withContext(Dispatchers.Main) {
+                        val requestedQuality = quality.toInt()
+                        scope.launch {
+                            try {
+                                val (data, decoded, file) = withContext(Dispatchers.IO) {
+                                    val bytes = ImageUtils.compressBitmap(bmp, requestedQuality)
+                                    val image = requireNotNull(android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+                                    val cached = ImageUtils.saveBytesToCacheFile(context, bytes, "compressed_${System.currentTimeMillis()}.jpg")
+                                    Triple(bytes, image, cached)
+                                }
+                                if (quality.toInt() != requestedQuality) return@launch
                                 compressedBytes = data
                                 compressedBitmap = decoded
-                                savedFile = file
-                                isCompressing = false
                                 HapticUtils.performSuccess(context)
-
-                                // Show interstitial ad upon completing task
+                                savedFile = file
                                 if (activity != null) {
-                                    AdManager.showInterstitialAd(
-                                        activity,
-                                        billingManager.isPremium.value
-                                    ) {}
+                                    AdManager.showInterstitialAd(activity, billingManager.isPremium.value) {}
                                 }
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                Toast.makeText(context, "Could not process this image. Try another size or photo.", Toast.LENGTH_LONG).show()
+                            } finally {
+                                isCompressing = false
                             }
                         }
                     },
@@ -420,9 +442,9 @@ fun PhotoCompressorScreen(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .testTag("compress_now_button"),
-                    enabled = !isCompressing
+                    enabled = !loading && !isCompressing
                 ) {
                     if (isCompressing) {
                         CircularProgressIndicator(
@@ -450,10 +472,10 @@ fun PhotoCompressorScreen(
                         title = "Compression Results",
                         accentColor = CategoryImageBlue
                     ) {
-                        Row(
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -464,7 +486,11 @@ fun PhotoCompressorScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Saved $savedPct%",
+                                    text = when {
+                                        originalSizeBytes <= 0 -> "Size unavailable"
+                                        compSize > originalSizeBytes -> "Larger than original"
+                                        else -> "Saved $savedPct%"
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.tertiary
                                 )
