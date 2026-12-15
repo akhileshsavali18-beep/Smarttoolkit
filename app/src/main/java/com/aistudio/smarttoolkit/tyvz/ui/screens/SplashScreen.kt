@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -76,32 +77,23 @@ fun SplashScreen(
             .testTag("splash_screen_container"),
         contentAlignment = Alignment.Center
     ) {
+        Box(modifier = Modifier.align(Alignment.Center).offset(y = (-122).dp).alpha(alphaAnim.value).scale(scaleAnim.value)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(176.dp).clip(RoundedCornerShape(38.dp)).background(Color(0xFF1E3A8A))
+            ) {
+                Image(painter = painterResource(id = R.drawable.aps_tools_logo), contentDescription = "APS Tools Icon", modifier = Modifier.size(160.dp).clip(RoundedCornerShape(34.dp)))
+            }
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
+                .align(Alignment.Center)
+                .offset(y = 16.dp)
                 .alpha(alphaAnim.value)
                 .scale(scaleAnim.value)
         ) {
-            // Center the app icon using R.drawable.aps_tools_logo with smooth fade-in
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(136.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(Color(0xFF1E3A8A))
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.aps_tools_logo),
-                    contentDescription = "APS Tools Icon",
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(RoundedCornerShape(26.dp))
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
             // Title "APS TOOLS"
             Text(
                 text = buildAnnotatedString {
