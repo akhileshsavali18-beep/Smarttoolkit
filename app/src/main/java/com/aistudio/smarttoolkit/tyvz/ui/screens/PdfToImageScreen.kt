@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PdfToImageScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -41,7 +41,7 @@ fun PdfToImageScreen(onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            input = null; count = 0; busy = true; message = ""
+            input = null; count = 0; page = "1"; busy = true; message = ""
             scope.launch {
                 try {
                     count = withContext(Dispatchers.IO) { PdfEditUtils.pageCount(context, uri) }
@@ -64,9 +64,10 @@ fun PdfToImageScreen(onBack: () -> Unit) {
             scope.launch {
                 var completed = 0
                 try {
-                    withContext(Dispatchers.IO) {
+                    val savedFolder = withContext(Dispatchers.IO) {
                         val directory = requireNotNull(DocumentFile.fromTreeUri(context, folder))
                         val batch = requireNotNull(directory.createDirectory("APS_PDF_Images_" + java.util.UUID.randomUUID().toString().take(8)))
+                        val folderName = batch.name ?: "the selected folder"
                         for (number in pages) {
                             kotlinx.coroutines.currentCoroutineContext().ensureActive()
                             val bitmap = PdfEditUtils.renderPage(context, source, number)
@@ -78,10 +79,12 @@ fun PdfToImageScreen(onBack: () -> Unit) {
                                     }
                                 } catch (e: Exception) { file.delete(); throw e }
                                 completed++
+                                withContext(Dispatchers.Main) { message = "Saved $completed of ${pages.count()}" }
                             } finally { bitmap.recycle() }
                         }
+                        folderName
                     }
-                    message = "Saved $completed images in a new APS_PDF_Images folder."
+                    message = "Saved $completed images in $savedFolder."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Conversion stopped. $completed completed images were saved." }
                 finally { busy = false }
@@ -91,32 +94,34 @@ fun PdfToImageScreen(onBack: () -> Unit) {
     val selected = page.toIntOrNull()
     val valid = count > 0 && (allPages || (selected != null && selected in 1..count))
     Scaffold(topBar = {
-        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF to Image") }, navigationIcon = {
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF to Image") }, navigationIcon = {
             IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
             IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; page = "1"; allPages = true; png = false; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PdfSelectionCard("Select PDF", "Convert PDF pages to JPG or PNG images offline.", Icons.Default.Image, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PdfSelectionCard("Select PDF", "Convert PDF pages to JPG or PNG images offline.", Icons.Default.Image, if (input == null) "Select PDF" else "Change PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
+            input?.let { PdfInputName(it) }
                 Text("Total pages: $count")
-                Row { FilterChip(selected = allPages, onClick = { allPages = true }, label = { Text("All pages") }, enabled = !busy)
-                    Spacer(Modifier.width(8.dp))
-                    FilterChip(selected = !allPages, onClick = { allPages = false }, label = { Text("Single page") }, enabled = !busy) }
-                if (!allPages) OutlinedTextField(value = page, onValueChange = { if (it.length <= 9 && it.all(Char::isDigit)) page = it },
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { FilterChip(selected = allPages, onClick = { message = ""; allPages = true }, label = { Text("All pages") }, enabled = !busy)
+
+                    FilterChip(selected = !allPages, onClick = { message = ""; allPages = false }, label = { Text("Single page") }, enabled = !busy) }
+                if (!allPages) OutlinedTextField(value = page, onValueChange = { message = ""; if (it.length <= 9 && it.all(Char::isDigit)) page = it },
                     label = { Text("Page number") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                Row { FilterChip(selected = !png, onClick = { png = false }, label = { Text("JPG") }, enabled = !busy)
-                    Spacer(Modifier.width(8.dp))
-                    FilterChip(selected = png, onClick = { png = true }, label = { Text("PNG") }, enabled = !busy) }
+                    isError = !valid, supportingText = { if (!valid) Text("Enter a number from 1 to $count.") },
+                singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { FilterChip(selected = !png, onClick = { message = ""; png = false }, label = { Text("JPG") }, enabled = !busy)
+
+                    FilterChip(selected = png, onClick = { message = ""; png = true }, label = { Text("PNG") }, enabled = !busy) }
                 if (valid) Text("Output: ${if (allPages) count else 1} image(s)")
                 Button(onClick = { folderPicker.launch(null) }, enabled = !busy && valid, modifier = Modifier.fillMaxWidth()) { Text("Convert & Save Images") }
             }
-            if (busy) CircularProgressIndicator()
-            if (message.isNotBlank()) Text(message)
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

@@ -43,10 +43,11 @@ fun PdfExtractScreen(onBack: () -> Unit) {
     var selection by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var savedOutput by remember { mutableStateOf<Uri?>(null) }
     val pages = remember(selection, count) { parseExtractPages(selection, count) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            input = null; count = 0; selection = ""; busy = true; message = ""
+            input = null; count = 0; selection = ""; busy = true; savedOutput = null; message = ""
             scope.launch {
                 try {
                     count = withContext(Dispatchers.IO) { PdfEditUtils.pageCount(context, uri) }
@@ -61,10 +62,11 @@ fun PdfExtractScreen(onBack: () -> Unit) {
         val source = input
         val chosen = pages
         if (output != null && source != null && !chosen.isNullOrEmpty()) {
-            busy = true; message = ""
+            busy = true; savedOutput = null; message = ""
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.extract(context, source, chosen, output) }
+                    savedOutput = output
                     message = "Saved ${chosen.size} selected pages."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Extraction failed. Check file access and storage." }
@@ -73,27 +75,30 @@ fun PdfExtractScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Page Extractor") }, navigationIcon = {
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Page Extractor") }, navigationIcon = {
             IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; selection = ""; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; selection = ""; savedOutput = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PdfSelectionCard("Select PDF", "Extract selected PDF pages into a new document.", Icons.Default.ContentCopy, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PdfSelectionCard("Select PDF", "Extract selected PDF pages into a new document.", Icons.Default.ContentCopy, if (input == null) "Select PDF" else "Change PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
+            input?.let { PdfInputName(it) }
                 Text("Total pages: $count")
-                OutlinedTextField(value = selection, onValueChange = { if (it.length <= 2000) selection = it },
+                OutlinedTextField(value = selection, onValueChange = { savedOutput = null; message = ""; if (it.length <= 2000) selection = it },
                     label = { Text("Pages or ranges") }, placeholder = { Text("1, 3, 5-8") },
                     supportingText = { Text("Use commas and hyphens. Pages are saved in the entered order.") },
-                    isError = selection.isNotBlank() && pages == null, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { selection = "1-$count" }, enabled = !busy) { Text("Select all pages") }
+                    maxLines = 4, isError = selection.isNotBlank() && pages == null, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                if (selection.isNotBlank() && pages == null) Text("Use page numbers from 1 to $count and ascending ranges.", color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { savedOutput = null; message = ""; selection = "1-$count" }, enabled = !busy) { Text("Select all pages") }
                 if (pages != null) Text("Selected pages: ${pages.size}")
                 Button(onClick = { saver.launch("APS_Extracted.pdf") }, enabled = !busy && !pages.isNullOrEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Extract & Save PDF") }
             }
-            if (busy) CircularProgressIndicator()
-            if (message.isNotBlank()) Text(message)
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
+            if (!busy) savedOutput?.let { ShareSavedPdf(it) }
         }
     }
 }

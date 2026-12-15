@@ -8,6 +8,13 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import android.widget.Toast
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,7 +81,6 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlueContainer
 import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.Slate100
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import kotlinx.coroutines.Dispatchers
@@ -87,7 +93,7 @@ data class PdfImageItem(
     val bitmap: Bitmap
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ImageToPdfScreen(
     onBack: () -> Unit,
@@ -102,20 +108,39 @@ fun ImageToPdfScreen(
     var pdfName by remember { mutableStateOf("APS_Document.pdf") }
     var isConverting by remember { mutableStateOf(false) }
     var generatedPdfFile by remember { mutableStateOf<File?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    val busy = loading || isConverting
+    val baseName = pdfName.trim().let { if (it.endsWith(".pdf", ignoreCase = true)) it.dropLast(4).trim() else it }
+    val validName = baseName.isNotBlank() && baseName.none { it == '/' || it == '\\' || it.isISOControl() }
+    fun movePage(from: Int, to: Int) {
+        if (!busy && from in selectedImages.indices && to in selectedImages.indices) {
+            selectedImages.add(to, selectedImages.removeAt(from))
+            generatedPdfFile = null
+        }
+    }
 
     val multiplePhotoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
             generatedPdfFile = null
-            scope.launch(Dispatchers.IO) {
-                for (uri in uris) {
-                    val bmp = ImageUtils.loadBitmapFromUri(context, uri, maxDimension = 1600)
-                    if (bmp != null) {
-                        withContext(Dispatchers.Main) {
-                            selectedImages.add(PdfImageItem(uri, bmp))
+            loading = true
+            scope.launch {
+                try {
+                    var skipped = 0
+                    for (uri in uris) {
+                        val bmp = withContext(Dispatchers.IO) {
+                            ImageUtils.loadBitmapFromUri(context, uri, maxDimension = 1600)
                         }
+                        if (bmp != null) selectedImages.add(PdfImageItem(uri, bmp)) else skipped++
                     }
+                    if (skipped > 0) Toast.makeText(context, "Could not load $skipped image(s). Check the page list.", Toast.LENGTH_LONG).show()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Toast.makeText(context, "Could not finish loading. Check the page list.", Toast.LENGTH_LONG).show()
+                } finally {
+                    loading = false
                 }
             }
         }
@@ -127,6 +152,7 @@ fun ImageToPdfScreen(
                 title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Image to PDF") },
                 navigationIcon = {
                     IconButton(
+                        enabled = !busy,
                         onClick = onBack,
                         modifier = Modifier
                             .size(48.dp)
@@ -139,9 +165,11 @@ fun ImageToPdfScreen(
                     com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderActions()
 
                     IconButton(
+                        enabled = !busy,
                         onClick = {
                             selectedImages.clear()
                             generatedPdfFile = null
+                            pdfName = "APS_Document.pdf"
                         },
                         modifier = Modifier
                             .size(48.dp)
@@ -161,11 +189,13 @@ fun ImageToPdfScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Selected Images Gallery Card
+            if (loading) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -177,10 +207,10 @@ fun ImageToPdfScreen(
                         .fillMaxWidth()
                         .padding(18.dp)
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = "Selected Pages (${selectedImages.size})",
@@ -189,6 +219,7 @@ fun ImageToPdfScreen(
                         )
                         if (selectedImages.isNotEmpty()) {
                             OutlinedButton(
+                                enabled = !busy,
                                 onClick = {
                                     multiplePhotoPickerLauncher.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -242,6 +273,7 @@ fun ImageToPdfScreen(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             Button(
+                                enabled = !busy,
                                 onClick = {
                                     multiplePhotoPickerLauncher.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -263,53 +295,69 @@ fun ImageToPdfScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             itemsIndexed(selectedImages) { index, item ->
-                                Box(
-                                    modifier = Modifier
-                                        .width(110.dp)
-                                        .height(150.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Slate100)
-                                ) {
-                                    Image(
-                                        bitmap = item.bitmap.asImageBitmap(),
-                                        contentDescription = "Page ${index + 1}",
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
-                                    )
-
-                                    // Page Number Badge
+                                Column {
                                     Box(
                                         modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .fillMaxWidth()
-                                            .background(Color.Black.copy(alpha = 0.6f))
-                                            .padding(vertical = 4.dp),
-                                        contentAlignment = Alignment.Center
+                                            .width(110.dp)
+                                            .height(150.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
                                     ) {
-                                        Text(
-                                            text = "Page ${index + 1}",
-                                            color = Color.White,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold
+                                        Image(
+                                            bitmap = item.bitmap.asImageBitmap(),
+                                            contentDescription = "Page ${index + 1}",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Fit
                                         )
-                                    }
 
-                                    // Delete Button
-                                    IconButton(
-                                        onClick = { selectedImages.removeAt(index) },
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .size(28.dp)
-                                            .padding(4.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.Red.copy(alpha = 0.8f))
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = "Remove image",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(14.dp)
-                                        )
+                                        // Page Number Badge
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .fillMaxWidth()
+                                                .background(Color.Black.copy(alpha = 0.6f))
+                                                .padding(vertical = 4.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "Page ${index + 1}",
+                                                color = Color.White,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+
+                                        // Delete Button
+                                        IconButton(
+                                            enabled = !busy,
+                                            onClick = {
+                                                if (index in selectedImages.indices) {
+                                                    selectedImages.removeAt(index)
+                                                    generatedPdfFile = null
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(48.dp)
+                                                .padding(4.dp)
+                                                .clip(CircleShape)
+                                                .background(Color.Red.copy(alpha = 0.8f))
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Remove page ${index + 1}",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                    Row(Modifier.width(110.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        IconButton(enabled = !busy && index > 0, onClick = { movePage(index, index - 1) }) {
+                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Move page ${index + 1} earlier")
+                                        }
+                                        IconButton(enabled = !busy && index < selectedImages.lastIndex, onClick = { movePage(index, index + 1) }) {
+                                            Icon(Icons.AutoMirrored.Filled.ArrowForward, "Move page ${index + 1} later")
+                                        }
                                     }
                                 }
                             }
@@ -335,7 +383,10 @@ fun ImageToPdfScreen(
 
                         AppInputField(
                             value = pdfName,
-                            onValueChange = { pdfName = it },
+                            onValueChange = { if (!busy) { pdfName = it; generatedPdfFile = null } },
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
+                            isError = !validName,
+                            errorMessage = "Enter a file name without slashes.",
                             label = "File Name",
                             placeholder = "e.g. My_Report.pdf",
                             testTag = "pdf_filename_input"
@@ -348,22 +399,24 @@ fun ImageToPdfScreen(
                     onClick = {
                         HapticUtils.performClick(context)
                         isConverting = true
-                        val safeName = if (pdfName.endsWith(".pdf", ignoreCase = true)) pdfName else "$pdfName.pdf"
-                        scope.launch(Dispatchers.IO) {
-                            val bitmaps = selectedImages.map { it.bitmap }
-                            val pdf = ImageUtils.generatePdfFromBitmaps(context, bitmaps, safeName)
-                            withContext(Dispatchers.Main) {
-                                generatedPdfFile = pdf
-                                isConverting = false
-                                HapticUtils.performSuccess(context)
-
-                                // Interstitial ad upon task complete
-                                if (activity != null) {
-                                    AdManager.showInterstitialAd(
-                                        activity,
-                                        billingManager.isPremium.value
-                                    ) {}
+                        val safeName = "$baseName.pdf"
+                        val bitmaps = selectedImages.map { it.bitmap }
+                        generatedPdfFile = null
+                        scope.launch {
+                            try {
+                                generatedPdfFile = withContext(Dispatchers.IO) {
+                                    ImageUtils.generatePdfFromBitmaps(context, bitmaps, safeName)
                                 }
+                                HapticUtils.performSuccess(context)
+                                if (activity != null) {
+                                    AdManager.showInterstitialAd(activity, billingManager.isPremium.value) {}
+                                }
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                Toast.makeText(context, "Could not create PDF. Check storage and file name.", Toast.LENGTH_LONG).show()
+                            } finally {
+                                isConverting = false
                             }
                         }
                     },
@@ -371,9 +424,9 @@ fun ImageToPdfScreen(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .testTag("generate_pdf_button"),
-                    enabled = !isConverting
+                    enabled = !busy && validName
                 ) {
                     if (isConverting) {
                         CircularProgressIndicator(
@@ -386,7 +439,7 @@ fun ImageToPdfScreen(
                     } else {
                         Icon(imageVector = Icons.Default.PictureAsPdf, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Convert to PDF Now (${selectedImages.size} Pages)", fontWeight = FontWeight.Bold)
+                        Text("Create PDF (${selectedImages.size} pages)", fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -420,7 +473,7 @@ fun ImageToPdfScreen(
                         )
                         ResultValueRow(
                             label = "PDF File Size",
-                            value = "${(file.length() / 1024)} KB",
+                            value = android.text.format.Formatter.formatFileSize(context, file.length()),
                             isHighlighted = true,
                             highlightColor = ApsBlue
                         )
@@ -465,7 +518,7 @@ fun ImageToPdfScreen(
                         ) {
                             Icon(imageVector = Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Open / Share PDF Document", fontWeight = FontWeight.SemiBold)
+                            Text("Share PDF", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

@@ -37,6 +37,7 @@ fun PdfSplitScreen(onBack: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             input = null
+            interval = "1"
             count = 0
             busy = true
             message = ""
@@ -59,18 +60,21 @@ fun PdfSplitScreen(onBack: () -> Unit) {
             scope.launch {
                 var completed = 0
                 try {
-                    withContext(Dispatchers.IO) {
+                    val savedFolder = withContext(Dispatchers.IO) {
                         val directory = requireNotNull(DocumentFile.fromTreeUri(context, folder))
                         val batch = requireNotNull(directory.createDirectory("APS_Split_" + java.util.UUID.randomUUID().toString().take(8)))
+                        val folderName = batch.name ?: "the selected folder"
                         for (start in 1..pages step size) {
                             val end = minOf(start.toLong() + size - 1, pages.toLong()).toInt()
                             val file = requireNotNull(batch.createFile("application/pdf", "Pages_${start}_${end}.pdf"))
                             try { PdfEditUtils.extract(context, source, (start..end).toList(), file.uri) }
                             catch (e: Exception) { file.delete(); throw e }
                             completed++
+                            withContext(Dispatchers.Main) { message = "Saved $completed of ${(pages - 1) / size + 1}" }
                         }
+                        folderName
                     }
-                    message = "Saved $completed PDF files in a new APS_Split folder."
+                    message = "Saved $completed PDF files in $savedFolder."
                 } catch (e: Exception) { message = "Split stopped. $completed completed files were saved." }
                 finally { busy = false }
             }
@@ -79,26 +83,28 @@ fun PdfSplitScreen(onBack: () -> Unit) {
     val size = interval.toIntOrNull()
     val valid = size != null && size in 1..count
     Scaffold(topBar = {
-        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Splitter") }, navigationIcon = {
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Splitter") }, navigationIcon = {
             IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
             IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; interval = "1"; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PdfSelectionCard("Select PDF", "Split a PDF into smaller documents by page count.", Icons.Default.ContentCut, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PdfSelectionCard("Select PDF", "Split a PDF into smaller documents by page count.", Icons.Default.ContentCut, if (input == null) "Select PDF" else "Change PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
+            input?.let { PdfInputName(it) }
                 Text("Total pages: $count")
-                OutlinedTextField(value = interval, onValueChange = { if (it.length <= 9 && it.all(Char::isDigit)) interval = it },
+                OutlinedTextField(value = interval, onValueChange = { message = ""; if (it.length <= 9 && it.all(Char::isDigit)) interval = it },
                     label = { Text("Pages per PDF") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    isError = !valid, supportingText = { if (!valid) Text("Enter a number from 1 to $count.") },
+                singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 if (valid && size != null) Text("Output: ${(count - 1) / size + 1} PDF files")
                 Button(onClick = { folderPicker.launch(null) }, enabled = !busy && valid, modifier = Modifier.fillMaxWidth()) { Text("Split & Save PDFs") }
             }
-            if (busy) CircularProgressIndicator()
-            if (message.isNotBlank()) Text(message)
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

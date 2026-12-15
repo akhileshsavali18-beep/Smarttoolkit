@@ -29,18 +29,20 @@ fun PdfCompressScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     var message by remember { mutableStateOf("") }
+    var savedOutput by remember { mutableStateOf<Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
-        if (it != null) { input = it; result = null; message = "" }
+        if (it != null) { input = it; result = null; savedOutput = null; message = "" }
     }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { output ->
         val source = input
         if (output != null && source != null) {
             val quality = listOf(0.85f, 0.65f, 0.40f)[level]
             val side = listOf(2400, 1600, 1000)[level]
-            busy = true; result = null; message = ""
+            busy = true; result = null; savedOutput = null; message = ""
             scope.launch {
                 try {
                     result = withContext(Dispatchers.IO) { PdfEditUtils.compress(context, source, output, quality, side) }
+                    savedOutput = output
                     message = if (result?.first == result?.second) "No smaller version found. Original-quality copy saved." else "Compressed PDF saved."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Compression failed. Check PDF access, password and available storage." }
@@ -49,33 +51,34 @@ fun PdfCompressScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Compressor") }, navigationIcon = {
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Compressor") }, navigationIcon = {
             IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; level = 1; result = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; level = 1; result = null; savedOutput = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PdfSelectionCard("Select PDF", "Reduce PDF size by optimizing embedded images. Text is not rasterized.", Icons.Default.Compress, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PdfSelectionCard("Select PDF", "Reduce PDF size by optimizing embedded images. Text is not rasterized.", Icons.Default.Compress, if (input == null) "Select PDF" else "Change PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
-                Text("PDF selected")
-                Text("Compression level")
+            input?.let { PdfInputName(it) }
+                    Text("Compression level")
                 listOf("Low — higher image quality", "Medium — balanced", "High — smaller images").forEachIndexed { index, label ->
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        RadioButton(selected = level == index, onClick = { level = index }, enabled = !busy)
+                        RadioButton(selected = level == index, onClick = { level = index; result = null; savedOutput = null; message = "" }, enabled = !busy)
                         Text(label)
                     }
                 }
                 Button(onClick = { saver.launch("APS_Compressed.pdf") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Compress & Save PDF") }
             }
-            if (busy) CircularProgressIndicator()
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             result?.let { (before, after) ->
                 Text("Original: " + android.text.format.Formatter.formatFileSize(context, before))
                 Text("Saved: " + android.text.format.Formatter.formatFileSize(context, after))
                 Text("Reduction: " + (if (before > 0) ((before - after).toDouble() / before * 100).toInt() else 0) + "%")
             }
-            if (message.isNotBlank()) Text(message)
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
+            if (!busy) savedOutput?.let { ShareSavedPdf(it) }
         }
     }
 }

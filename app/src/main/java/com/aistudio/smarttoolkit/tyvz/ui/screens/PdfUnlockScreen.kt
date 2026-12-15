@@ -31,18 +31,20 @@ fun PdfUnlockScreen(onBack: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var savedOutput by remember { mutableStateOf<Uri?>(null) }
     val valid = password.isNotEmpty()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
-        if (it != null) { input = it; message = ""; password = "" }
+        if (it != null) { input = it; visible = false; savedOutput = null; message = ""; password = "" }
     }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { output ->
         val source = input
         if (output != null && source != null && valid) {
             val secret = password
-            busy = true; message = ""; password = ""; visible = false
+            busy = true; savedOutput = null; message = ""; password = ""; visible = false
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.unlock(context, source, output, secret) }
+                    savedOutput = output
                     message = "Unlocked PDF saved. Keep the unencrypted copy private."
                 } catch (e: CancellationException) { throw e }
                 catch (e: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) { message = "Incorrect PDF password. Please try again." }
@@ -52,18 +54,19 @@ fun PdfUnlockScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Unlock") }, navigationIcon = {
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Unlock") }, navigationIcon = {
             IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; password = ""; visible = false; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; password = ""; visible = false; savedOutput = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PdfSelectionCard("Select PDF", "Remove password protection from an authorized PDF copy offline.", Icons.Default.LockOpen, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PdfSelectionCard("Select PDF", "Remove password protection from an authorized PDF copy offline.", Icons.Default.LockOpen, if (input == null) "Select PDF" else "Change PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
-                Text("PDF selected")
-                OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") },
+            input?.let { PdfInputName(it) }
+                    OutlinedTextField(value = password, onValueChange = { savedOutput = null; message = ""; password = it }, label = { Text("Password") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
                     visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                     supportingText = { Text("Enter the existing PDF password.") },
                     singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
@@ -74,8 +77,9 @@ fun PdfUnlockScreen(onBack: () -> Unit) {
                 Text("Only unlock PDFs you are authorized to modify. The original remains unchanged.")
                 Button(onClick = { saver.launch("APS_Unlocked.pdf") }, enabled = !busy && valid, modifier = Modifier.fillMaxWidth()) { Text("Unlock & Save PDF") }
             }
-            if (busy) CircularProgressIndicator()
-            if (message.isNotBlank()) Text(message)
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
+            if (!busy) savedOutput?.let { ShareSavedPdf(it) }
         }
     }
 }

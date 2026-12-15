@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PdfMergeScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -29,10 +29,11 @@ fun PdfMergeScreen(onBack: () -> Unit) {
     var inputs by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var savedOutput by remember { mutableStateOf<Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             val combined = (inputs + uris).distinct()
-            if (combined.size <= 20) { inputs = combined; message = "" }
+            if (combined.size <= 20) { inputs = combined; savedOutput = null; message = "" }
             else message = "Select no more than 20 PDFs."
         }
     }
@@ -40,10 +41,11 @@ fun PdfMergeScreen(onBack: () -> Unit) {
         if (output != null && inputs.size >= 2) {
             val selected = inputs.toList()
             busy = true
-            message = ""
+            savedOutput = null; message = ""
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.merge(context, selected, output) }
+                    savedOutput = output
                     message = "Merged PDF saved successfully."
                 } catch (e: Exception) {
                     message = "Could not merge PDFs. Check file access, passwords and storage."
@@ -52,42 +54,39 @@ fun PdfMergeScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Merger") }, navigationIcon = {
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Merger") }, navigationIcon = {
             IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(modifier = Modifier.size(48.dp), onClick = { inputs = emptyList(); message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { inputs = emptyList(); savedOutput = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PdfSelectionCard("Select PDFs", "Combine 2–20 PDF files in the order shown.", Icons.Default.MergeType, "Select PDFs", !busy) { picker.launch(arrayOf("application/pdf")) }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PdfSelectionCard("Select PDFs", "Combine 2–20 PDF files in the order shown.", Icons.Default.MergeType, if (inputs.isEmpty()) "Select PDFs" else "Add PDFs", !busy && inputs.size < 20) { picker.launch(arrayOf("application/pdf")) }
+            if (inputs.size == 1) Text("Add at least one more PDF.")
             inputs.forEachIndexed { index, uri ->
-                val name = remember(uri) {
-                    runCatching {
-                        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                            if (it.moveToFirst()) it.getString(0) else null
-                        }
-                    }.getOrNull() ?: "PDF ${index + 1}"
-                }
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("${index + 1}. $name")
-                        Row {
+                        PdfInputName(uri, "${index + 1}. ")
+                        FlowRow(Modifier.fillMaxWidth()) {
                             TextButton(enabled = !busy && index > 0, onClick = {
+                                savedOutput = null; message = ""
                                 inputs = inputs.toMutableList().apply { add(index - 1, removeAt(index)) }
                             }) { Text("Up") }
                             TextButton(enabled = !busy && index < inputs.lastIndex, onClick = {
+                                savedOutput = null; message = ""
                                 inputs = inputs.toMutableList().apply { add(index + 1, removeAt(index)) }
                             }) { Text("Down") }
-                            TextButton(enabled = !busy, onClick = { inputs = inputs.filterNot { it == uri } }) { Text("Remove") }
+                            TextButton(enabled = !busy, onClick = { savedOutput = null; message = ""; inputs = inputs.filterNot { it == uri } }) { Text("Remove") }
                         }
                     }
                 }
             }
             Button(onClick = { saver.launch("APS_Merged.pdf") }, enabled = !busy && inputs.size >= 2, modifier = Modifier.fillMaxWidth()) { Text("Merge & Save PDF") }
-            if (busy) CircularProgressIndicator()
-            if (message.isNotBlank()) Text(message)
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
+            if (!busy) savedOutput?.let { ShareSavedPdf(it) }
         }
     }
 }

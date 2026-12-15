@@ -33,7 +33,7 @@ private fun parseRotatePages(value: String, count: Int): List<Int>? {
     return result.toList()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PdfRotateScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -44,10 +44,11 @@ fun PdfRotateScreen(onBack: () -> Unit) {
     var degrees by remember { mutableStateOf(90) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var savedOutput by remember { mutableStateOf<Uri?>(null) }
     val pages = remember(selection, count) { parseRotatePages(selection, count) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            input = null; count = 0; selection = ""; busy = true; message = ""
+            input = null; count = 0; selection = ""; busy = true; savedOutput = null; message = ""
             scope.launch {
                 try {
                     count = withContext(Dispatchers.IO) { PdfEditUtils.pageCount(context, uri) }
@@ -63,10 +64,11 @@ fun PdfRotateScreen(onBack: () -> Unit) {
         val chosen = pages
         val angle = degrees
         if (output != null && source != null && !chosen.isNullOrEmpty()) {
-            busy = true; message = ""
+            busy = true; savedOutput = null; message = ""
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.rotate(context, source, output, chosen, angle) }
+                    savedOutput = output
                     message = "Rotated ${chosen.size} pages and saved PDF."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Rotation failed. Check file access and storage." }
@@ -75,33 +77,36 @@ fun PdfRotateScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Rotate") }, navigationIcon = {
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Rotate") }, navigationIcon = {
             IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; selection = ""; degrees = 90; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; selection = ""; degrees = 90; savedOutput = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PdfSelectionCard("Select PDF", "Rotate selected PDF pages clockwise without rasterizing text.", Icons.Default.RotateRight, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PdfSelectionCard("Select PDF", "Rotate selected PDF pages clockwise without rasterizing text.", Icons.Default.RotateRight, if (input == null) "Select PDF" else "Change PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
+            input?.let { PdfInputName(it) }
                 Text("Total pages: $count")
-                OutlinedTextField(value = selection, onValueChange = { if (it.length <= 2000) selection = it },
+                OutlinedTextField(value = selection, onValueChange = { savedOutput = null; message = ""; if (it.length <= 2000) selection = it },
                     label = { Text("Pages or ranges") }, placeholder = { Text("1, 3, 5-8") },
                     supportingText = { Text("Use commas and hyphens. Selected pages are rotated; document order is unchanged.") },
-                    isError = selection.isNotBlank() && pages == null, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { selection = "1-$count" }, enabled = !busy) { Text("Select all pages") }
+                    maxLines = 4, isError = selection.isNotBlank() && pages == null, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                if (selection.isNotBlank() && pages == null) Text("Use page numbers from 1 to $count and ascending ranges.", color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { savedOutput = null; message = ""; selection = "1-$count" }, enabled = !busy) { Text("Select all pages") }
                 if (pages != null) Text("Selected pages: ${pages.size}")
                 Text("Clockwise rotation")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(90, 180, 270).forEach { angle ->
-                        FilterChip(selected = degrees == angle, onClick = { degrees = angle }, label = { Text("$angle°") }, enabled = !busy)
+                        FilterChip(selected = degrees == angle, onClick = { savedOutput = null; message = ""; degrees = angle }, label = { Text("$angle°") }, enabled = !busy)
                     }
                 }
                 Button(onClick = { saver.launch("APS_Rotated.pdf") }, enabled = !busy && !pages.isNullOrEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Rotate & Save PDF") }
             }
-            if (busy) CircularProgressIndicator()
-            if (message.isNotBlank()) Text(message)
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
+            if (!busy) savedOutput?.let { ShareSavedPdf(it) }
         }
     }
 }

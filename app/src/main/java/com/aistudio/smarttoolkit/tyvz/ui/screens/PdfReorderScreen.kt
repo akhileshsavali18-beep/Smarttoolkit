@@ -43,10 +43,11 @@ fun PdfReorderScreen(onBack: () -> Unit) {
     var selection by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var savedOutput by remember { mutableStateOf<Uri?>(null) }
     val pages = remember(selection, count) { parseReorderPages(selection, count) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            input = null; count = 0; selection = ""; busy = true; message = ""
+            input = null; count = 0; selection = ""; busy = true; savedOutput = null; message = ""
             scope.launch {
                 try {
                     count = withContext(Dispatchers.IO) { PdfEditUtils.pageCount(context, uri) }
@@ -62,10 +63,11 @@ fun PdfReorderScreen(onBack: () -> Unit) {
         val source = input
         val chosen = pages
         if (output != null && source != null && !chosen.isNullOrEmpty()) {
-            busy = true; message = ""
+            busy = true; savedOutput = null; message = ""
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.reorder(context, source, output, chosen) }
+                    savedOutput = output
                     message = "Saved ${chosen.size} reordered pages."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Reordering failed. Check file access and storage." }
@@ -74,28 +76,31 @@ fun PdfReorderScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = {
-        TopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Reorder") }, navigationIcon = {
+        CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("PDF Reorder") }, navigationIcon = {
             IconButton(modifier = Modifier.size(48.dp), onClick = onBack, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         }, actions = {
             ToolHeaderActions()
-            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; selection = ""; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
+            IconButton(modifier = Modifier.size(48.dp), onClick = { input = null; count = 0; selection = ""; savedOutput = null; message = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") }
         })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PdfSelectionCard("Select PDF", "Change page order without removing or duplicating pages.", Icons.Default.SwapVert, "Select PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PdfSelectionCard("Select PDF", "Change page order without removing or duplicating pages.", Icons.Default.SwapVert, if (input == null) "Select PDF" else "Change PDF", !busy) { picker.launch(arrayOf("application/pdf")) }
             if (input != null) {
+            input?.let { PdfInputName(it) }
                 Text("Total pages: $count")
-                OutlinedTextField(value = selection, onValueChange = { selection = it },
+                OutlinedTextField(value = selection, onValueChange = { savedOutput = null; message = ""; selection = it },
                     label = { Text("New page order") }, placeholder = { Text("3, 1, 2, 4-5") },
                     supportingText = { Text("Enter every page exactly once. Commas and ascending ranges are supported.") },
-                    isError = selection.isNotBlank() && pages == null, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { selection = "1-$count" }, enabled = !busy) { Text("Restore original order") }
-                TextButton(onClick = { selection = (count downTo 1).joinToString(",") }, enabled = !busy) { Text("Reverse order") }
+                    maxLines = 4, isError = selection.isNotBlank() && pages == null, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                if (selection.isNotBlank() && pages == null) Text("Use each page from 1 to $count exactly once.", color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { savedOutput = null; message = ""; selection = "1-$count" }, enabled = !busy) { Text("Restore original order") }
+                TextButton(onClick = { savedOutput = null; message = ""; selection = (count downTo 1).joinToString(",") }, enabled = !busy) { Text("Reverse order") }
                 if (pages != null) Text("Valid order: ${pages.size} pages")
                 Button(onClick = { saver.launch("APS_Reordered.pdf") }, enabled = !busy && !pages.isNullOrEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Reorder & Save PDF") }
             }
-            if (busy) CircularProgressIndicator()
-            if (message.isNotBlank()) Text(message)
+            if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
+            if (!busy) savedOutput?.let { ShareSavedPdf(it) }
         }
     }
 }
