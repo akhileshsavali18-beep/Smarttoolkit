@@ -1291,45 +1291,43 @@ fun DashboardScreen(
                     modifier = Modifier.testTag("sticky_banner_ad")
                 )
 
-                // Five-tab bottom navigation
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 6.dp,
-                    modifier = Modifier.testTag("bottom_nav_bar")
-                ) {
-                    NavTab.values().forEach { tab ->
-                        val isSelected = activeTab == tab
-                        NavigationBarItem(
-                            selected = isSelected,
-                            onClick = {
-                                HapticUtils.performClick(context)
-                                activeTab = tab
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.title,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = tab.localizedTitle(appLanguage),
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 10.sp,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = ApsBlue,
-                                selectedTextColor = ApsBlue,
-                                indicatorColor = ApsBlue.copy(alpha = 0.12f),
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            ),
-                            modifier = Modifier.testTag("bottom_nav_${tab.name.lowercase()}")
-                        )
+                // Compact outline navigation, without a selected background pill.
+                val darkNav = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                val navBackground = if (darkNav) Color.Black else Color.White
+                val selectedColor = if (darkNav) Color(0xFF60A5FA) else ApsBlue
+                val inactiveColor = if (darkNav) Color(0xFFAAAAAA) else Color(0xFF666666)
+                Column(Modifier.fillMaxWidth().background(navBackground)) {
+                    HorizontalDivider(thickness = 1.dp, color = inactiveColor.copy(alpha = 0.2f))
+                    NavigationBar(
+                        containerColor = navBackground,
+                        tonalElevation = 0.dp,
+                        modifier = Modifier.testTag("bottom_nav_bar").heightIn(min = 64.dp)
+                    ) {
+                        NavTab.values().forEach { tab ->
+                            val isSelected = activeTab == tab
+                            NavigationBarItem(
+                                selected = isSelected,
+                                onClick = {
+                                    HapticUtils.performClick(context)
+                                    activeTab = tab
+                                },
+                                icon = {
+                                    Icon(tab.unselectedIcon, contentDescription = tab.title, modifier = Modifier.size(23.dp))
+                                },
+                                label = {
+                                    Text(tab.localizedTitle(appLanguage), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        fontSize = 10.sp, maxLines = 1, softWrap = false)
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = selectedColor,
+                                    selectedTextColor = selectedColor,
+                                    indicatorColor = Color.Transparent,
+                                    unselectedIconColor = inactiveColor,
+                                    unselectedTextColor = inactiveColor
+                                ),
+                                modifier = Modifier.testTag("bottom_nav_${tab.name.lowercase()}")
+                            )
+                        }
                     }
                 }
             }
