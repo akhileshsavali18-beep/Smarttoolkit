@@ -129,6 +129,24 @@ class AppPreferencesManager(context: Context) {
         (0 until array.length()).map { i -> array.getJSONObject(i).let { ToolHistoryEntry(it.getString("id"), it.getString("screen"), it.getLong("time"), it.optString("result")) } }
     }.getOrDefault(emptyList()))
     val history = _history.asStateFlow()
+    private val _recentTimes = MutableStateFlow(runCatching {
+        val raw = prefs.getString("recent_times", null)
+        if (raw != null) {
+            val obj = org.json.JSONObject(raw)
+            obj.keys().asSequence().associateWith { obj.getLong(it) }
+        } else _history.value.filter { it.result.isBlank() }.distinctBy { it.screen }.associate { it.screen to it.time }
+    }.getOrDefault(emptyMap()))
+    val recentTimes = _recentTimes.asStateFlow()
+    private fun saveRecentTimes(times: Map<String, Long>) {
+        val obj = org.json.JSONObject()
+        times.forEach { (key, value) -> obj.put(key, value) }
+        prefs.edit().putString("recent_times", obj.toString()).apply()
+        _recentTimes.value = times
+    }
+    init {
+        saveRecentTimes(_recentTimes.value)
+        saveHistory(_history.value.filter { it.result.isNotBlank() })
+    }
 
     private fun saveHistory(entries: List<ToolHistoryEntry>) {
         val array = org.json.JSONArray()
@@ -145,6 +163,9 @@ class AppPreferencesManager(context: Context) {
     }
     fun clearHistory() {
         saveHistory(emptyList())
+    }
+    fun clearRecentTools() {
+        saveRecentTimes(emptyMap())
         prefs.edit().remove(KEY_RECENT_TOOLS).apply()
         _recentTools.value = emptyList()
     }
@@ -157,12 +178,11 @@ class AppPreferencesManager(context: Context) {
 
     fun recordRecentTool(screenName: String) {
         if (screenName == AppScreen.SPLASH.name || screenName == AppScreen.DASHBOARD.name) return
-        if (!_historyEnabled.value) return
-        saveHistory((listOf(ToolHistoryEntry(java.util.UUID.randomUUID().toString(), screenName, System.currentTimeMillis())) + _history.value).take(200))
         val current = _recentTools.value.toMutableList()
         current.remove(screenName)
         current.add(0, screenName)
-        val trimmed = current.take(8)
+        val trimmed = current.take(51)
+        saveRecentTimes((_recentTimes.value + (screenName to System.currentTimeMillis())).filterKeys { it in trimmed })
         prefs.edit().putString(KEY_RECENT_TOOLS, trimmed.joinToString(",")).apply()
         _recentTools.value = trimmed
     }
