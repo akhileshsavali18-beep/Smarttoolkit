@@ -201,6 +201,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                 )
 
                 // Daily Quick Tools
+                AppScreen.BARCODE_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.BarcodeGeneratorScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.QR_CODE_TOOL -> QrToolScreen(
                     onBack = { currentScreen = AppScreen.DASHBOARD },
                     billingManager = billingManager
