@@ -77,8 +77,8 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { ToolHeaderActions(); IconButton(onClick = { value = ""; format = formats.first(); bitmap = null; message = ""; error = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                 Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Default.QrCodeScanner, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                     Text("Create Barcode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -94,7 +94,7 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
                 }
             }
             bitmap?.let { image ->
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Image(image.asImageBitmap(), "Generated barcode", Modifier.fillMaxWidth().background(Color.White).padding(8.dp))
                         Text(value)
