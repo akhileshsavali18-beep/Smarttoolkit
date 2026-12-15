@@ -58,8 +58,8 @@ fun QrImageScannerScreen(onBack: () -> Unit) {
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { ToolHeaderActions(); IconButton(onClick = { result = null; error = "" }, enabled = !busy) { Icon(Icons.Default.Refresh, "Reset") } })
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Scan QR Image", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Choose a QR image or screenshot from your gallery.")
@@ -67,7 +67,7 @@ fun QrImageScannerScreen(onBack: () -> Unit) {
                 }
             }
             result?.let { value ->
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("QR Code Detected", fontWeight = FontWeight.Bold)
                         Text(value)
