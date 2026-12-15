@@ -50,7 +50,7 @@ fun ScanHistoryScreen(onBack: () -> Unit) {
             item { OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("Search scans") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
             if (scans.isEmpty()) item { Text("No saved scans. Choose Save to Scan History after scanning.") }
             items(scans.filter { it.result.contains(query, ignoreCase = true) }, key = { it.id }) { entry ->
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (entry.screen == AppScreen.BARCODE_SCANNER.name) "Barcode" else "QR Code", fontWeight = FontWeight.Bold)
                         Text(android.text.format.DateFormat.format("dd MMM yyyy, HH:mm", entry.time).toString(), style = MaterialTheme.typography.bodySmall)
