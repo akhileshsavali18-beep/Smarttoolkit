@@ -99,6 +99,8 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SdStorage
@@ -647,7 +649,7 @@ fun DashboardScreen(
                 screen = AppScreen.BARCODE_GENERATOR,
                 title = "Barcode Generator",
                 description = "Generate CODE 128, CODE 39, EAN and UPC barcodes offline.",
-                icon = androidx.compose.material.icons.Icons.Default.QrCodeScanner,
+                icon = Icons.Default.QrCodeScanner,
                 category = ToolCategory.QR_SCANNER,
                 accentColor = QrIndigo,
                 backgroundColor = QrIndigoBg,
