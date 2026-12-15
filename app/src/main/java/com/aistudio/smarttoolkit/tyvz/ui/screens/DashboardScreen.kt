@@ -594,6 +594,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_to_pdf"
             ),
             ToolDefinition(
+                screen = AppScreen.BARCODE_SCANNER,
+                title = "Barcode Scanner",
+                description = "Scan product barcodes from camera or photos offline.",
+                icon = Icons.Default.QrCodeScanner,
+                category = ToolCategory.QR_SCANNER,
+                accentColor = QrIndigo,
+                backgroundColor = QrIndigoBg,
+                testTag = "tool_card_barcode_scanner"
+            ),
+            ToolDefinition(
                 screen = AppScreen.BARCODE_GENERATOR,
                 title = "Barcode Generator",
                 description = "Generate CODE 128, CODE 39, EAN and UPC barcodes offline.",
