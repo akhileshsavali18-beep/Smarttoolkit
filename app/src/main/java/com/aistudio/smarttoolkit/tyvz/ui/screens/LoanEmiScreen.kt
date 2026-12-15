@@ -4,6 +4,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,7 +64,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.EmiGreen
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LoanEmiScreen(
     onBack: () -> Unit,
@@ -144,6 +149,8 @@ fun LoanEmiScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -171,6 +178,9 @@ fun LoanEmiScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "₹${Calculators.formatNumber(result.monthlyEmi)}",
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        maxLines = 1,
+                        softWrap = false,
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -213,16 +223,16 @@ fun LoanEmiScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     // Quick amount shortcuts
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf("1 Lakh" to "100000", "5 Lakh" to "500000", "10 Lakh" to "1000000", "25 Lakh" to "2500000").forEach { (lbl, amt) ->
                             QuickPercentChip(
                                 label = lbl,
                                 isSelected = loanAmountInput == amt,
                                 onClick = { loanAmountInput = amt },
-                                modifier = Modifier.weight(1f),
                                 testTag = "preset_amount_${amt}"
                             )
                         }
@@ -260,9 +270,10 @@ fun LoanEmiScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     // Quick rate shortcuts (typical home, car, personal loan rates)
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf("7.5%", "8.5%", "9.5%", "11.0%").forEach { rateStr ->
                             val cleanVal = rateStr.replace("%", "")
@@ -270,7 +281,6 @@ fun LoanEmiScreen(
                                 label = rateStr,
                                 isSelected = interestRateInput == cleanVal,
                                 onClick = { interestRateInput = cleanVal },
-                                modifier = Modifier.weight(1f),
                                 testTag = "preset_rate_${cleanVal}"
                             )
                         }
@@ -285,10 +295,10 @@ fun LoanEmiScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = "Loan Tenure",
@@ -371,9 +381,10 @@ fun LoanEmiScreen(
             ) {
                 // Visual ratio progress bar
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))

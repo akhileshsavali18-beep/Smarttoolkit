@@ -2,9 +2,12 @@ package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Percent
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Card
@@ -58,10 +60,9 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.GstBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.GstBlueBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun GstCalculatorScreen(
     onBack: () -> Unit,
@@ -151,6 +152,8 @@ fun GstCalculatorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -184,15 +187,15 @@ fun GstCalculatorScreen(
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            tint = if (gstMode == GstMode.ADD_GST) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (gstMode == GstMode.ADD_GST) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Add GST (Exclusive)",
+                            text = "Add GST",
                             fontWeight = if (gstMode == GstMode.ADD_GST) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 13.sp,
-                            color = if (gstMode == GstMode.ADD_GST) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (gstMode == GstMode.ADD_GST) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -217,15 +220,15 @@ fun GstCalculatorScreen(
                         Icon(
                             imageVector = Icons.Default.Remove,
                             contentDescription = null,
-                            tint = if (gstMode == GstMode.REMOVE_GST) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (gstMode == GstMode.REMOVE_GST) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Remove GST (Inclusive)",
+                            text = "Remove GST",
                             fontWeight = if (gstMode == GstMode.REMOVE_GST) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 13.sp,
-                            color = if (gstMode == GstMode.REMOVE_GST) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (gstMode == GstMode.REMOVE_GST) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -277,9 +280,10 @@ fun GstCalculatorScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // Standard Tax Slabs: 5%, 12%, 18%, 28% and Custom
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf(5.0, 12.0, 18.0, 28.0).forEach { rate ->
                             QuickPercentChip(
@@ -289,7 +293,6 @@ fun GstCalculatorScreen(
                                     isCustomRate = false
                                     selectedStandardRate = rate
                                 },
-                                modifier = Modifier.weight(1f),
                                 testTag = "rate_chip_${rate.toInt()}"
                             )
                         }

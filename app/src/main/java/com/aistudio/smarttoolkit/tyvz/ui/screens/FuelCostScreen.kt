@@ -2,16 +2,20 @@ package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -55,12 +59,11 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.FuelAmber
-import com.aistudio.smarttoolkit.tyvz.ui.theme.FuelAmberBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FuelCostScreen(
     onBack: () -> Unit,
@@ -120,6 +123,8 @@ fun FuelCostScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -154,10 +159,10 @@ fun FuelCostScreen(
                         testTag = "input_distance"
                     )
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Column {
                             Text("Round Trip (Return)", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -192,10 +197,10 @@ fun FuelCostScreen(
                     )
 
                     // Passenger Split Count
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text("Split with Passengers", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -232,7 +237,7 @@ fun FuelCostScreen(
             // Results Card
             Card(
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = FuelAmberBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -242,10 +247,10 @@ fun FuelCostScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = FuelAmber, modifier = Modifier.size(20.dp))
@@ -276,9 +281,12 @@ fun FuelCostScreen(
 
                     Text(
                         text = "₹${df.format(totalCost)}",
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        maxLines = 1,
+                        softWrap = false,
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF78350F)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     if (passengerCount > 1) {
@@ -286,14 +294,14 @@ fun FuelCostScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text(
                                 text = "Cost per Person: ₹${df.format(costPerPerson)} (split among $passengerCount)",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF92400E)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -330,7 +338,7 @@ fun FuelCostScreen(
                                 val shareText = "Trip Fuel Planner:\nDistance: ${df.format(totalDistance)} km\nTotal Fuel: ${literDf.format(totalLiters)} L\nEstimated Cost: ₹${df.format(totalCost)}\nRate: ₹${df.format(costPerKm)}/km\n\nPlan with APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share Fuel Trip")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {

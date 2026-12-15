@@ -928,11 +928,11 @@ fun DashboardScreen(
                 testTag = "tool_card_roman_numerals"
             ),
 
-            // Cash Notes Counter
+            // Notes and word count
             ToolDefinition(
                 screen = AppScreen.NOTES_COUNTER,
-                title = "Cash Denomination Counter",
-                description = "Count Indian currency notes (₹2000 to ₹10) with instant total and verbal words.",
+                title = "Notes & Word Counter",
+                description = "Count words, characters, sentences and paragraphs, and estimate reading time.",
                 icon = Icons.Default.Notes,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = NotesSlate,

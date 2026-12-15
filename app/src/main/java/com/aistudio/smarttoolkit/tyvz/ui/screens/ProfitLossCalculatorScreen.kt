@@ -2,16 +2,20 @@ package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,12 +57,11 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ProfitGreen
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ProfitGreenBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfitLossCalculatorScreen(
     onBack: () -> Unit,
@@ -93,11 +96,6 @@ fun ProfitLossCalculatorScreen(
         else -> Color(0xFF64748B)
     }
 
-    val statusBg = when {
-        isProfit -> ProfitGreenBg
-        isLoss -> Color(0xFFFEF2F2)
-        else -> Color(0xFFF1F5F9)
-    }
 
     val statusText = when {
         isProfit -> "PROFIT GAIN"
@@ -137,6 +135,8 @@ fun ProfitLossCalculatorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -193,7 +193,7 @@ fun ProfitLossCalculatorScreen(
             // Results Card
             Card(
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = statusBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -203,10 +203,10 @@ fun ProfitLossCalculatorScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -242,6 +242,9 @@ fun ProfitLossCalculatorScreen(
 
                     Text(
                         text = "₹${df.format(Math.abs(netDifference))}",
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        maxLines = 1,
+                        softWrap = false,
                         fontSize = 34.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = statusColor
@@ -285,7 +288,7 @@ fun ProfitLossCalculatorScreen(
                                 val shareText = "Profit & Loss Calculation:\nCost: ₹${df.format(totalCost)}\nRevenue: ₹${df.format(totalRevenue)}\n$statusText: ₹${df.format(Math.abs(netDifference))} (${pctDf.format(percentageOnCost)}%)\n\nCalculated via APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share P&L")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {

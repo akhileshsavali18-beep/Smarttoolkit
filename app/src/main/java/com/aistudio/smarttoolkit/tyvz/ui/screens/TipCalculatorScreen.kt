@@ -2,6 +2,10 @@ package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +39,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -62,13 +65,12 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.TipEmerald
-import com.aistudio.smarttoolkit.tyvz.ui.theme.TipEmeraldBg
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
 import kotlin.math.ceil
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TipCalculatorScreen(
     onBack: () -> Unit,
@@ -148,13 +150,15 @@ fun TipCalculatorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = TipEmeraldBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -186,7 +190,7 @@ fun TipCalculatorScreen(
                             )
                         )
                         Text(
-                            text = "Compute gracious gratuity, round up totals, and split fairly",
+                            text = "Calculate the tip and split the bill.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -206,10 +210,10 @@ fun TipCalculatorScreen(
 
             // Tip Slider & Preset Chips
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         text = "Tip Percentage",
@@ -233,9 +237,10 @@ fun TipCalculatorScreen(
                     )
                 )
 
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(5f, 10f, 15f, 18f, 20f).forEach { pct ->
                         FilterChip(
@@ -255,10 +260,10 @@ fun TipCalculatorScreen(
             }
 
             // Split Count Row
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Column {
                     Text(
@@ -313,7 +318,7 @@ fun TipCalculatorScreen(
                     HapticUtils.performClick(context)
                     isRoundUpTotal = !isRoundUpTotal
                 },
-                label = { Text(if (isRoundUpTotal) "✓ Round Up Total Enabled" else "Round Up Total to Nearest Rupee") },
+                label = { Text(if (isRoundUpTotal) "✓ Round Up Total Enabled" else "Round up to next rupee") },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = TipEmerald,
                     selectedLabelColor = Color.White
