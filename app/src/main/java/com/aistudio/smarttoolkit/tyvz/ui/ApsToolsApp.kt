@@ -201,6 +201,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                 )
 
                 // Daily Quick Tools
+                AppScreen.CONTACT_QR_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.ContactQrScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.QR_IMAGE_SCANNER -> com.aistudio.smarttoolkit.tyvz.ui.screens.QrImageScannerScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.WIFI_QR_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.WifiQrScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
                 AppScreen.BARCODE_SCANNER -> com.aistudio.smarttoolkit.tyvz.ui.screens.BarcodeScannerScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
