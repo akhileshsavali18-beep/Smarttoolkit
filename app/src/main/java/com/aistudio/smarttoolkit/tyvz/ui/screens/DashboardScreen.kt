@@ -2001,9 +2001,15 @@ private fun ProfileTabContent(
     ) {
         item { HomeProCard(isPremium = isPremium, onOpen = onOpenPro) }
         item {
-            Card(shape = RoundedCornerShape(18.dp)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Color(0xFF60A5FA) else ApsBlue),
+                colors = CardDefaults.cardColors(containerColor = if (isDark) Color(0xFF121212) else Color.White, contentColor = if (isDark) Color.White else Color(0xFF111111)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("SUBSCRIPTION", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("SUBSCRIPTION", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
                     if (!isPremium) SettingsActionRow(Icons.Default.WorkspacePremium, "Remove Ads", "Explore PRO", onOpenPro)
                     else SettingsActionRow(Icons.Default.WorkspacePremium, "Manage Subscription", "Google Play subscriptions") {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions"))) }
@@ -2016,9 +2022,15 @@ private fun ProfileTabContent(
             }
         }
         item {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Color(0xFF60A5FA) else ApsBlue),
+                colors = CardDefaults.cardColors(containerColor = if (isDark) Color(0xFF121212) else Color.White, contentColor = if (isDark) Color.White else Color(0xFF111111)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("APPEARANCE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("APPEARANCE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
                     SettingsActionRow(icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
                         title = "Theme", subtitle = if (isDark) "Dark" else "Light", onClick = onThemeChange)
                     HorizontalDivider()
@@ -2034,9 +2046,15 @@ private fun ProfileTabContent(
             }
         }
         item {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Color(0xFF60A5FA) else ApsBlue),
+                colors = CardDefaults.cardColors(containerColor = if (isDark) Color(0xFF121212) else Color.White, contentColor = if (isDark) Color.White else Color(0xFF111111)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("PREFERENCES", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("PREFERENCES", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Save calculation history", modifier = Modifier.weight(1f))
                         androidx.compose.material3.Switch(checked = saveHistory, onCheckedChange = { preferences.setHistoryEnabled(it) })
@@ -2047,9 +2065,15 @@ private fun ProfileTabContent(
             }
         }
         item {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Color(0xFF60A5FA) else ApsBlue),
+                colors = CardDefaults.cardColors(containerColor = if (isDark) Color(0xFF121212) else Color.White, contentColor = if (isDark) Color.White else Color(0xFF111111)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("SUPPORT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("APP & SUPPORT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
                     SettingsActionRow(Icons.Default.Share, "Share App", "Share APS Tools with friends", onShareApp)
                     HorizontalDivider()
                     SettingsActionRow(Icons.Default.SystemUpdate, "Check for Updates", "Check for a new version", onCheckForUpdate)
@@ -2066,9 +2090,15 @@ private fun ProfileTabContent(
             }
         }
         item {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Color(0xFF60A5FA) else ApsBlue),
+                colors = CardDefaults.cardColors(containerColor = if (isDark) Color(0xFF121212) else Color.White, contentColor = if (isDark) Color.White else Color(0xFF111111)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("LEGAL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("LEGAL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
                     SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Read our privacy policy", onPrivacyPolicy)
                     HorizontalDivider()
                     SettingsActionRow(Icons.Default.PrivacyTip, "Terms of Service", "Available before Play Store launch") {
@@ -2124,12 +2154,13 @@ private fun SettingsActionRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp)
+            .heightIn(min = 56.dp)
+            .padding(vertical = 8.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = title,
-            tint = ApsBlue,
+            tint = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF60A5FA) else ApsBlue,
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(14.dp))
