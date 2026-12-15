@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.aistudio.smarttoolkit.tyvz.MainActivity
+import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.model.AppScreen
 import com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager
 
@@ -37,9 +39,14 @@ fun ToolHeaderActions(inactiveTint: Color = MaterialTheme.colorScheme.onSurface)
         }
     }
     if (showPro) {
-        AlertDialog(onDismissRequest = { showPro = false }, title = { Text("APS TOOLS PRO") },
-            text = { Text("Ad-free experience and PRO tools. Subscriptions will be available after Google Play Billing setup.") },
-            confirmButton = { TextButton(onClick = { showPro = false }) { Text("OK") } })
+        val activity = context as? MainActivity
+        val billingManager = remember(context) { BillingManager.getInstance(context) }
+        ProUpgradeDialog(
+            billingManager = billingManager,
+            onStartIntroPayment = { activity?.startIntroPayment() },
+            onStartSubscriptionPayment = { plan -> activity?.startSubscriptionPayment(plan) },
+            onDismissRequest = { showPro = false }
+        )
     }
 }
 
