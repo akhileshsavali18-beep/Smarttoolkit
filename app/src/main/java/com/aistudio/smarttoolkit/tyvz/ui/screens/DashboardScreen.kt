@@ -136,6 +136,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1468,6 +1469,37 @@ private fun HomeTabContent(
         recentSearches = terms
         searchPrefs.edit().putString("terms", org.json.JSONArray(terms).toString()).apply()
     }
+    val quickPrefs = remember(context) { context.getSharedPreferences("aps_quick_access", android.content.Context.MODE_PRIVATE) }
+    val defaultQuick = listOf("IMAGE_RESIZER", "QR_CODE_TOOL", "GST_CALCULATOR", "AGE_CALCULATOR")
+    var quickIds by remember { mutableStateOf(quickPrefs.getString("tools", null)?.split(",")?.distinct()?.filter { id -> allTools.any { it.screen.name == id } }?.takeIf { it.size == 4 } ?: defaultQuick) }
+    var editingQuick by remember { mutableStateOf(false) }
+    var draftQuick by remember { mutableStateOf(quickIds) }
+    if (editingQuick) {
+        AlertDialog(
+            onDismissRequest = { editingQuick = false },
+            title = { Text("Choose 4 tools (${draftQuick.size}/4)") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(allTools) { tool ->
+                        val selected = tool.screen.name in draftQuick
+                        Row(Modifier.fillMaxWidth().clickable(enabled = selected || draftQuick.size < 4) {
+                            draftQuick = if (selected) draftQuick - tool.screen.name else draftQuick + tool.screen.name
+                        }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = selected, enabled = selected || draftQuick.size < 4, onCheckedChange = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(tool.title)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(enabled = draftQuick.size == 4, onClick = {
+                quickIds = draftQuick.toList()
+                quickPrefs.edit().putString("tools", quickIds.joinToString(",")).apply()
+                editingQuick = false
+            }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editingQuick = false }) { Text("Cancel") } }
+        )
+    }
     if (searchOpen) {
         BackHandler { onSearchOpenChange(false); onSearchQueryChange("") }
         val focusRequester = remember { FocusRequester() }
@@ -1579,6 +1611,17 @@ private fun HomeTabContent(
                         items(allTools.filter { it.screen.name in favoriteScreens }) { tool ->
                             RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
                         }
+                    }
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Quick Access", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { draftQuick = quickIds.toList(); editingQuick = true }) { Text("Edit") }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(quickIds.mapNotNull { id -> allTools.firstOrNull { it.screen.name == id } }) { tool ->
+                        RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
                     }
                 }
             }
