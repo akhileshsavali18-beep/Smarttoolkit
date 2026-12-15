@@ -44,6 +44,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Functions
+import androidx.compose.material.icons.filled.ViewWeek
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.MergeType
@@ -652,7 +659,7 @@ fun DashboardScreen(
                 screen = AppScreen.BARCODE_GENERATOR,
                 title = "Barcode Generator",
                 description = "Generate CODE 128, CODE 39, EAN and UPC barcodes offline.",
-                icon = Icons.Default.QrCodeScanner,
+                icon = Icons.Default.ViewWeek,
                 category = ToolCategory.QR_SCANNER,
                 accentColor = QrIndigo,
                 backgroundColor = QrIndigoBg,
@@ -1012,7 +1019,7 @@ fun DashboardScreen(
                 screen = AppScreen.PRIME_FACTOR_FINDER,
                 title = "Prime Number & Factor Finder",
                 description = "Enter any integer to instantly check primality, view prime factorization, and all divisors.",
-                icon = Icons.Default.Calculate,
+                icon = Icons.Default.Numbers,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = PrimeGreen,
                 backgroundColor = PrimeGreenBg,
@@ -1042,7 +1049,7 @@ fun DashboardScreen(
                 screen = AppScreen.TIP_CALCULATOR,
                 title = "Simple Tip & Round-Up Calculator",
                 description = "Bill amount, tip slider (%), split count, and one-tap round-up total calculation.",
-                icon = Icons.Default.Payments,
+                icon = Icons.Default.Restaurant,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = TipEmerald,
                 backgroundColor = TipEmeraldBg,
@@ -1096,7 +1103,7 @@ fun DashboardScreen(
                 screen = AppScreen.MULTIPLICATION_TABLE,
                 title = "Multiplication Table Generator",
                 description = "Instant times tables for any number 1-100 up to ×30 with one-tap copy.",
-                icon = Icons.Default.Calculate,
+                icon = Icons.Default.GridOn,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = MultiplyAmber,
                 backgroundColor = MultiplyAmberBg,
@@ -1106,7 +1113,7 @@ fun DashboardScreen(
                 screen = AppScreen.FACTORIAL_EVEN_ODD,
                 title = "Factorial & Even/Odd Checker",
                 description = "Instant parity check (even/odd) and fast n! computation with exact digit count.",
-                icon = Icons.Default.Calculate,
+                icon = Icons.Default.Functions,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = FactorialTeal,
                 backgroundColor = FactorialTealBg,
@@ -1118,7 +1125,7 @@ fun DashboardScreen(
                 screen = AppScreen.LEAP_YEAR_CHECKER,
                 title = "Leap Year Checker",
                 description = "Check whether any year is a leap year with rule details (400, 100, 4 divisibility).",
-                icon = Icons.Default.Event,
+                icon = Icons.Default.CalendarMonth,
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = LeapYearGreen,
                 backgroundColor = LeapYearGreenBg,
@@ -1561,7 +1568,15 @@ private fun HomeTabContent(
                         pair.forEach { (category, tools) ->
                             Card(modifier = Modifier.weight(1f).clickable { onExploreCategories(category) }, shape = RoundedCornerShape(16.dp)) {
                                 Column(Modifier.padding(12.dp)) {
-                                    Icon(tools.first().icon, contentDescription = null, tint = ApsBlue)
+                                    Icon(when (category) {
+                                        ToolCategory.IMAGE_TOOLS -> Icons.Default.Image
+                                        ToolCategory.PDF_TOOLS -> Icons.Default.PictureAsPdf
+                                        ToolCategory.QR_SCANNER -> Icons.Default.QrCode
+                                        ToolCategory.FINANCE_BUSINESS -> Icons.Default.AccountBalance
+                                        ToolCategory.DAILY_UTILITIES -> Icons.Default.Build
+                                        ToolCategory.MATH_EDUCATION -> Icons.Default.School
+                                        else -> Icons.Default.Category
+                                    }, contentDescription = null, tint = ApsBlue)
                                     Text(category.title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     Text(if (tools.size == 1) "1 tool" else "${tools.size} tools", fontSize = 11.sp)
                                 }
@@ -1758,6 +1773,9 @@ private fun CategoriesTabContent(
             // Grouped By Categories without inner banner card
             categories.forEach { cat ->
                 val groupTools = allTools.filter { it.category == cat }
+                if (groupTools.isNotEmpty()) item {
+                    Text("${cat.title} (${groupTools.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                }
 
                 items(groupTools) { tool ->
                     val isFav = favoriteScreens.contains(tool.screen.name)
