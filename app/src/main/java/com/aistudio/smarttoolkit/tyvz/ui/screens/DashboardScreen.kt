@@ -594,6 +594,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_to_pdf"
             ),
             ToolDefinition(
+                screen = AppScreen.QR_IMAGE_SCANNER,
+                title = "QR Scanner from Image",
+                description = "Read QR codes from saved images and screenshots offline.",
+                icon = Icons.Default.Image,
+                category = ToolCategory.QR_SCANNER,
+                accentColor = QrIndigo,
+                backgroundColor = QrIndigoBg,
+                testTag = "tool_card_qr_image_scanner"
+            ),
+            ToolDefinition(
                 screen = AppScreen.WIFI_QR_GENERATOR,
                 title = "Wi-Fi QR Generator",
                 description = "Create a QR code for Wi-Fi access offline.",
