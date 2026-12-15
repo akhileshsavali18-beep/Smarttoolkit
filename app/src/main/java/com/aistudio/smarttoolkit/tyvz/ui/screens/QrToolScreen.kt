@@ -703,45 +703,45 @@ private fun CameraQrScanner(
         }
     }
 
+    val currentOnDetected by androidx.compose.runtime.rememberUpdatedState(onDetected)
+    var cameraError by remember { mutableStateOf(false) }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner, hasCameraPermission) {
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-        val executor = ContextCompat.getMainExecutor(context)
-
-        val listener = Runnable {
+        val future = ProcessCameraProvider.getInstance(context)
+        val main = ContextCompat.getMainExecutor(context)
+        val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val disposed = AtomicBoolean(false)
+        var provider: ProcessCameraProvider? = null
+        var preview: Preview? = null
+        var analysis: ImageAnalysis? = null
+        future.addListener(Runnable {
+            if (disposed.get()) return@Runnable
             try {
-                val cameraProvider = cameraProviderFuture.get()
-                val preview = Preview.Builder().build().also {
-                    it.surfaceProvider = previewView.surfaceProvider
-                }
-
-                val analysis = ImageAnalysis.Builder()
+                val p = future.get()
+                provider = p
+                val v = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
+                val frames = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
                     .build()
-
-                analysis.setAnalyzer(executor, QrFrameAnalyzer(onDetected))
-
-                cameraProvider.unbindAll()
-                cameraProvider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    analysis
-                )
-            } catch (_: Exception) {
-                // Gallery scanning remains available if the camera cannot start.
-            }
-        }
-
-        cameraProviderFuture.addListener(listener, executor)
-
+                preview = v
+                analysis = frames
+                frames.setAnalyzer(worker, QrFrameAnalyzer { result ->
+                    main.execute { if (!disposed.get()) currentOnDetected(result) }
+                })
+                p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, v, frames)
+            } catch (_: Exception) { cameraError = true }
+        }, main)
         onDispose {
-            try {
-                cameraProviderFuture.get().unbindAll()
-            } catch (_: Exception) {
-                // Ignore camera cleanup failures.
-            }
+            disposed.set(true)
+            analysis?.clearAnalyzer()
+            val useCases = listOfNotNull(preview, analysis).toTypedArray()
+            if (useCases.isNotEmpty()) provider?.unbind(*useCases)
+            worker.shutdown()
         }
+    }
+    if (cameraError) {
+        Text("Camera unavailable. You can still choose a QR photo.", color = MaterialTheme.colorScheme.error)
+        return
     }
 
     AndroidView(
@@ -750,75 +750,35 @@ private fun CameraQrScanner(
     )
 }
 
-private class QrFrameAnalyzer(
-    private val onDetected: (String) -> Unit
-) : ImageAnalysis.Analyzer {
-
-    private val processing = AtomicBoolean(false)
+private class QrFrameAnalyzer(private val onDetected: (String) -> Unit) : ImageAnalysis.Analyzer {
     private var lastDetected: String? = null
-
+    private var lastTime = 0L
     override fun analyze(image: ImageProxy) {
-        if (!processing.compareAndSet(false, true)) {
-            image.close()
-            return
-        }
-
         try {
             val plane = image.planes.firstOrNull() ?: return
             val buffer = plane.buffer
-            val bytes = ByteArray(buffer.remaining())
-            buffer.get(bytes)
-
             val width = image.width
             val height = image.height
-            val rowStride = plane.rowStride
-            val pixelStride = plane.pixelStride
-            val pixels = IntArray(width * height)
-
-            for (y in 0 until height) {
-                val rowStart = y * rowStride
-                for (x in 0 until width) {
-                    val offset = rowStart + x * pixelStride
-                    if (offset + 3 < bytes.size) {
-                        val r = bytes[offset].toInt() and 0xFF
-                        val g = bytes[offset + 1].toInt() and 0xFF
-                        val b = bytes[offset + 2].toInt() and 0xFF
-                        val a = bytes[offset + 3].toInt() and 0xFF
-                        pixels[y * width + x] =
-                            (a shl 24) or (r shl 16) or (g shl 8) or b
-                    }
-                }
+            val start = buffer.position()
+            val data = ByteArray(width * height)
+            for (y in 0 until height) for (x in 0 until width) {
+                val index = start + y * plane.rowStride + x * plane.pixelStride
+                if (index < buffer.limit()) data[y * width + x] = buffer.get(index)
             }
-
-            var bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
-
-            val rotation = image.imageInfo.rotationDegrees
-            if (rotation != 0) {
-                val matrix = Matrix().apply {
-                    postRotate(rotation.toFloat())
-                }
-                bitmap = Bitmap.createBitmap(
-                    bitmap,
-                    0,
-                    0,
-                    bitmap.width,
-                    bitmap.height,
-                    matrix,
-                    true
-                )
-            }
-
-            val decoded = QrUtils.decodeQrBitmap(bitmap)
-            if (!decoded.isNullOrBlank() && decoded != lastDetected) {
+            val source = com.google.zxing.PlanarYUVLuminanceSource(data, width, height, 0, 0, width, height, false)
+            val binary = com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(source))
+            val decoded = com.google.zxing.MultiFormatReader().decode(binary, mapOf(
+                com.google.zxing.DecodeHintType.POSSIBLE_FORMATS to listOf(com.google.zxing.BarcodeFormat.QR_CODE),
+                com.google.zxing.DecodeHintType.TRY_HARDER to true
+            )).text
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (decoded.isNotBlank() && (decoded != lastDetected || now - lastTime > 3000L)) {
                 lastDetected = decoded
+                lastTime = now
                 onDetected(decoded)
             }
         } catch (_: Exception) {
-            // Ignore individual camera frames and continue scanning.
-        } finally {
-            image.close()
-            processing.set(false)
-        }
+            // A frame without a readable QR code is normal.
+        } finally { image.close() }
     }
 }
