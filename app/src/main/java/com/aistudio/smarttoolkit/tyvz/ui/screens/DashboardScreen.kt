@@ -594,6 +594,16 @@ fun DashboardScreen(
                 testTag = "tool_card_image_to_pdf"
             ),
             ToolDefinition(
+                screen = AppScreen.SCAN_HISTORY,
+                title = "Scan History",
+                description = "View and manage manually saved QR and barcode scans.",
+                icon = Icons.Default.History,
+                category = ToolCategory.QR_SCANNER,
+                accentColor = QrIndigo,
+                backgroundColor = QrIndigoBg,
+                testTag = "tool_card_scan_history"
+            ),
+            ToolDefinition(
                 screen = AppScreen.CONTACT_QR_GENERATOR,
                 title = "Contact QR Generator",
                 description = "Create a digital contact card as a QR code.",
