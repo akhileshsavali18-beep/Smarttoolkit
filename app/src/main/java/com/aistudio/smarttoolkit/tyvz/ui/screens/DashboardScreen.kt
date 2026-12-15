@@ -1498,6 +1498,39 @@ private fun HomeTabContent(
             dismissButton = { TextButton(onClick = { editingQuick = false }) { Text("Cancel") } }
         )
     }
+    var recentPage by rememberSaveable { mutableStateOf(false) }
+    var recentQuery by rememberSaveable { mutableStateOf("") }
+    var confirmRecentClear by remember { mutableStateOf(false) }
+    val recentTimes by preferencesManager.recentTimes.collectAsState()
+    if (recentPage) {
+        BackHandler { recentPage = false }
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { recentPage = false }) { Text("Back") }
+                Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconButton(onClick = { confirmRecentClear = true }, enabled = recentTools.isNotEmpty()) { Icon(Icons.Default.DeleteSweep, "Clear recently used") }
+            }
+            OutlinedTextField(value = recentQuery, onValueChange = { recentQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search recently used") })
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                val matches = recentTools.filter { it.title.contains(recentQuery, true) }
+                if (matches.isEmpty()) item { Text("No recently used tools") }
+                items(matches) { tool ->
+                    Card(Modifier.fillMaxWidth().clickable { onNavigateToTool(tool.screen) }, border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(tool.icon, null, tint = tool.accentColor)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(tool.title, fontWeight = FontWeight.Bold)
+                                recentTimes[tool.screen.name]?.let { Text(android.text.format.DateFormat.getDateFormat(context).format(java.util.Date(it)) + " • " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(it)), fontSize = 12.sp) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (confirmRecentClear) AlertDialog(onDismissRequest = { confirmRecentClear = false }, title = { Text("Clear recently used?") }, text = { Text("Saved results will not be deleted.") }, confirmButton = { TextButton(onClick = { preferencesManager.clearRecentTools(); confirmRecentClear = false }) { Text("Clear") } }, dismissButton = { TextButton(onClick = { confirmRecentClear = false }) { Text("Cancel") } })
+        return
+    }
     if (searchOpen) {
         BackHandler { onSearchOpenChange(false); onSearchQueryChange("") }
         val focusRequester = remember { FocusRequester() }
@@ -1625,12 +1658,14 @@ private fun HomeTabContent(
             }
             if (recentTools.isNotEmpty()) {
                 item {
-                    val history by preferencesManager.history.collectAsState()
-                    Text("Recently Used", fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { recentQuery = ""; recentPage = true }) { Text("View All") }
+                    }
                     Spacer(Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(recentTools.distinctBy { it.screen }.take(6)) { tool ->
-                            val time = history.firstOrNull { it.screen == tool.screen.name }?.time
+                            val time = recentTimes[tool.screen.name]
                             val subtitle = time?.let { if (System.currentTimeMillis() - it < 60_000L) "Just now" else android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() }
                             RecentToolChipCard(tool = tool, subtitle = subtitle, onClick = { onNavigateToTool(tool.screen) })
                         }
