@@ -46,14 +46,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aistudio.smarttoolkit.tyvz.ui.theme.LeapYearGreen
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 private fun checkLeapYear(year: Int): Pair<Boolean, String> {
@@ -75,6 +74,7 @@ fun LeapYearScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.green
     var yearInput by remember { mutableStateOf("2028") }
 
     val yearVal = yearInput.toIntOrNull()
@@ -142,13 +142,13 @@ fun LeapYearScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(LeapYearGreen),
+                            .background(accent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Event,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -157,7 +157,7 @@ fun LeapYearScreen(
                         Text(
                             text = "Gregorian Leap Year Engine",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = LeapYearGreen
+                            color = accent
                         )
                         Text(
                             text = "Check whether any year has 366 days and read the rule explanation",
@@ -220,7 +220,7 @@ fun LeapYearScreen(
                         Icon(
                             imageVector = if (leapResult.first) Icons.Default.CheckCircle else Icons.Default.HighlightOff,
                             contentDescription = null,
-                            tint = if (leapResult.first) LeapYearGreen else MaterialTheme.colorScheme.error,
+                            tint = if (leapResult.first) accent else MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(28.dp)
                         )
                         Text(
@@ -231,7 +231,7 @@ fun LeapYearScreen(
                             },
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = if (leapResult.first) LeapYearGreen else MaterialTheme.colorScheme.onSurface
+                                color = if (leapResult.first) accent else MaterialTheme.colorScheme.onSurface
                             )
                         )
                     }

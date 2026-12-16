@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -67,7 +66,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -81,10 +79,6 @@ import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlueContainer
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBlue
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -260,7 +254,7 @@ fun PhotoCompressorScreen(
                                     text = formatFileSize(originalSizeBytes),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = ApsBlue
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -288,12 +282,12 @@ fun PhotoCompressorScreen(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(CircleShape)
-                                .background(ApsBlueContainer)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AddPhotoAlternate,
                                 contentDescription = "Select Photo",
-                                tint = ApsBlue,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(32.dp)
                             )
                         }
@@ -322,7 +316,6 @@ fun PhotoCompressorScreen(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.testTag("pick_photo_button")
                         ) {
@@ -351,7 +344,7 @@ fun PhotoCompressorScreen(
                                 Icon(
                                     imageVector = Icons.Default.Tune,
                                     contentDescription = null,
-                                    tint = ApsBlue,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -365,7 +358,7 @@ fun PhotoCompressorScreen(
                                 text = "${quality.toInt()}% Quality",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = ApsBlue
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
 
@@ -376,8 +369,8 @@ fun PhotoCompressorScreen(
                             onValueChange = { quality = it; clearResult() },
                             valueRange = 10f..95f,
                             colors = SliderDefaults.colors(
-                                thumbColor = ApsBlue,
-                                activeTrackColor = ApsBlue
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary
                             ),
                             modifier = Modifier.testTag("quality_slider")
                         )
@@ -438,7 +431,6 @@ fun PhotoCompressorScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -448,12 +440,12 @@ fun PhotoCompressorScreen(
                 ) {
                     if (isCompressing) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(22.dp),
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text("Compressing...")
+                        Text("Compressing...", color = MaterialTheme.colorScheme.onSurface)
                     } else {
                         Icon(imageVector = Icons.Default.Compress, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -470,7 +462,7 @@ fun PhotoCompressorScreen(
 
                     SummaryOutputCard(
                         title = "Compression Results",
-                        accentColor = CategoryImageBlue
+                        accentColor = MaterialTheme.colorScheme.primary
                     ) {
                         FlowRow(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -515,7 +507,7 @@ fun PhotoCompressorScreen(
                             label = "Compressed Size",
                             value = formatFileSize(compSize),
                             isHighlighted = true,
-                            highlightColor = ApsBlue
+                            highlightColor = MaterialTheme.colorScheme.primary
                         )
                         ResultValueRow(
                             label = "Storage Saved",
@@ -539,7 +531,6 @@ fun PhotoCompressorScreen(
                                     )
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("save_compressed_button")

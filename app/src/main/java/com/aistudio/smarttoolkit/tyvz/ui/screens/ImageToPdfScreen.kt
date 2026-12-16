@@ -42,7 +42,6 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -78,9 +77,6 @@ import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlueContainer
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBlue
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import kotlinx.coroutines.Dispatchers
@@ -246,12 +242,12 @@ fun ImageToPdfScreen(
                                 modifier = Modifier
                                     .size(64.dp)
                                     .clip(CircleShape)
-                                    .background(ApsBlueContainer)
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.PictureAsPdf,
                                     contentDescription = null,
-                                    tint = ApsBlue,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
@@ -279,7 +275,6 @@ fun ImageToPdfScreen(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                     )
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.testTag("pick_pdf_photos_button")
                             ) {
@@ -341,12 +336,12 @@ fun ImageToPdfScreen(
                                                 .size(48.dp)
                                                 .padding(4.dp)
                                                 .clip(CircleShape)
-                                                .background(Color.Red.copy(alpha = 0.8f))
+                                                .background(MaterialTheme.colorScheme.error)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Close,
                                                 contentDescription = "Remove page ${index + 1}",
-                                                tint = Color.White,
+                                                tint = MaterialTheme.colorScheme.onError,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                         }
@@ -420,7 +415,6 @@ fun ImageToPdfScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -430,12 +424,12 @@ fun ImageToPdfScreen(
                 ) {
                     if (isConverting) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(22.dp),
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text("Creating PDF...")
+                        Text("Creating PDF...", color = MaterialTheme.colorScheme.onSurface)
                     } else {
                         Icon(imageVector = Icons.Default.PictureAsPdf, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -448,7 +442,7 @@ fun ImageToPdfScreen(
                     val file = generatedPdfFile!!
                     SummaryOutputCard(
                         title = "PDF Generated Successfully",
-                        accentColor = CategoryImageBlue
+                        accentColor = MaterialTheme.colorScheme.primary
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -475,7 +469,7 @@ fun ImageToPdfScreen(
                             label = "PDF File Size",
                             value = android.text.format.Formatter.formatFileSize(context, file.length()),
                             isHighlighted = true,
-                            highlightColor = ApsBlue
+                            highlightColor = MaterialTheme.colorScheme.primary
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
@@ -490,7 +484,6 @@ fun ImageToPdfScreen(
                                 )
                             },
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("save_pdf_button")

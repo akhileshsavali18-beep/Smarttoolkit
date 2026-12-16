@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.DayBlue
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.SimpleDateFormat
@@ -71,6 +70,7 @@ fun DayFinderScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.blue
     val today = remember { Calendar.getInstance() }
 
     var selectedYear by remember { mutableIntStateOf(today.get(Calendar.YEAR)) }
@@ -224,7 +224,7 @@ fun DayFinderScreen(
                                 Text(formattedDate, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Text("Tap to change date", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = DayBlue)
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = accent)
                         }
                     }
 
@@ -241,7 +241,7 @@ fun DayFinderScreen(
                                 selectedMonth = now.get(Calendar.MONTH)
                                 selectedDay = now.get(Calendar.DAY_OF_MONTH)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                             shape = RoundedCornerShape(10.dp),
                         ) {
                             Text("Today", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -253,7 +253,7 @@ fun DayFinderScreen(
                                 selectedMonth = Calendar.JANUARY
                                 selectedDay = 1
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                             shape = RoundedCornerShape(10.dp),
                         ) {
                             Text("Y2K (2000)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -266,7 +266,7 @@ fun DayFinderScreen(
                                 selectedMonth = Calendar.JANUARY
                                 selectedDay = 1
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                             shape = RoundedCornerShape(10.dp),
                         ) {
                             Text("Next Year", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -294,13 +294,13 @@ fun DayFinderScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Event, contentDescription = null, tint = DayBlue, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Event, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "DAY OF THE WEEK",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = DayBlue,
+                                color = accent,
                                 letterSpacing = 1.sp
                             )
                         }
@@ -308,14 +308,14 @@ fun DayFinderScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(DayBlue.copy(alpha = 0.15f))
+                                .background(accent.copy(alpha = 0.15f))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = relativeText,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = DayBlue
+                                color = accent
                             )
                         }
                     }
@@ -327,7 +327,7 @@ fun DayFinderScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    HorizontalDivider(color = DayBlue.copy(alpha = 0.2f))
+                    HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
                     ResultValueRow(label = "Selected Date", value = formattedDate)
                     ResultValueRow(
@@ -338,7 +338,7 @@ fun DayFinderScreen(
                     ResultValueRow(label = "Week of the Year", value = "Week $weekOfYear")
                     ResultValueRow(label = "Zodiac Sign", value = zodiacSign)
 
-                    HorizontalDivider(color = DayBlue.copy(alpha = 0.2f))
+                    HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -349,7 +349,7 @@ fun DayFinderScreen(
                                 val text = "$formattedDate was a $dayOfWeekName\nDay $dayOfYear of $totalDaysInYear (Week $weekOfYear)\nLeap Year: ${if (isLeapYear) "Yes" else "No"}\nZodiac: $zodiacSign"
                                 copyToClipboard(context, "Day Information", text)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = DayBlue),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -363,13 +363,13 @@ fun DayFinderScreen(
                                 val shareText = "Date Facts:\nDate: $formattedDate\nDay of Week: $dayOfWeekName ($relativeText)\nDay $dayOfYear / $totalDaysInYear (Week $weekOfYear)\nZodiac: $zodiacSign\n\nChecked via APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share Date")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, tint = DayBlue, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Share, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Share", color = DayBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Share", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

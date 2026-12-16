@@ -48,14 +48,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.WorldClockPurple
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -78,6 +77,7 @@ fun WorldClockScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.violet
     var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var hourOffsetSlider by remember { mutableFloatStateOf(0f) }
 
@@ -133,7 +133,7 @@ fun WorldClockScreen(
                             HapticUtils.performClick(context)
                             hourOffsetSlider = 0f
                         }) {
-                            Text("Live", fontWeight = FontWeight.Bold, color = WorldClockPurple, fontSize = 13.sp)
+                            Text("Live", fontWeight = FontWeight.Bold, color = accent, fontSize = 13.sp)
                         }
                     }
                 },
@@ -174,21 +174,21 @@ fun WorldClockScreen(
                             text = "YOUR LOCAL TIME (${localZone.id})",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = WorldClockPurple,
+                            color = accent,
                             letterSpacing = 1.sp
                         )
 
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(WorldClockPurple.copy(alpha = 0.15f))
+                                .background(accent.copy(alpha = 0.15f))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = "Current Location",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = WorldClockPurple
+                                color = accent
                             )
                         }
                     }
@@ -237,7 +237,7 @@ fun WorldClockScreen(
                             text = if (hourOffsetSlider == 0f) "Real-time" else "${if (hourOffsetSlider > 0) "+" else ""}${hourOffsetSlider.toInt()} Hours",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = WorldClockPurple
+                            color = accent
                         )
                     }
 
@@ -249,8 +249,8 @@ fun WorldClockScreen(
                         valueRange = -12f..12f,
                         steps = 23,
                         colors = SliderDefaults.colors(
-                            thumbColor = WorldClockPurple,
-                            activeTrackColor = WorldClockPurple
+                            thumbColor = accent,
+                            activeTrackColor = accent
                         )
                     )
                 }
@@ -300,7 +300,7 @@ fun WorldClockScreen(
                             Column {
                                 Text(tz.city, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text(tz.country, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(diffText, fontSize = 11.sp, color = WorldClockPurple, fontWeight = FontWeight.SemiBold)
+                                Text(diffText, fontSize = 11.sp, color = accent, fontWeight = FontWeight.SemiBold)
                             }
                         }
 
@@ -309,7 +309,7 @@ fun WorldClockScreen(
                                 Icon(
                                     if (isDaytime) Icons.Default.Brightness7 else Icons.Default.Brightness4,
                                     contentDescription = null,
-                                    tint = if (isDaytime) Color(0xFFF59E0B) else Color(0xFF6366F1),
+                                    tint = if (isDaytime) MaterialTheme.colorScheme.toolAccents.amber else MaterialTheme.colorScheme.toolAccents.indigo,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))

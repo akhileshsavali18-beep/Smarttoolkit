@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ProfitGreen
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
@@ -90,10 +89,11 @@ fun ProfitLossCalculatorScreen(
     val percentageOnCost = if (totalCost > 0) (Math.abs(netDifference) / totalCost) * 100.0 else 0.0
     val marginOnSelling = if (totalRevenue > 0) (Math.abs(netDifference) / totalRevenue) * 100.0 else 0.0
 
+    val accents = MaterialTheme.colorScheme.toolAccents
     val statusColor = when {
-        isProfit -> ProfitGreen
-        isLoss -> Color(0xFFDC2626)
-        else -> Color(0xFF64748B)
+        isProfit -> accents.green
+        isLoss -> accents.rose
+        else -> accents.slate
     }
 
 
@@ -274,7 +274,7 @@ fun ProfitLossCalculatorScreen(
                                 val text = "P&L Summary:\nTotal Cost: ₹${df.format(totalCost)}\nRevenue: ₹${df.format(totalRevenue)}\nResult: $statusText of ₹${df.format(Math.abs(netDifference))} (${pctDf.format(percentageOnCost)}%)"
                                 copyToClipboard(context, "P&L Result", text)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = statusColor),
+                            colors = ButtonDefaults.buttonColors(containerColor = statusColor, contentColor = MaterialTheme.colorScheme.onPrimary),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -288,7 +288,7 @@ fun ProfitLossCalculatorScreen(
                                 val shareText = "Profit & Loss Calculation:\nCost: ₹${df.format(totalCost)}\nRevenue: ₹${df.format(totalRevenue)}\n$statusText: ₹${df.format(Math.abs(netDifference))} (${pctDf.format(percentageOnCost)}%)\n\nCalculated via APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share P&L")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {

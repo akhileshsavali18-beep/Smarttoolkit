@@ -59,8 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.model.Calculators
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.AgeOrange
-import com.aistudio.smarttoolkit.tyvz.ui.theme.AgeOrangeBg
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -73,6 +72,7 @@ fun AgeCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.orange
     // Default birthdate: e.g. January 1, 2000 in millis
     val defaultDob = remember {
         Calendar.getInstance().apply {
@@ -216,12 +216,12 @@ fun AgeCalculatorScreen(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(AgeOrangeBg)
+                                .background(accent.copy(alpha = 0.10f))
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CalendarMonth,
                                 contentDescription = "Pick date",
-                                tint = AgeOrange,
+                                tint = accent,
                                 modifier = Modifier.size(26.dp)
                             )
                         }
@@ -268,7 +268,7 @@ fun AgeCalculatorScreen(
                         value = "${ageResult.months}",
                         unit = "MONTHS",
                         modifier = Modifier.weight(1f),
-                        accentColor = AgeOrange
+                        accentColor = accent
                     )
                     // Days Card
                     AgeUnitCard(
@@ -296,12 +296,12 @@ fun AgeCalculatorScreen(
                             modifier = Modifier
                                 .size(50.dp)
                                 .clip(CircleShape)
-                                .background(AgeOrange)
+                                .background(accent)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Cake,
                                 contentDescription = "Birthday cake",
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -311,7 +311,7 @@ fun AgeCalculatorScreen(
                                 text = "NEXT BIRTHDAY",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = AgeOrange,
+                                color = accent,
                                 letterSpacing = 1.sp
                             )
                             Spacer(modifier = Modifier.height(2.dp))
@@ -339,14 +339,14 @@ fun AgeCalculatorScreen(
                 // Age Summary Output Card
                 SummaryOutputCard(
                     title = "Age Overview",
-                    accentColor = AgeOrange,
+                    accentColor = accent,
                     copyText = copySummary
                 ) {
                     ResultValueRow(
                         label = "Exact Age",
                         value = "${ageResult.years}y ${ageResult.months}m ${ageResult.days}d",
                         isHighlighted = true,
-                        highlightColor = AgeOrange,
+                        highlightColor = accent,
                         subValue = "Calculated to today"
                     )
                     HorizontalDivider(

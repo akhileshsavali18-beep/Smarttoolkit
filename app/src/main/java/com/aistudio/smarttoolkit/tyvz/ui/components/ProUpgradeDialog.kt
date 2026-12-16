@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -52,9 +51,7 @@ import androidx.compose.ui.window.Dialog
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.billing.RazorpayPaymentApi
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager.SubscriptionPlan
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ProGold
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ProGoldBg
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 
 @Composable
 fun ProUpgradeDialog(
@@ -108,7 +105,7 @@ fun ProUpgradeDialog(
                     Icon(
                         imageVector = Icons.Default.WorkspacePremium,
                         contentDescription = "Pro",
-                        tint = Color.White,
+                        tint = Color(0xFF422800),
                         modifier = Modifier.size(36.dp)
                     )
                 }
@@ -119,7 +116,7 @@ fun ProUpgradeDialog(
                     text = if (isPremium) "APS TOOLS PRO ACTIVE" else "UPGRADE TO PRO",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
-                    color = if (isPremium) ProGold else MaterialTheme.colorScheme.onSurface,
+                    color = if (isPremium) MaterialTheme.colorScheme.toolAccents.amber else MaterialTheme.colorScheme.onSurface,
                     letterSpacing = 0.5.sp
                 )
 
@@ -157,15 +154,15 @@ fun ProUpgradeDialog(
                         Text(text = "ಪರಿಚಯಾತ್ಮಕ ಅವಧಿ ಮುಗಿದಿದೆ. ಮುಂದಿನ ಯೋಜನೆಯನ್ನು ನೀವೇ ಆಯ್ಕೆಮಾಡಿ.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            Button(onClick = { onStartSubscriptionPayment("monthly") }, colors = ButtonDefaults.buttonColors(containerColor = ApsBlue), shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("₹99 / ತಿಂಗಳು", fontWeight = FontWeight.Bold) }
-                            Button(onClick = { onStartSubscriptionPayment("yearly") }, colors = ButtonDefaults.buttonColors(containerColor = ApsBlue), shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("₹799 / ವರ್ಷ", fontWeight = FontWeight.Bold) }
+                            Button(onClick = { onStartSubscriptionPayment("monthly") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("₹99 / ತಿಂಗಳು", fontWeight = FontWeight.Bold) }
+                            Button(onClick = { onStartSubscriptionPayment("yearly") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("₹799 / ವರ್ಷ", fontWeight = FontWeight.Bold) }
                         }
                     } else if (subscriptionChecked && subscriptionStatusLoaded && !hasServerSubscription) {
-                        Text(text = "₹9 for 30 days", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = ApsBlue)
+                        Text(text = "₹9 for 30 days", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.toolAccents.blue)
                         Text(text = "One-time introductory payment. No automatic renewal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = onStartIntroPayment, colors = ButtonDefaults.buttonColors(containerColor = ApsBlue), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().height(50.dp).testTag("buy_pro_button")) {
-                            Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        Button(onClick = onStartIntroPayment, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().height(50.dp).testTag("buy_pro_button")) {
+                            Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Pay ₹9 with Razorpay", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         }
@@ -190,7 +187,7 @@ fun ProUpgradeDialog(
                     }
                 } else {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = ProGoldBg),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.toolAccents.amber.copy(alpha = 0.10f)),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -203,13 +200,13 @@ fun ProUpgradeDialog(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = ProGold,
+                                tint = MaterialTheme.colorScheme.toolAccents.amber,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
-                                Text("Premium Active", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF92400E))
-                                Text("Subscription: ${BillingManager.PRODUCT_PRO}", fontSize = 11.sp, color = Color(0xFFB45309))
+                                Text("Premium Active", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.toolAccents.amber)
+                                Text("Subscription: ${BillingManager.PRODUCT_PRO}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -236,9 +233,9 @@ private fun PlanCard(
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) ApsBlue.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface
+            containerColor = if (selected) MaterialTheme.colorScheme.toolAccents.blue.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface
         ),
-        border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, ApsBlue) else null,
+        border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.toolAccents.blue) else null,
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth().testTag(testTag)
     ) {
@@ -248,14 +245,14 @@ private fun PlanCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(price, fontWeight = FontWeight.Black, fontSize = 20.sp, color = ApsBlue)
+                Text(price, fontWeight = FontWeight.Black, fontSize = 20.sp, color = MaterialTheme.colorScheme.toolAccents.blue)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
                 text = if (selected) "✓" else "",
                 fontWeight = FontWeight.Black,
                 fontSize = 22.sp,
-                color = ApsBlue
+                color = MaterialTheme.colorScheme.toolAccents.blue
             )
         }
     }
@@ -266,9 +263,9 @@ private fun ProFeatureRow(icon: ImageVector, title: String, desc: String) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFFEF3C7))
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.toolAccents.amber.copy(alpha = 0.10f))
         ) {
-            Icon(icon, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.toolAccents.amber, modifier = Modifier.size(18.dp))
         }
         Spacer(modifier = Modifier.width(10.dp))
         Column {

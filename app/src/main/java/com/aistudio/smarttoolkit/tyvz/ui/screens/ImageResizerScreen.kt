@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -64,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -79,9 +77,6 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlueContainer
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBlue
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import kotlinx.coroutines.Dispatchers
@@ -257,12 +252,12 @@ fun ImageResizerScreen(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(CircleShape)
-                                .background(ApsBlueContainer)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AddPhotoAlternate,
                                 contentDescription = null,
-                                tint = ApsBlue,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(32.dp)
                             )
                         }
@@ -290,7 +285,6 @@ fun ImageResizerScreen(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.testTag("pick_resize_photo_button")
                         ) {
@@ -319,7 +313,7 @@ fun ImageResizerScreen(
                                 Icon(
                                     imageVector = if (keepAspectRatio) Icons.Default.Lock else Icons.Default.LockOpen,
                                     contentDescription = null,
-                                    tint = ApsBlue,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -458,7 +452,6 @@ fun ImageResizerScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -468,12 +461,12 @@ fun ImageResizerScreen(
                 ) {
                     if (isResizing) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(22.dp),
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text("Resizing...")
+                        Text("Resizing...", color = MaterialTheme.colorScheme.onSurface)
                     } else {
                         Icon(imageVector = Icons.Default.AspectRatio, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -485,13 +478,13 @@ fun ImageResizerScreen(
                 if (resizedBitmap != null) {
                     SummaryOutputCard(
                         title = "Resized Image Ready",
-                        accentColor = CategoryImageBlue
+                        accentColor = MaterialTheme.colorScheme.primary
                     ) {
                         ResultValueRow(
                             label = "New Resolution",
                             value = "${resizedBitmap?.width} × ${resizedBitmap?.height} px",
                             isHighlighted = true,
-                            highlightColor = ApsBlue
+                            highlightColor = MaterialTheme.colorScheme.primary
                         )
                         ResultValueRow(
                             label = "Input resolution",
@@ -515,7 +508,6 @@ fun ImageResizerScreen(
                                     )
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("save_resized_button")

@@ -49,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +61,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.SplitTeal
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -73,6 +72,7 @@ fun SplitBillScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.sky
     val activity = context as? Activity
 
     var billAmountInput by remember { mutableStateOf("1500") }
@@ -161,7 +161,7 @@ fun SplitBillScreen(
                         text = "EACH PERSON PAYS",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = SplitTeal,
+                        color = accent,
                         letterSpacing = 1.2.sp
                     )
 
@@ -230,7 +230,7 @@ fun SplitBillScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.Group, contentDescription = null, tint = SplitTeal)
+                            Icon(imageVector = Icons.Default.Group, contentDescription = null, tint = accent)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Split Between",
@@ -306,7 +306,7 @@ fun SplitBillScreen(
                             text = "${tipPercent.toInt()}% (₹${Calculators.formatNumber(result.tipAmount)})",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = SplitTeal
+                            color = accent
                         )
                     }
 
@@ -333,7 +333,7 @@ fun SplitBillScreen(
             // Summary Card
             SummaryOutputCard(
                 title = "Total Breakdown",
-                accentColor = SplitTeal,
+                accentColor = accent,
                 copyText = if (billAmount > 0) copySummary else null
             ) {
                 ResultValueRow(
@@ -360,7 +360,7 @@ fun SplitBillScreen(
                     label = "Payable per Person",
                     value = "₹${Calculators.formatNumber(result.perPersonTotal)}",
                     isHighlighted = true,
-                    highlightColor = SplitTeal,
+                    highlightColor = accent,
                     subValue = "₹${Calculators.formatNumber(result.perPersonBill)} bill + ₹${Calculators.formatNumber(result.perPersonTip)} tip"
                 )
             }

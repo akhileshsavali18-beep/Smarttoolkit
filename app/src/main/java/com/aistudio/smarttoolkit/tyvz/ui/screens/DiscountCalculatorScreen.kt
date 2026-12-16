@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -58,7 +57,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.DiscountPurple
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -68,6 +67,7 @@ fun DiscountCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.purple
     var originalPriceInput by remember { mutableStateOf("2500") }
     var discountPercentInput by remember { mutableStateOf("20") }
 
@@ -166,12 +166,12 @@ fun DiscountCalculatorScreen(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(DiscountPurple)
+                                .background(accent)
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = "${discountPercent.toInt()}% OFF",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.sp
                             )
@@ -182,7 +182,7 @@ fun DiscountCalculatorScreen(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp,
-                            color = DiscountPurple
+                            color = accent
                         )
                     }
 
@@ -268,7 +268,7 @@ fun DiscountCalculatorScreen(
                             text = "${discountPercent.toInt()}%",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = DiscountPurple
+                            color = accent
                         )
                     }
 
@@ -300,8 +300,8 @@ fun DiscountCalculatorScreen(
                         },
                         valueRange = 0f..100f,
                         colors = SliderDefaults.colors(
-                            thumbColor = DiscountPurple,
-                            activeTrackColor = DiscountPurple
+                            thumbColor = accent,
+                            activeTrackColor = accent
                         ),
                         modifier = Modifier.testTag("discount_slider")
                     )
@@ -328,7 +328,7 @@ fun DiscountCalculatorScreen(
             // Summary Breakdown Card
             SummaryOutputCard(
                 title = "Price Breakdown",
-                accentColor = DiscountPurple,
+                accentColor = accent,
                 copyText = if (originalPrice > 0) copySummary else null
             ) {
                 ResultValueRow(
@@ -351,7 +351,7 @@ fun DiscountCalculatorScreen(
                     label = "Final Price",
                     value = "₹${Calculators.formatNumber(result.finalPrice)}",
                     isHighlighted = true,
-                    highlightColor = DiscountPurple,
+                    highlightColor = accent,
                     subValue = "You pay"
                 )
                 ResultValueRow(

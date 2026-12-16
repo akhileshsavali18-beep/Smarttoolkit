@@ -52,7 +52,6 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -90,8 +89,7 @@ import com.aistudio.smarttoolkit.tyvz.ads.AdManager
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.QrIndigo
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import com.aistudio.smarttoolkit.tyvz.utils.QrUtils
@@ -342,7 +340,6 @@ fun QrToolScreen(
                                             )
                                         }
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -458,7 +455,7 @@ fun QrToolScreen(
                     }
 
                     scannedText?.let { text ->
-                        SummaryOutputCard(title = "QR Code Detected", accentColor = QrIndigo) {
+                        SummaryOutputCard(title = "QR Code Detected", accentColor = MaterialTheme.colorScheme.toolAccents.indigo) {
                             ScanResultActions(text, com.aistudio.smarttoolkit.tyvz.model.AppScreen.QR_CODE_TOOL)
                         }
                     }
@@ -517,7 +514,7 @@ internal fun CameraQrScanner(
                 Icon(
                     imageVector = Icons.Default.QrCodeScanner,
                     contentDescription = null,
-                    tint = QrIndigo,
+                    tint = MaterialTheme.colorScheme.toolAccents.indigo,
                     modifier = Modifier.size(48.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))

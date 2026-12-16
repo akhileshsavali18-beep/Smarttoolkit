@@ -72,13 +72,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aistudio.smarttoolkit.tyvz.ui.theme.TallyPurple
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 data class TallyLap(val lapNumber: Int, val count: Int, val timeStamp: String)
@@ -90,6 +89,7 @@ fun TallyCounterScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.violet
     var count by remember { mutableIntStateOf(0) }
     var targetCount by remember { mutableIntStateOf(33) } // Popular default target
     var vibrationEnabled by remember { mutableStateOf(true) }
@@ -137,7 +137,7 @@ fun TallyCounterScreen(
                         showResetDialog = false
                     }
                 ) {
-                    Text("Reset", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
+                    Text("Reset", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -177,7 +177,7 @@ fun TallyCounterScreen(
                         Icon(
                             imageVector = Icons.Default.Vibration,
                             contentDescription = "Toggle Vibration",
-                            tint = if (vibrationEnabled) TallyPurple else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (vibrationEnabled) accent else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -233,8 +233,8 @@ fun TallyCounterScreen(
                         },
                         label = { Text("$preset", fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = TallyPurple,
-                            selectedLabelColor = Color.White
+                            selectedContainerColor = accent,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                         )
                     )
                 }
@@ -249,7 +249,7 @@ fun TallyCounterScreen(
                     .background(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                TallyPurple.copy(alpha = 0.15f),
+                                accent.copy(alpha = 0.15f),
                                 MaterialTheme.colorScheme.surface,
                                 MaterialTheme.colorScheme.surfaceVariant
                             )
@@ -267,7 +267,7 @@ fun TallyCounterScreen(
                 CircularProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier.size(250.dp),
-                    color = TallyPurple,
+                    color = accent,
                     strokeWidth = 8.dp,
                     trackColor = MaterialTheme.colorScheme.outlineVariant
                 )
@@ -293,7 +293,7 @@ fun TallyCounterScreen(
                                 else -> 24.sp
                             },
                             fontWeight = FontWeight.Black,
-                            color = TallyPurple
+                            color = accent
                         )
                     }
 
@@ -312,7 +312,7 @@ fun TallyCounterScreen(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "Target reached",
-                                tint = Color(0xFF16A34A),
+                                tint = MaterialTheme.colorScheme.toolAccents.green,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -320,7 +320,7 @@ fun TallyCounterScreen(
                                 text = "Target Reached!",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF16A34A)
+                                color = MaterialTheme.colorScheme.toolAccents.green
                             )
                         }
                     } else {
@@ -329,7 +329,7 @@ fun TallyCounterScreen(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
@@ -363,7 +363,7 @@ fun TallyCounterScreen(
                 Button(
                     onClick = { increment(1) },
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = TallyPurple),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                     modifier = Modifier
                         .heightIn(min = 52.dp)
                         .testTag("tally_plus_1")
@@ -410,7 +410,7 @@ fun TallyCounterScreen(
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
@@ -476,7 +476,7 @@ fun TallyCounterScreen(
                                         text = "${lap.count}",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = TallyPurple
+                                        color = accent
                                     )
                                 }
                             }

@@ -55,7 +55,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.AspectRatioBlue
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import kotlin.math.roundToLong
 
@@ -68,6 +68,7 @@ fun AspectRatioScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.blue
     var widthInput by remember { mutableStateOf("1920") }
     var heightInput by remember { mutableStateOf("1080") }
 
@@ -148,13 +149,13 @@ fun AspectRatioScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(AspectRatioBlue),
+                            .background(accent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.AspectRatio,
                             contentDescription = null,
-                            tint = androidx.compose.ui.graphics.Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -163,7 +164,7 @@ fun AspectRatioScreen(
                         Text(
                             text = "Ratio & Resolution Solver",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = AspectRatioBlue
+                            color = accent
                         )
                         Text(
                             text = "Compute exact ratios (16:9, 4:3, 1:1, 9:16) and scale new dimensions",
@@ -263,7 +264,7 @@ fun AspectRatioScreen(
                         softWrap = false,
                                 style = MaterialTheme.typography.headlineMedium.copy(
                                     fontWeight = FontWeight.Black,
-                                    color = AspectRatioBlue
+                                    color = accent
                                 )
                             )
                             if (decimalRatio.isNotBlank()) {

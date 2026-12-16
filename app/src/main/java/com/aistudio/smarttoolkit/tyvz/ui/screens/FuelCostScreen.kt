@@ -49,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -58,7 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.FuelAmber
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
@@ -70,6 +69,7 @@ fun FuelCostScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.amber
     var distanceInput by remember { mutableStateOf("250") }
     var mileageInput by remember { mutableStateOf("18.0") }
     var fuelPriceInput by remember { mutableStateOf("96.5") }
@@ -174,7 +174,7 @@ fun FuelCostScreen(
                                 HapticUtils.performClick(context)
                                 isRoundTrip = it
                             },
-                            colors = SwitchDefaults.colors(checkedThumbColor = FuelAmber, checkedTrackColor = FuelAmber.copy(alpha = 0.3f))
+                            colors = SwitchDefaults.colors(checkedThumbColor = accent, checkedTrackColor = accent.copy(alpha = 0.3f))
                         )
                     }
 
@@ -253,13 +253,13 @@ fun FuelCostScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = FuelAmber, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "ESTIMATED TRIP COST",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = FuelAmber,
+                                color = accent,
                                 letterSpacing = 1.sp
                             )
                         }
@@ -267,14 +267,14 @@ fun FuelCostScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(FuelAmber.copy(alpha = 0.15f))
+                                .background(accent.copy(alpha = 0.15f))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = "${df.format(totalDistance)} km total",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = FuelAmber
+                                color = accent
                             )
                         }
                     }
@@ -306,13 +306,13 @@ fun FuelCostScreen(
                         }
                     }
 
-                    HorizontalDivider(color = FuelAmber.copy(alpha = 0.2f))
+                    HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
                     ResultValueRow(label = "Total Fuel Required", value = "${literDf.format(totalLiters)} Liters")
                     ResultValueRow(label = "Cost per Kilometer", value = "₹${df.format(costPerKm)} / km")
                     ResultValueRow(label = "Fuel Unit Rate", value = "₹${df.format(fuelPrice)} / L")
 
-                    HorizontalDivider(color = FuelAmber.copy(alpha = 0.2f))
+                    HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -324,7 +324,7 @@ fun FuelCostScreen(
                                         if (passengerCount > 1) "\nShare ($passengerCount people): ₹${df.format(costPerPerson)} each" else ""
                                 copyToClipboard(context, "Fuel Estimate", text)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = FuelAmber),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -338,13 +338,13 @@ fun FuelCostScreen(
                                 val shareText = "Trip Fuel Planner:\nDistance: ${df.format(totalDistance)} km\nTotal Fuel: ${literDf.format(totalLiters)} L\nEstimated Cost: ₹${df.format(totalCost)}\nRate: ₹${df.format(costPerKm)}/km\n\nPlan with APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share Fuel Trip")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, tint = FuelAmber, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Share, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Share", color = FuelAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Share", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

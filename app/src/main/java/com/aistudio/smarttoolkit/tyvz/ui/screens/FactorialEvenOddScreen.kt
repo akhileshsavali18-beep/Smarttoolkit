@@ -54,7 +54,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.FactorialTeal
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import java.math.BigInteger
 
@@ -75,6 +75,7 @@ fun FactorialEvenOddScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.teal
     var inputStr by remember { mutableStateOf("7") }
 
     val intVal = inputStr.toIntOrNull()?.takeIf { it >= 0 }
@@ -153,13 +154,13 @@ fun FactorialEvenOddScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(FactorialTeal),
+                            .background(accent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Calculate,
                             contentDescription = null,
-                            tint = androidx.compose.ui.graphics.Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -168,7 +169,7 @@ fun FactorialEvenOddScreen(
                         Text(
                             text = "Integer Parity & Factorial",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = FactorialTeal
+                            color = accent
                         )
                         Text(
                             text = "Instant n! computation, digit counting, and Even vs. Odd validation",
@@ -237,7 +238,7 @@ fun FactorialEvenOddScreen(
                             },
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = if (isEven == true) FactorialTeal else MaterialTheme.colorScheme.primary
+                                color = if (isEven == true) accent else MaterialTheme.colorScheme.primary
                             )
                         )
                     }
@@ -288,7 +289,7 @@ fun FactorialEvenOddScreen(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
-                            color = FactorialTeal
+                            color = accent
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )

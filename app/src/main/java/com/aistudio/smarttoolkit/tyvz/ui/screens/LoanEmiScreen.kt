@@ -61,7 +61,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.EmiGreen
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -71,6 +71,7 @@ fun LoanEmiScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.teal
     var loanAmountInput by remember { mutableStateOf("1000000") }
     var interestRateInput by remember { mutableStateOf("8.5") }
     var tenureInput by remember { mutableStateOf("5") }
@@ -173,7 +174,7 @@ fun LoanEmiScreen(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -189,7 +190,7 @@ fun LoanEmiScreen(
                     Text(
                         text = "for $tenureValue ${if (tenureType == EmiTenureType.YEARS) "Years" else "Months"} at $interestRate% interest",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -330,7 +331,7 @@ fun LoanEmiScreen(
                                     text = "Years",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (tenureType == EmiTenureType.YEARS) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (tenureType == EmiTenureType.YEARS) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Box(
@@ -349,7 +350,7 @@ fun LoanEmiScreen(
                                     text = "Months",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (tenureType == EmiTenureType.MONTHS) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (tenureType == EmiTenureType.MONTHS) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -376,7 +377,7 @@ fun LoanEmiScreen(
             // Output Summary Card
             SummaryOutputCard(
                 title = "Payment Breakdown",
-                accentColor = EmiGreen,
+                accentColor = accent,
                 copyText = if (principal > 0 && tenureValue > 0) copySummary else null
             ) {
                 // Visual ratio progress bar
@@ -397,7 +398,7 @@ fun LoanEmiScreen(
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(EmiGreen))
+                            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(accent))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Interest (${String.format("%.1f", result.interestPercentage)}%)",
@@ -432,7 +433,7 @@ fun LoanEmiScreen(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .weight(1f - animatedPrincipalWeight)
-                                .background(EmiGreen)
+                                .background(accent)
                         )
                     }
                 }
@@ -453,7 +454,7 @@ fun LoanEmiScreen(
                 ResultValueRow(
                     label = "Total Interest Payable",
                     value = "₹${Calculators.formatNumber(result.totalInterest)}",
-                    highlightColor = EmiGreen,
+                    highlightColor = accent,
                     subValue = "Interest over tenure"
                 )
                 ResultValueRow(

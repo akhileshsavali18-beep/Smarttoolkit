@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CgpaIndigo
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
@@ -69,6 +68,7 @@ fun CgpaCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.indigo
     var cgpaInput by remember { mutableStateOf("8.5") }
     var multiplierInput by remember { mutableStateOf("9.5") }
     var selectedPreset by remember { mutableStateOf("×9.5") }
@@ -171,8 +171,8 @@ fun CgpaCalculatorScreen(
                                 },
                                 label = { Text(preset, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CgpaIndigo,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = accent,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                             )
                         }
@@ -222,13 +222,13 @@ fun CgpaCalculatorScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.School, contentDescription = null, tint = CgpaIndigo, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.School, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "EQUIVALENT PERCENTAGE",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = CgpaIndigo,
+                                color = accent,
                                 letterSpacing = 1.sp
                             )
                         }
@@ -236,14 +236,14 @@ fun CgpaCalculatorScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(CgpaIndigo.copy(alpha = 0.15f))
+                                .background(accent.copy(alpha = 0.15f))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = "Scale: ×$multiplierInput",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = CgpaIndigo
+                                color = accent
                             )
                         }
                     }
@@ -252,7 +252,7 @@ fun CgpaCalculatorScreen(
                         text = "${df.format(percentage)}%",
                         fontSize = 38.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = CgpaIndigo
+                        color = accent
                     )
 
                     Box(
@@ -270,13 +270,13 @@ fun CgpaCalculatorScreen(
                         )
                     }
 
-                    HorizontalDivider(color = CgpaIndigo.copy(alpha = 0.2f))
+                    HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
                     ResultValueRow(label = "Input CGPA", value = "$cgpaInput / 10.0")
                     ResultValueRow(label = "Formula Used", value = "$cgpaInput × $multiplierInput")
                     ResultValueRow(label = "Converted Percentage", value = "${df.format(percentage)}%")
 
-                    HorizontalDivider(color = CgpaIndigo.copy(alpha = 0.2f))
+                    HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
                     FlowRow(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -288,7 +288,7 @@ fun CgpaCalculatorScreen(
                                 val text = "CGPA to Percentage:\nCGPA: $cgpaInput (Scale ×$multiplierInput)\nPercentage: ${df.format(percentage)}%\nDivision: $gradeClassification"
                                 copyToClipboard(context, "CGPA Result", text)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = CgpaIndigo),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                             shape = RoundedCornerShape(12.dp),
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -301,12 +301,12 @@ fun CgpaCalculatorScreen(
                                 val shareText = "Academic Conversion:\nCGPA: $cgpaInput\nPercentage: ${df.format(percentage)}%\n$gradeClassification\n\nCalculated via APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share CGPA")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, tint = CgpaIndigo, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Share, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Share", color = CgpaIndigo, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Share", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

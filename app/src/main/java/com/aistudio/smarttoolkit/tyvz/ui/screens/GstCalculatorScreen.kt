@@ -59,7 +59,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.GstBlue
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -69,6 +69,7 @@ fun GstCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.blue
     var amountInput by remember { mutableStateOf("") }
     var customRateInput by remember { mutableStateOf("") }
     var selectedStandardRate by remember { mutableStateOf<Double?>(18.0) }
@@ -333,7 +334,7 @@ fun GstCalculatorScreen(
             // Output Summary Cards
             SummaryOutputCard(
                 title = "GST Breakdown",
-                accentColor = GstBlue,
+                accentColor = accent,
                 copyText = if (parsedAmount > 0 && parsedAmount.isFinite() && activeRate.isFinite() && (!isCustomRate || customRateInput.toDoubleOrNull() != null)) copySummary else null
             ) {
                 ResultValueRow(
@@ -359,7 +360,7 @@ fun GstCalculatorScreen(
                     label = "Total Tax (GST)",
                     value = "₹${Calculators.formatNumber(result.totalGst)}",
                     isHighlighted = true,
-                    highlightColor = GstBlue,
+                    highlightColor = accent,
                     subValue = "CGST + SGST (${activeRate}%)"
                 )
                 HorizontalDivider(

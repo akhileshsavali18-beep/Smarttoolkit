@@ -55,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -64,7 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.TipEmerald
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
@@ -77,6 +76,7 @@ fun TipCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.emerald
     val currencyFormat = remember { DecimalFormat("₹#,##0.00") }
 
     var billInput by remember { mutableStateOf("1250") }
@@ -170,13 +170,13 @@ fun TipCalculatorScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(TipEmerald),
+                            .background(accent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Payments,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -186,7 +186,7 @@ fun TipCalculatorScreen(
                             text = "Restaurant Tip & Bill Share",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = TipEmerald
+                                color = accent
                             )
                         )
                         Text(
@@ -221,7 +221,7 @@ fun TipCalculatorScreen(
                     )
                     Text(
                         text = "${tipPercent.toInt()}%",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = TipEmerald)
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = accent)
                     )
                 }
 
@@ -232,8 +232,8 @@ fun TipCalculatorScreen(
                     steps = 29,
                     modifier = Modifier.testTag("tip_percentage_slider"),
                     colors = SliderDefaults.colors(
-                        thumbColor = TipEmerald,
-                        activeTrackColor = TipEmerald
+                        thumbColor = accent,
+                        activeTrackColor = accent
                     )
                 )
 
@@ -251,8 +251,8 @@ fun TipCalculatorScreen(
                             },
                             label = { Text("${pct.toInt()}%", fontSize = 11.sp) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = TipEmerald,
-                                selectedLabelColor = Color.White
+                                selectedContainerColor = accent,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                             )
                         )
                     }
@@ -320,8 +320,8 @@ fun TipCalculatorScreen(
                 },
                 label = { Text(if (isRoundUpTotal) "✓ Round Up Total Enabled" else "Round up to next rupee") },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = TipEmerald,
-                    selectedLabelColor = Color.White
+                    selectedContainerColor = accent,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 modifier = Modifier.testTag("tip_chip_round_up")
             )
@@ -343,7 +343,7 @@ fun TipCalculatorScreen(
                     ) {
                         Text(
                             text = "Bill Breakdown",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = TipEmerald)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = accent)
                         )
                         HorizontalDivider()
 
@@ -390,7 +390,7 @@ fun TipCalculatorScreen(
                             copyToClipboard(context, summaryText, "Tip Summary")
                         },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = TipEmerald),
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -404,7 +404,7 @@ fun TipCalculatorScreen(
                             ImageUtils.shareText(context, summaryText, "Share Bill Tip")
                         },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))

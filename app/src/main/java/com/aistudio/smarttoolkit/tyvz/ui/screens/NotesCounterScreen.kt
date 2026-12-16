@@ -44,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -57,8 +56,7 @@ import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.model.Calculators
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.NotesSlate
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -68,6 +66,7 @@ fun NotesCounterScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.slate
     val activity = context as? Activity
     val clipboardManager = LocalClipboardManager.current
 
@@ -148,7 +147,7 @@ fun NotesCounterScreen(
                         Text(
                             text = "${stats.wordCount} words",
                             style = MaterialTheme.typography.labelMedium,
-                            color = ApsBlue,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -165,8 +164,8 @@ fun NotesCounterScreen(
                             .testTag("note_text_field"),
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ApsBlue,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
                         )
                     )
 
@@ -227,7 +226,7 @@ fun NotesCounterScreen(
                                 ) {}
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = ApsBlue),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -243,7 +242,7 @@ fun NotesCounterScreen(
             // Detailed Breakdown
             SummaryOutputCard(
                 title = "Readability & Metrics",
-                accentColor = NotesSlate
+                accentColor = accent
             ) {
                 ResultValueRow(
                     label = "Sentences",

@@ -15,8 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlueContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,13 +51,13 @@ internal fun ImageToolPicker(title: String, selected: Boolean, busy: Boolean, ka
     ImageToolCard {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!selected) {
-                Box(Modifier.size(64.dp).clip(CircleShape).background(ApsBlueContainer), contentAlignment = Alignment.Center) {
-                    Icon(icon, null, tint = ApsBlue, modifier = Modifier.size(32.dp))
+                Box(Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(32.dp))
                 }
                 Text(if (kannada) "ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ" else if (title == "Image Merger") "Select Images to Merge" else "Select an Image", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(if (kannada) "ಗ್ಯಾಲರಿಯಿಂದ ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ" else description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
-            Button(onClick = onPick, enabled = !busy, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = ApsBlue)) {
+            Button(onClick = onPick, enabled = !busy, shape = RoundedCornerShape(14.dp)) {
                 Icon(Icons.Default.PhotoLibrary, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(if (kannada) "ಗ್ಯಾಲರಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ" else if (selected) "Change Photo" else "Choose from Gallery", fontWeight = FontWeight.Bold)

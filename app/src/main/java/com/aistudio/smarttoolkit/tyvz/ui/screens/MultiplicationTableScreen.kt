@@ -56,7 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.MultiplyAmber
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -66,6 +66,7 @@ fun MultiplicationTableScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.amber
     var selectedNumber by remember { mutableIntStateOf(7) }
     var maxRange by remember { mutableIntStateOf(10) } // Up to 10, 20, or 30
 
@@ -133,13 +134,13 @@ fun MultiplicationTableScreen(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(MultiplyAmber),
+                                    .background(accent),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Calculate,
                                     contentDescription = null,
-                                    tint = androidx.compose.ui.graphics.Color.White,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -148,7 +149,7 @@ fun MultiplicationTableScreen(
                                 Text(
                                     text = "Times Table for $selectedNumber",
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MultiplyAmber
+                                    color = accent
                                 )
                                 Text(
                                     text = "Quick math table view up to 1-100 with one-tap copy",
@@ -234,7 +235,7 @@ fun MultiplicationTableScreen(
                             text = "$res",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = MultiplyAmber
+                                color = accent
                             )
                         )
                     }

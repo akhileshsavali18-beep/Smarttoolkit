@@ -52,7 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.PercentOrange
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import java.text.DecimalFormat
@@ -79,6 +78,7 @@ fun PercentageCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.orange
     var selectedMode by remember { mutableStateOf(PercentageMode.VALUE_OF) }
 
     var inputX by remember { mutableStateOf("15") }
@@ -182,8 +182,8 @@ fun PercentageCalculatorScreen(
                         },
                         label = { Text(mode.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PercentOrange,
-                            selectedLabelColor = Color.White
+                            selectedContainerColor = accent,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                         ),
                     )
                 }
@@ -265,21 +265,21 @@ fun PercentageCalculatorScreen(
                             text = "CALCULATED RESULT",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = PercentOrange,
+                            color = accent,
                             letterSpacing = 1.sp
                         )
 
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(PercentOrange.copy(alpha = 0.15f))
+                                .background(accent.copy(alpha = 0.15f))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = selectedMode.title,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = PercentOrange
+                                color = accent
                             )
                         }
                     }
@@ -301,7 +301,7 @@ fun PercentageCalculatorScreen(
                     )
 
                     HorizontalDivider(
-                        color = PercentOrange.copy(alpha = 0.2f),
+                        color = accent.copy(alpha = 0.2f),
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
 
@@ -315,7 +315,7 @@ fun PercentageCalculatorScreen(
                                 val textToCopy = "${selectedMode.title}: ${calculationResult.first} (${calculationResult.second})"
                                 copyToClipboard(context, "Percentage Result", textToCopy)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = PercentOrange),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                             shape = RoundedCornerShape(12.dp),
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -328,12 +328,12 @@ fun PercentageCalculatorScreen(
                                 val shareText = "Percentage Calculation:\n${calculationResult.second}\n= ${calculationResult.first}\n\nCalculated with APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share Result")
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, tint = PercentOrange, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Share, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Share", color = PercentOrange, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Share", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

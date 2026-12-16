@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.model.Calculators
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.UnitCyan
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import java.text.DecimalFormat
 
@@ -83,6 +83,7 @@ fun UnitConverterScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.sky
     var selectedCategory by remember { mutableStateOf(UnitCategory.LENGTH) }
 
     val lengthUnits = remember {
@@ -197,7 +198,7 @@ fun UnitConverterScreen(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Reset",
-                            tint = UnitCyan
+                            tint = accent
                         )
                     }
                 },
@@ -240,7 +241,7 @@ fun UnitConverterScreen(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) UnitCyan else Color.Transparent)
+                            .background(if (isSelected) accent else Color.Transparent)
                             .clickable {
                                 if (!isSelected) {
                                     HapticUtils.performClick(context)
@@ -257,14 +258,14 @@ fun UnitConverterScreen(
                             Icon(
                                 imageVector = catIcon,
                                 contentDescription = null,
-                                tint = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = cat.title,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                         }
@@ -313,13 +314,13 @@ fun UnitConverterScreen(
                             },
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(UnitCyan.copy(alpha = 0.12f))
+                                .background(accent.copy(alpha = 0.12f))
                                 .testTag("swap_units_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.SwapVert,
                                 contentDescription = "Swap Units",
-                                tint = UnitCyan,
+                                tint = accent,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -374,7 +375,7 @@ fun UnitConverterScreen(
                                 softWrap = false,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Black,
-                                color = UnitCyan
+                                color = accent
                             )
                         }
 
@@ -435,7 +436,7 @@ fun UnitConverterScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (isCurrentTarget) UnitCyan.copy(alpha = 0.08f) else Color.Transparent)
+                                .background(if (isCurrentTarget) accent.copy(alpha = 0.08f) else Color.Transparent)
                                 .clickable {
                                     HapticUtils.performClick(context)
                                     toUnitId = unit.id
@@ -446,7 +447,7 @@ fun UnitConverterScreen(
                                 text = "${unit.name} (${unit.symbol})",
                                 fontSize = 13.sp,
                                 fontWeight = if (isCurrentTarget) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isCurrentTarget) UnitCyan else MaterialTheme.colorScheme.onSurface
+                                color = if (isCurrentTarget) accent else MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = formatter.format(eqValue),
@@ -455,7 +456,7 @@ fun UnitConverterScreen(
                                 softWrap = false,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isCurrentTarget) UnitCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isCurrentTarget) accent else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

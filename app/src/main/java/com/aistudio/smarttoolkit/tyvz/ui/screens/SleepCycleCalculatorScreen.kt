@@ -41,13 +41,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aistudio.smarttoolkit.tyvz.ui.theme.SleepCyclePurple
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 
 private fun formatTime(hour24: Int, minute: Int): String {
@@ -63,6 +62,7 @@ fun SleepCycleCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.violet
     var mode by remember { mutableIntStateOf(0) } // 0: Wake up at..., 1: Sleep at...
     var selectedHour by remember { mutableIntStateOf(7) } // 0-23
     var selectedMinute by remember { mutableIntStateOf(0) } // 0, 15, 30, 45
@@ -145,13 +145,13 @@ fun SleepCycleCalculatorScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(SleepCyclePurple),
+                            .background(accent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Bedtime,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -160,7 +160,7 @@ fun SleepCycleCalculatorScreen(
                         Text(
                             text = "90-Minute REM Cycle Science",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = SleepCyclePurple
+                            color = accent
                         )
                         Text(
                             text = "Wake up energized by timing alarms between sleep cycles",
@@ -219,7 +219,7 @@ fun SleepCycleCalculatorScreen(
                             text = formatTime(selectedHour, selectedMinute),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Black,
-                                color = SleepCyclePurple
+                                color = accent
                             )
                         )
                     }
@@ -281,7 +281,7 @@ fun SleepCycleCalculatorScreen(
                                     text = time,
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isOptimal) SleepCyclePurple else MaterialTheme.colorScheme.onSurface
+                                        color = if (isOptimal) accent else MaterialTheme.colorScheme.onSurface
                                     )
                                 )
                                 if (isOptimal) {
@@ -290,7 +290,7 @@ fun SleepCycleCalculatorScreen(
                                         text = "★ OPTIMAL",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = SleepCyclePurple
+                                        color = accent
                                     )
                                 }
                             }

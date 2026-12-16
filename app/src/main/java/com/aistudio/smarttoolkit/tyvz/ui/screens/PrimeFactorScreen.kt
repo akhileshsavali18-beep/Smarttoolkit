@@ -49,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -59,7 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
-import com.aistudio.smarttoolkit.tyvz.ui.theme.PrimeGreen
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.utils.ImageUtils
 import kotlin.math.sqrt
@@ -80,6 +79,7 @@ fun PrimeFactorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.toolAccents.green
     var numberInput by remember { mutableStateOf("84") }
 
     fun checkPrime(n: Long): Boolean {
@@ -217,13 +217,13 @@ fun PrimeFactorScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(PrimeGreen),
+                            .background(accent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Calculate,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -233,7 +233,7 @@ fun PrimeFactorScreen(
                             text = "Prime & Factor Finder",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = PrimeGreen
+                                color = accent
                             )
                         )
                         Text(
@@ -279,7 +279,7 @@ fun PrimeFactorScreen(
             // Results Card
             if (result != null) {
                 val r = result!!
-                val primeColor = if (r.isPrime) PrimeGreen else Color(0xFF2563EB)
+                val primeColor = if (r.isPrime) accent else MaterialTheme.colorScheme.toolAccents.blue
                 val statusText = if (r.number == 1L) "Neither Prime nor Composite"
                 else if (r.isPrime) "Prime Number"
                 else "Composite Number"
@@ -387,7 +387,7 @@ fun PrimeFactorScreen(
                             HapticUtils.performSuccess(context)
                             copyToClipboard(context, "Prime Factorization", shareSummary)
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimeGreen),
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -400,7 +400,7 @@ fun PrimeFactorScreen(
                             HapticUtils.performClick(context)
                             ImageUtils.shareText(context, shareSummary, "Share Factors")
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))

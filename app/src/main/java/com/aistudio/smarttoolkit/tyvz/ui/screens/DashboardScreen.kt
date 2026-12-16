@@ -198,13 +198,9 @@ import com.aistudio.smarttoolkit.tyvz.model.ThemeMode
 import com.aistudio.smarttoolkit.tyvz.model.ToolCategory
 import com.aistudio.smarttoolkit.tyvz.update.UpdateInfo
 import com.aistudio.smarttoolkit.tyvz.update.UpdateManager
-import com.aistudio.smarttoolkit.tyvz.ui.theme.AgeOrange
-import com.aistudio.smarttoolkit.tyvz.ui.theme.AgeOrangeBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ApsBlue
 import com.aistudio.smarttoolkit.tyvz.ui.theme.AreaEmerald
 import com.aistudio.smarttoolkit.tyvz.ui.theme.AreaEmeraldBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.AspectRatioBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.AspectRatioBlueBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.Base64Slate
 import com.aistudio.smarttoolkit.tyvz.ui.theme.Base64SlateBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.BmiTeal
@@ -213,90 +209,43 @@ import com.aistudio.smarttoolkit.tyvz.ui.theme.BodyFatRose
 import com.aistudio.smarttoolkit.tyvz.ui.theme.BodyFatRoseBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.BreathingCyan
 import com.aistudio.smarttoolkit.tyvz.ui.theme.BreathingCyanBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CategoryImageBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CgpaIndigo
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CgpaIndigoBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.CompassTeal
 import com.aistudio.smarttoolkit.tyvz.ui.theme.CompassTealBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CountdownIndigo
-import com.aistudio.smarttoolkit.tyvz.ui.theme.CountdownIndigoBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DataBlue
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DataBlueBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.DayBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.DayBlueBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DeadPixelDark
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DeadPixelDarkBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DecisionPink
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DecisionPinkBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.DiscountPurple
-import com.aistudio.smarttoolkit.tyvz.ui.theme.DiscountPurpleBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DuplicateCyan
 import com.aistudio.smarttoolkit.tyvz.ui.theme.DuplicateCyanBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.EmiGreen
-import com.aistudio.smarttoolkit.tyvz.ui.theme.EmiGreenBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.FactorialTeal
-import com.aistudio.smarttoolkit.tyvz.ui.theme.FactorialTealBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.FuelAmber
-import com.aistudio.smarttoolkit.tyvz.ui.theme.FuelAmberBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.GstBlue
-import com.aistudio.smarttoolkit.tyvz.ui.theme.GstBlueBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.HeartRateRed
 import com.aistudio.smarttoolkit.tyvz.ui.theme.HeartRateRedBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.IdealWeightViolet
 import com.aistudio.smarttoolkit.tyvz.ui.theme.IdealWeightVioletBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.InflationRed
-import com.aistudio.smarttoolkit.tyvz.ui.theme.InflationRedBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.InverterViolet
 import com.aistudio.smarttoolkit.tyvz.ui.theme.InverterVioletBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.LeapYearGreen
-import com.aistudio.smarttoolkit.tyvz.ui.theme.LeapYearGreenBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.LevelLime
 import com.aistudio.smarttoolkit.tyvz.ui.theme.LevelLimeBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.MorseCodeAmber
 import com.aistudio.smarttoolkit.tyvz.ui.theme.MorseCodeAmberBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.MultiplyAmber
-import com.aistudio.smarttoolkit.tyvz.ui.theme.MultiplyAmberBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.NotesSlate
-import com.aistudio.smarttoolkit.tyvz.ui.theme.NotesSlateBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.NumberBasePurple
 import com.aistudio.smarttoolkit.tyvz.ui.theme.NumberBasePurpleBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.PercentOrange
-import com.aistudio.smarttoolkit.tyvz.ui.theme.PercentOrangeBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.PrimeGreen
-import com.aistudio.smarttoolkit.tyvz.ui.theme.PrimeGreenBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ProGold
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ProGoldBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ProfitGreen
-import com.aistudio.smarttoolkit.tyvz.ui.theme.ProfitGreenBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.QrIndigo
-import com.aistudio.smarttoolkit.tyvz.ui.theme.QrIndigoBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.RomanGold
 import com.aistudio.smarttoolkit.tyvz.ui.theme.RomanGoldBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ScreenLightYellow
 import com.aistudio.smarttoolkit.tyvz.ui.theme.ScreenLightYellowBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.SleepCyclePurple
-import com.aistudio.smarttoolkit.tyvz.ui.theme.SleepCyclePurpleBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.SlugIndigo
 import com.aistudio.smarttoolkit.tyvz.ui.theme.SlugIndigoBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.SoundMeterCyan
 import com.aistudio.smarttoolkit.tyvz.ui.theme.SoundMeterCyanBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.SpeedOrange
 import com.aistudio.smarttoolkit.tyvz.ui.theme.SpeedOrangeBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.SplitTeal
-import com.aistudio.smarttoolkit.tyvz.ui.theme.SplitTealBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.TallyPurple
-import com.aistudio.smarttoolkit.tyvz.ui.theme.TallyPurpleBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.TipEmerald
-import com.aistudio.smarttoolkit.tyvz.ui.theme.TipEmeraldBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.UnitCyan
-import com.aistudio.smarttoolkit.tyvz.ui.theme.UnitCyanBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.UrlTeal
 import com.aistudio.smarttoolkit.tyvz.ui.theme.UrlTealBg
 import com.aistudio.smarttoolkit.tyvz.ui.theme.WhiteboardBlue
 import com.aistudio.smarttoolkit.tyvz.ui.theme.WhiteboardBlueBg
-import com.aistudio.smarttoolkit.tyvz.ui.theme.WorldClockPurple
-import com.aistudio.smarttoolkit.tyvz.ui.theme.WorldClockPurpleBg
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -320,7 +269,7 @@ data class ToolDefinition(
     val icon: ImageVector,
     val category: ToolCategory,
     val accentColor: Color,
-    val backgroundColor: Color,
+    val backgroundColor: Color = accentColor.copy(alpha = 0.10f),
     val testTag: String
 )
 
@@ -402,7 +351,8 @@ fun DashboardScreen(
             dismissButton = { TextButton(onClick = { confirmHistoryClear = false }) { Text("Cancel") } })
     }
 
-    val allTools = remember {
+    val accents = MaterialTheme.colorScheme.toolAccents
+    val allTools = remember(accents) {
         listOf(
             // Category 1: Media & Documents (4 tools)
             ToolDefinition(
@@ -411,8 +361,7 @@ fun DashboardScreen(
                 description = "Compress KB/MB file size up to 90% while keeping sharp clarity.",
                 icon = Icons.Default.Compress,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_compressor"
             ),
             ToolDefinition(
@@ -421,8 +370,7 @@ fun DashboardScreen(
                 description = "Custom dimensions, pixels, aspect ratio lock, and quick presets.",
                 icon = Icons.Default.AspectRatio,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_resizer"
             ),
             ToolDefinition(
@@ -431,8 +379,7 @@ fun DashboardScreen(
                 description = "Crop images using pixel coordinates.",
                 icon = Icons.Default.Crop,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_cropper"
             ),
             ToolDefinition(
@@ -441,8 +388,7 @@ fun DashboardScreen(
                 description = "Convert images to JPG, PNG or WEBP.",
                 icon = Icons.Default.Transform,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_converter"
             ),
             ToolDefinition(
@@ -451,8 +397,7 @@ fun DashboardScreen(
                 description = "Rotate images by 90, 180 or 270 degrees.",
                 icon = Icons.Default.RotateRight,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_rotate"
             ),
             ToolDefinition(
@@ -461,8 +406,7 @@ fun DashboardScreen(
                 description = "Flip images horizontally or vertically.",
                 icon = Icons.Default.Flip,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_flip"
             ),
             ToolDefinition(
@@ -471,8 +415,7 @@ fun DashboardScreen(
                 description = "Add a text watermark to an image.",
                 icon = Icons.Default.BrandingWatermark,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_watermark"
             ),
             ToolDefinition(
@@ -481,8 +424,7 @@ fun DashboardScreen(
                 description = "View image dimensions and available metadata.",
                 icon = Icons.Default.Info,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_metadata_viewer"
             ),
             ToolDefinition(
@@ -491,8 +433,7 @@ fun DashboardScreen(
                 description = "Export a new PNG without copying source metadata.",
                 icon = Icons.Default.DeleteSweep,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_metadata_remover"
             ),
             ToolDefinition(
@@ -501,8 +442,7 @@ fun DashboardScreen(
                 description = "Combine 2 to 8 images horizontally or vertically.",
                 icon = Icons.Default.Collections,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_merger"
             ),
             ToolDefinition(
@@ -511,8 +451,7 @@ fun DashboardScreen(
                 description = "Remove PDF password protection with the correct password.",
                 icon = Icons.Default.LockOpen,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_unlock"
             ),
             ToolDefinition(
@@ -521,8 +460,7 @@ fun DashboardScreen(
                 description = "Encrypt PDF files with a password offline.",
                 icon = Icons.Default.Lock,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_protect"
             ),
             ToolDefinition(
@@ -531,8 +469,7 @@ fun DashboardScreen(
                 description = "Add a custom text watermark to PDF pages offline.",
                 icon = Icons.Default.BrandingWatermark,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_watermark"
             ),
             ToolDefinition(
@@ -541,8 +478,7 @@ fun DashboardScreen(
                 description = "Change the order of PDF pages offline.",
                 icon = Icons.Default.SwapVert,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_reorder"
             ),
             ToolDefinition(
@@ -551,8 +487,7 @@ fun DashboardScreen(
                 description = "Rotate selected PDF pages by 90, 180 or 270 degrees.",
                 icon = Icons.Default.RotateRight,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_rotate"
             ),
             ToolDefinition(
@@ -561,8 +496,7 @@ fun DashboardScreen(
                 description = "Extract selected PDF pages and ranges offline.",
                 icon = Icons.Default.ContentCopy,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_extractor"
             ),
             ToolDefinition(
@@ -571,8 +505,7 @@ fun DashboardScreen(
                 description = "Reduce PDF file size offline.",
                 icon = Icons.Default.Compress,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_compressor"
             ),
             ToolDefinition(
@@ -581,8 +514,7 @@ fun DashboardScreen(
                 description = "Convert PDF pages to JPG or PNG offline.",
                 icon = Icons.Default.Image,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_to_image"
             ),
             ToolDefinition(
@@ -591,8 +523,7 @@ fun DashboardScreen(
                 description = "Split a PDF into smaller documents offline.",
                 icon = Icons.Default.ContentCut,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_splitter"
             ),
             ToolDefinition(
@@ -601,8 +532,7 @@ fun DashboardScreen(
                 description = "Combine multiple PDF files offline.",
                 icon = Icons.Default.MergeType,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_pdf_merger"
             ),
             ToolDefinition(
@@ -611,8 +541,7 @@ fun DashboardScreen(
                 description = "Multi-image PDF creation with custom quality & A4 sizing.",
                 icon = Icons.Default.PictureAsPdf,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = CategoryImageBlue,
-                backgroundColor = CategoryImageBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_image_to_pdf"
             ),
             ToolDefinition(
@@ -621,8 +550,7 @@ fun DashboardScreen(
                 description = "View and manage manually saved QR and barcode scans.",
                 icon = Icons.Default.History,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = QrIndigo,
-                backgroundColor = QrIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_scan_history"
             ),
             ToolDefinition(
@@ -631,8 +559,7 @@ fun DashboardScreen(
                 description = "Create a digital contact card as a QR code.",
                 icon = Icons.Default.Person,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = QrIndigo,
-                backgroundColor = QrIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_contact_qr"
             ),
             ToolDefinition(
@@ -641,8 +568,7 @@ fun DashboardScreen(
                 description = "Read QR codes from saved images and screenshots offline.",
                 icon = Icons.Default.Image,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = QrIndigo,
-                backgroundColor = QrIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_qr_image_scanner"
             ),
             ToolDefinition(
@@ -651,8 +577,7 @@ fun DashboardScreen(
                 description = "Create a QR code for Wi-Fi access offline.",
                 icon = Icons.Default.Wifi,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = QrIndigo,
-                backgroundColor = QrIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_wifi_qr"
             ),
             ToolDefinition(
@@ -661,8 +586,7 @@ fun DashboardScreen(
                 description = "Scan product barcodes from camera or photos offline.",
                 icon = Icons.Default.QrCodeScanner,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = QrIndigo,
-                backgroundColor = QrIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_barcode_scanner"
             ),
             ToolDefinition(
@@ -671,8 +595,7 @@ fun DashboardScreen(
                 description = "Generate CODE 128, CODE 39, EAN and UPC barcodes offline.",
                 icon = Icons.Default.ViewWeek,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = QrIndigo,
-                backgroundColor = QrIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_barcode_generator"
             ),
             ToolDefinition(
@@ -681,8 +604,7 @@ fun DashboardScreen(
                 description = "Generate crisp custom QR codes and scan instantly from camera or gallery.",
                 icon = Icons.Default.QrCode,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = QrIndigo,
-                backgroundColor = QrIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_qr"
             ),
 
@@ -693,8 +615,7 @@ fun DashboardScreen(
                 description = "Inclusive and exclusive modes with 5%, 12%, 18%, 28% slabs and CGST/SGST split.",
                 icon = Icons.Default.ReceiptLong,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = GstBlue,
-                backgroundColor = GstBlueBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_gst"
             ),
             ToolDefinition(
@@ -703,8 +624,7 @@ fun DashboardScreen(
                 description = "Principal, interest rate, and tenure monthly EMI & payment amortization.",
                 icon = Icons.Default.AccountBalance,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = EmiGreen,
-                backgroundColor = EmiGreenBg,
+                accentColor = accents.teal,
                 testTag = "tool_card_emi"
             ),
             ToolDefinition(
@@ -713,8 +633,7 @@ fun DashboardScreen(
                 description = "Original price, discount %, and final sale price with savings breakdown.",
                 icon = Icons.Default.LocalOffer,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = DiscountPurple,
-                backgroundColor = DiscountPurpleBg,
+                accentColor = accents.purple,
                 testTag = "tool_card_discount"
             ),
             ToolDefinition(
@@ -723,8 +642,7 @@ fun DashboardScreen(
                 description = "Split restaurant bills, custom tip %, and round off share per person.",
                 icon = Icons.Default.Payments,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = SplitTeal,
-                backgroundColor = SplitTealBg,
+                accentColor = accents.sky,
                 testTag = "tool_card_split_bill"
             ),
 
@@ -735,8 +653,7 @@ fun DashboardScreen(
                 description = "Exact age in years, months, days, and next birthday countdown.",
                 icon = Icons.Default.Cake,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = AgeOrange,
-                backgroundColor = AgeOrangeBg,
+                accentColor = accents.orange,
                 testTag = "tool_card_age"
             ),
             ToolDefinition(
@@ -755,8 +672,7 @@ fun DashboardScreen(
                 description = "Convert Length, Weight, and Temperature units with multi-unit breakdown.",
                 icon = Icons.Default.Straighten,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = UnitCyan,
-                backgroundColor = UnitCyanBg,
+                accentColor = accents.sky,
                 testTag = "tool_card_unit_converter"
             ),
             ToolDefinition(
@@ -765,8 +681,7 @@ fun DashboardScreen(
                 description = "Vibration tap count, customizable increments, and reset controls.",
                 icon = Icons.Default.TouchApp,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = TallyPurple,
-                backgroundColor = TallyPurpleBg,
+                accentColor = accents.violet,
                 testTag = "tool_card_tally"
             ),
 
@@ -777,8 +692,7 @@ fun DashboardScreen(
                 description = "Quick % of value, increase/decrease %, and ratio percentage calculator.",
                 icon = Icons.Default.Percent,
                 category = ToolCategory.MATH_EDUCATION,
-                accentColor = PercentOrange,
-                backgroundColor = PercentOrangeBg,
+                accentColor = accents.orange,
                 testTag = "tool_card_percentage"
             ),
             ToolDefinition(
@@ -787,8 +701,7 @@ fun DashboardScreen(
                 description = "Cost price, selling price, margin %, profit/loss breakdown with tax option.",
                 icon = Icons.Default.TrendingUp,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = ProfitGreen,
-                backgroundColor = ProfitGreenBg,
+                accentColor = accents.green,
                 testTag = "tool_card_profit_loss"
             ),
             ToolDefinition(
@@ -797,8 +710,7 @@ fun DashboardScreen(
                 description = "Convert GPA/CGPA to percentage with custom university formula multiplier.",
                 icon = Icons.Default.School,
                 category = ToolCategory.MATH_EDUCATION,
-                accentColor = CgpaIndigo,
-                backgroundColor = CgpaIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_cgpa"
             ),
             ToolDefinition(
@@ -807,8 +719,7 @@ fun DashboardScreen(
                 description = "Trip distance, fuel mileage economy, total liters and passenger split cost.",
                 icon = Icons.Default.LocalGasStation,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = FuelAmber,
-                backgroundColor = FuelAmberBg,
+                accentColor = accents.amber,
                 testTag = "tool_card_fuel_cost"
             ),
 
@@ -839,8 +750,7 @@ fun DashboardScreen(
                 description = "Pick any past or future date for exact day of week, leap year & facts.",
                 icon = Icons.Default.Event,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = DayBlue,
-                backgroundColor = DayBlueBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_day_finder"
             ),
             ToolDefinition(
@@ -849,8 +759,7 @@ fun DashboardScreen(
                 description = "Interactive timezone slider, global cities comparison, and day/night clocks.",
                 icon = Icons.Default.Public,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = WorldClockPurple,
-                backgroundColor = WorldClockPurpleBg,
+                accentColor = accents.violet,
                 testTag = "tool_card_world_clock"
             ),
 
@@ -935,8 +844,7 @@ fun DashboardScreen(
                 description = "Count words, characters, sentences and paragraphs, and estimate reading time.",
                 icon = Icons.Default.Notes,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = NotesSlate,
-                backgroundColor = NotesSlateBg,
+                accentColor = accents.slate,
                 testTag = "tool_card_notes_counter"
             ),
 
@@ -999,8 +907,7 @@ fun DashboardScreen(
                 description = "Pick an event title and target future date to show live ticking days, hours, and minutes remaining.",
                 icon = Icons.Default.HourglassTop,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = CountdownIndigo,
-                backgroundColor = CountdownIndigoBg,
+                accentColor = accents.indigo,
                 testTag = "tool_card_event_countdown"
             ),
             ToolDefinition(
@@ -1031,8 +938,7 @@ fun DashboardScreen(
                 description = "Enter any integer to instantly check primality, view prime factorization, and all divisors.",
                 icon = Icons.Default.Numbers,
                 category = ToolCategory.MATH_EDUCATION,
-                accentColor = PrimeGreen,
-                backgroundColor = PrimeGreenBg,
+                accentColor = accents.green,
                 testTag = "tool_card_prime_factor"
             ),
             ToolDefinition(
@@ -1051,8 +957,7 @@ fun DashboardScreen(
                 description = "Current cost, annual inflation rate %, and years to compute future price and purchasing loss.",
                 icon = Icons.Default.TrendingUp,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = InflationRed,
-                backgroundColor = InflationRedBg,
+                accentColor = accents.rose,
                 testTag = "tool_card_inflation_calc"
             ),
             ToolDefinition(
@@ -1061,8 +966,7 @@ fun DashboardScreen(
                 description = "Bill amount, tip slider (%), split count, and one-tap round-up total calculation.",
                 icon = Icons.Default.Restaurant,
                 category = ToolCategory.FINANCE_BUSINESS,
-                accentColor = TipEmerald,
-                backgroundColor = TipEmeraldBg,
+                accentColor = accents.emerald,
                 testTag = "tool_card_tip_calculator"
             ),
 
@@ -1105,8 +1009,7 @@ fun DashboardScreen(
                 description = "Calculate aspect ratios for 16:9, 4:3, 1:1, 9:16 and scale custom image resolutions.",
                 icon = Icons.Default.AspectRatio,
                 category = ToolCategory.MATH_EDUCATION,
-                accentColor = AspectRatioBlue,
-                backgroundColor = AspectRatioBlueBg,
+                accentColor = accents.blue,
                 testTag = "tool_card_aspect_ratio"
             ),
             ToolDefinition(
@@ -1115,8 +1018,7 @@ fun DashboardScreen(
                 description = "Instant times tables for any number 1-100 up to ×30 with one-tap copy.",
                 icon = Icons.Default.GridOn,
                 category = ToolCategory.MATH_EDUCATION,
-                accentColor = MultiplyAmber,
-                backgroundColor = MultiplyAmberBg,
+                accentColor = accents.amber,
                 testTag = "tool_card_multiplication_table"
             ),
             ToolDefinition(
@@ -1125,8 +1027,7 @@ fun DashboardScreen(
                 description = "Instant parity check (even/odd) and fast n! computation with exact digit count.",
                 icon = Icons.Default.Functions,
                 category = ToolCategory.MATH_EDUCATION,
-                accentColor = FactorialTeal,
-                backgroundColor = FactorialTealBg,
+                accentColor = accents.teal,
                 testTag = "tool_card_factorial_even_odd"
             ),
 
@@ -1137,8 +1038,7 @@ fun DashboardScreen(
                 description = "Check whether any year is a leap year with rule details (400, 100, 4 divisibility).",
                 icon = Icons.Default.CalendarMonth,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = LeapYearGreen,
-                backgroundColor = LeapYearGreenBg,
+                accentColor = accents.green,
                 testTag = "tool_card_leap_year"
             ),
             ToolDefinition(
@@ -1157,8 +1057,7 @@ fun DashboardScreen(
                 description = "Calculates optimal bedtimes and wake-up times based on 90-minute REM sleep cycles.",
                 icon = Icons.Default.Bedtime,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = SleepCyclePurple,
-                backgroundColor = SleepCyclePurpleBg,
+                accentColor = accents.violet,
                 testTag = "tool_card_sleep_cycle"
             ),
             ToolDefinition(
@@ -1307,8 +1206,8 @@ fun DashboardScreen(
 
                 // Compact outline navigation, without a selected background pill.
                 val darkNav = MaterialTheme.colorScheme.background.luminance() < 0.5f
-                val navBackground = if (darkNav) Color.Black else Color.White
-                val selectedColor = if (darkNav) Color(0xFF60A5FA) else ApsBlue
+                val navBackground = MaterialTheme.colorScheme.background
+                val selectedColor = MaterialTheme.colorScheme.primary
                 val inactiveColor = if (darkNav) Color(0xFFAAAAAA) else Color(0xFF666666)
                 Column(Modifier.fillMaxWidth().background(navBackground)) {
                     HorizontalDivider(thickness = 1.dp, color = inactiveColor.copy(alpha = 0.2f))
@@ -1533,7 +1432,7 @@ private fun HomeTabContent(
                 val matches = recentTools.filter { it.title.contains(recentQuery, true) }
                 if (matches.isEmpty()) item { Text("No recently used tools") }
                 items(matches) { tool ->
-                    Card(Modifier.fillMaxWidth().clickable { onNavigateToTool(tool.screen) }, border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Card(Modifier.fillMaxWidth().clickable { onNavigateToTool(tool.screen) }, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(tool.icon, null, tint = tool.accentColor)
                             Spacer(Modifier.width(12.dp))
@@ -1559,10 +1458,10 @@ private fun HomeTabContent(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                 OutlinedTextField(value = searchQuery, onValueChange = onSearchQueryChange,
                     singleLine = true, placeholder = { Text("Search ${allTools.size} tools...", fontSize = 13.sp) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ApsBlue) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                     trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Clear, "Clear search") } },
                     shape = RoundedCornerShape(28.dp), modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ApsBlue, unfocusedBorderColor = ApsBlue.copy(alpha = 0.65f)))
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)))
                 TextButton(onClick = { onSearchOpenChange(false); onSearchQueryChange("") }) { Text("Cancel") }
             }
             LazyColumn(modifier = Modifier.weight(1f), state = searchPageListState, contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1629,10 +1528,10 @@ private fun HomeTabContent(
         verticalArrangement = Arrangement.spacedBy(16.dp), state = listState, modifier = Modifier.fillMaxSize()) {
         item {
             Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue.copy(alpha = 0.75f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)),
                 modifier = Modifier.fillMaxWidth().clickable { onSearchOpenChange(true) }.testTag("home_search_bar")) {
                 Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Search, contentDescription = "Search", tint = ApsBlue)
+                    Icon(Icons.Default.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text("Search ${allTools.size} tools...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                 }
@@ -1696,7 +1595,7 @@ private fun HomeTabContent(
                 allTools.groupBy { it.category }.entries.toList().chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { (category, tools) ->
-                            Card(modifier = Modifier.weight(1f).clickable { onExploreCategories(category) }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue)) {
+                            Card(modifier = Modifier.weight(1f).clickable { onExploreCategories(category) }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
                                 Row(Modifier.heightIn(min = 76.dp).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Icon(when (category) {
                                         ToolCategory.IMAGE_TOOLS -> Icons.Default.Image
@@ -1706,7 +1605,7 @@ private fun HomeTabContent(
                                         ToolCategory.DAILY_UTILITIES -> Icons.Default.Build
                                         ToolCategory.MATH_EDUCATION -> Icons.Default.School
                                         else -> Icons.Default.Category
-                                    }, contentDescription = null, tint = ApsBlue)
+                                    }, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Column(Modifier.weight(1f)) {
                                     Text(category.title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     Text(if (tools.size == 1) "1 tool" else "${tools.size} tools", fontSize = 11.sp)
@@ -1771,8 +1670,8 @@ private fun CategoriesTabContent(
                         },
                         label = { Text("All Categories", fontWeight = FontWeight.Bold) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = ApsBlue,
-                            selectedLabelColor = Color.White
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -1787,8 +1686,8 @@ private fun CategoriesTabContent(
                         },
                         label = { Text(cat.title, fontWeight = FontWeight.Bold) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = ApsBlue,
-                            selectedLabelColor = Color.White
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -1910,12 +1809,12 @@ private fun FavoritesTabContent(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(CircleShape)
-                                .background(ProGoldBg)
+                                .background(MaterialTheme.colorScheme.toolAccents.amber.copy(alpha = 0.10f))
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FavoriteBorder,
                                 contentDescription = null,
-                                tint = ProGold,
+                                tint = MaterialTheme.colorScheme.toolAccents.amber,
                                 modifier = Modifier.size(32.dp)
                             )
                         }
@@ -1947,7 +1846,7 @@ private fun FavoritesTabContent(
                                 onBrowseTools()
                             },
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = ApsBlue)
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             Text("Browse All Tools", fontWeight = FontWeight.Bold)
                         }
@@ -2175,7 +2074,7 @@ private fun SettingsActionRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp)
         )
     }
@@ -2192,7 +2091,7 @@ private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)
     ) {
         Column(
-            Modifier.fillMaxWidth().background(Brush.linearGradient(if (dark) listOf(Color(0xFF173B75), Color(0xFF2359A8)) else listOf(Color(0xFF1E40AF), Color(0xFF2563EB)))).padding(18.dp)
+            Modifier.fillMaxWidth().background(Brush.linearGradient(if (dark) listOf(Color(0xFF173B75), Color(0xFF2359A8)) else listOf(Color(0xFF1E40AF), Color(0xFF1D4ED8)))).padding(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = Color.White)
@@ -2221,7 +2120,7 @@ private fun RecentToolChipCard(
     onClick: () -> Unit
 ) {
     Card(
-        border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue.copy(alpha = 0.8f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -2290,14 +2189,14 @@ private fun CategoryHeaderCard(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .background(ApsBlue.copy(alpha = 0.12f))
+                .background(MaterialTheme.colorScheme.toolAccents.blue.copy(alpha = 0.12f))
                 .padding(horizontal = 8.dp, vertical = 2.dp)
         ) {
             Text(
                 text = "$count Tools",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = ApsBlue
+                color = MaterialTheme.colorScheme.toolAccents.blue
             )
         }
     }
@@ -2311,7 +2210,7 @@ private fun DashboardToolCard(
     onClick: () -> Unit
 ) {
     Card(
-        border = androidx.compose.foundation.BorderStroke(1.dp, ApsBlue.copy(alpha = 0.8f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -2376,7 +2275,7 @@ private fun DashboardToolCard(
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = if (isFavorite) "Remove from favorites" else "Pin to favorites",
-                            tint = if (isFavorite) Color(0xFFE53955) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            tint = if (isFavorite) Color(0xFFE53955) else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -2462,7 +2361,7 @@ private fun InAppFeedbackDialog(
                         text = "✓ Feedback submitted successfully",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ApsBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = "Thank you for helping us improve APS TOOLS.",
@@ -2488,7 +2387,7 @@ private fun InAppFeedbackDialog(
                                 Icon(
                                     imageVector = if (i <= rating) Icons.Default.Star else Icons.Default.StarBorder,
                                     contentDescription = "$i Stars",
-                                    tint = if (i <= rating) ProGold else MaterialTheme.colorScheme.outline,
+                                    tint = if (i <= rating) MaterialTheme.colorScheme.toolAccents.amber else MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
@@ -2513,7 +2412,7 @@ private fun InAppFeedbackDialog(
                 Button(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ApsBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text("Done", fontWeight = FontWeight.Bold)
                 }
@@ -2522,7 +2421,7 @@ private fun InAppFeedbackDialog(
                     onClick = { onSubmit(rating, comment) },
                     enabled = !isSubmitting,
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ApsBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text(
                         if (isSubmitting) "Submitting..." else "Submit Feedback",
@@ -2580,7 +2479,7 @@ private fun UpdateAvailableDialog(
                         downloadProgress.toString() + "% downloaded",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ApsBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         if (downloadProgress >= 100) {
@@ -2604,7 +2503,7 @@ private fun UpdateAvailableDialog(
             Button(
                 onClick = onUpdate,
                 enabled = !isDownloading,
-                colors = ButtonDefaults.buttonColors(containerColor = ApsBlue)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text(
                     if (isDownloading) "Downloading " + downloadProgress + "%" else "Download",
@@ -2666,7 +2565,7 @@ private fun ToolHistoryTab(
         items(entries, key = { it.first.id }) { (entry, tool) ->
             Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable { onOpen(tool.screen) }) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(tool.icon, contentDescription = null, tint = ApsBlue, modifier = Modifier.size(28.dp))
+                    Icon(tool.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(tool.title, fontWeight = FontWeight.Bold)
