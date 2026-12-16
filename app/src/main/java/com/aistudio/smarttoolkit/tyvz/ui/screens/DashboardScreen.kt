@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -169,6 +170,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -295,7 +297,8 @@ enum class NavTab(val title: String, val selectedIcon: ImageVector, val unselect
 fun DashboardScreen(
     billingManager: BillingManager,
     onNavigateToTool: (AppScreen) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isActive: Boolean = true
 ) {
     val context = LocalContext.current
     val isPremium by billingManager.isPremium.collectAsState()
@@ -308,14 +311,18 @@ fun DashboardScreen(
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showProDialog by remember { mutableStateOf(false) }
 
-    // Preserve the selected bottom tab and each tab's scroll position when returning from tools.
-    var activeTab by rememberSaveable { mutableStateOf(NavTab.HOME) }
-    val homeListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    val categoriesListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    val favouritesListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    val historyListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    val profileListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    var selectedCategoryFilter by rememberSaveable { mutableStateOf(ToolCategory.ALL) }
+    var navigation by rememberSaveable(stateSaver = DashboardNavigation.Saver) {
+        mutableStateOf(DashboardNavigation())
+    }
+    val activeTab = navigation.activeTab
+    val homeSearchOpen = activeTab == NavTab.HOME && navigation.homePage == HomePage.SEARCH
+    val tabStates = rememberSaveableStateHolder()
+
+    // Only the foreground dashboard should intercept Back during a screen transition.
+    BackHandler(enabled = isActive && navigation.canGoBack) {
+        navigation = navigation.back()
+    }
+
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showCoffeeDialog by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -338,9 +345,6 @@ fun DashboardScreen(
         checkForUpdate()
     }
 
-    // Search query on Home / Categories
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var homeSearchOpen by rememberSaveable { mutableStateOf(false) }
     val savedHistory by preferencesManager.history.collectAsState()
     var confirmHistoryClear by remember { mutableStateOf(false) }
     if (confirmHistoryClear) {
@@ -1180,7 +1184,7 @@ fun DashboardScreen(
                 },
                 actions = {
                     if (activeTab == NavTab.HOME) {
-                        Button(onClick = { if (isPremium) activeTab = NavTab.PROFILE else showProDialog = true }, modifier = Modifier.padding(end = 8.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(12.dp)) {
+                        Button(onClick = { if (isPremium) navigation = navigation.select(NavTab.PROFILE) else showProDialog = true }, modifier = Modifier.padding(end = 8.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(12.dp)) {
                             Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp))
                             Text(if (isPremium) "PRO ACTIVE" else "REMOVE ADS", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
@@ -1222,7 +1226,7 @@ fun DashboardScreen(
                                 selected = isSelected,
                                 onClick = {
                                     HapticUtils.performClick(context)
-                                    activeTab = tab
+                                    navigation = navigation.select(tab)
                                 },
                                 icon = {
                                     Icon(tab.unselectedIcon, contentDescription = tab.title, modifier = Modifier.size(23.dp))
@@ -1267,73 +1271,70 @@ fun DashboardScreen(
                     }
                 }
                 Box(Modifier.weight(1f)) {
-            when (activeTab) {
-                NavTab.HOME -> HomeTabContent(
-                    listState = homeListState,
-                    allTools = visibleTools,
-                    isPremium = isPremium,
-                    onOpenPro = { showProDialog = true },
-                    recentTools = recentTools,
-                    preferencesManager = preferencesManager,
-                    onOpenHistory = { activeTab = NavTab.HISTORY },
-                    favoriteScreens = favoriteScreens,
-                    searchOpen = homeSearchOpen,
-                    onSearchOpenChange = { homeSearchOpen = it },
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
-                    onToggleFavorite = { screenName ->
-                        HapticUtils.performClick(context)
-                        preferencesManager.toggleFavorite(screenName)
-                    },
-                    onNavigateToTool = onNavigateToTool,
-                    onExploreCategories = { category -> selectedCategoryFilter = category; activeTab = NavTab.CATEGORIES }
-                )
+                    // Each tab and each category owns its vertical and horizontal list state.
+                    tabStates.SaveableStateProvider(navigation.stateKey) {
+                        when (activeTab) {
+                            NavTab.HOME -> HomeTabContent(
+                                page = navigation.homePage,
+                                onPageChange = { navigation = navigation.copy(homePage = it) },
+                                allTools = visibleTools,
+                                isPremium = isPremium,
+                                onOpenPro = { showProDialog = true },
+                                recentTools = recentTools,
+                                preferencesManager = preferencesManager,
+                                favoriteScreens = favoriteScreens,
+                                onToggleFavorite = { screenName ->
+                                    HapticUtils.performClick(context)
+                                    preferencesManager.toggleFavorite(screenName)
+                                },
+                                onNavigateToTool = onNavigateToTool,
+                                onExploreCategories = { navigation = navigation.openCategory(it) }
+                            )
 
-                NavTab.CATEGORIES -> CategoriesTabContent(
-                    listState = categoriesListState,
-                    selectedCategoryFilter = selectedCategoryFilter,
-                    onCategoryFilterChange = { selectedCategoryFilter = it },
-                    allTools = visibleTools,
-                    favoriteScreens = favoriteScreens,
-                    onToggleFavorite = { screenName ->
-                        HapticUtils.performClick(context)
-                        preferencesManager.toggleFavorite(screenName)
-                    },
-                    onNavigateToTool = onNavigateToTool
-                )
+                            NavTab.CATEGORIES -> CategoriesTabContent(
+                                selectedCategoryFilter = navigation.category,
+                                onCategoryFilterChange = { navigation = navigation.openCategory(it) },
+                                allTools = visibleTools,
+                                favoriteScreens = favoriteScreens,
+                                onToggleFavorite = { screenName ->
+                                    HapticUtils.performClick(context)
+                                    preferencesManager.toggleFavorite(screenName)
+                                },
+                                onNavigateToTool = onNavigateToTool
+                            )
 
-                NavTab.FAVOURITES -> FavoritesTabContent(
-                    listState = favouritesListState,
-                    favoriteTools = favoriteTools,
-                    onToggleFavorite = { screenName ->
-                        HapticUtils.performClick(context)
-                        preferencesManager.toggleFavorite(screenName)
-                    },
-                    onNavigateToTool = onNavigateToTool,
-                    onBrowseTools = { activeTab = NavTab.CATEGORIES }
-                )
+                            NavTab.FAVOURITES -> FavoritesTabContent(
+                                favoriteTools = favoriteTools,
+                                onToggleFavorite = { screenName ->
+                                    HapticUtils.performClick(context)
+                                    preferencesManager.toggleFavorite(screenName)
+                                },
+                                onNavigateToTool = onNavigateToTool,
+                                onBrowseTools = { navigation = navigation.openCategory(ToolCategory.ALL) }
+                            )
 
-                NavTab.HISTORY -> ToolHistoryTab(historyListState, visibleTools, preferencesManager, onNavigateToTool)
+                            NavTab.HISTORY -> ToolHistoryTab(visibleTools, preferencesManager, onNavigateToTool)
 
-                NavTab.PROFILE -> ProfileTabContent(
-                    listState = profileListState,
-                    language = appLanguage,
-                    isPremium = isPremium,
-                    isDark = isCurrentlyDark,
-                    onOpenPro = { showProDialog = true },
-                    onThemeChange = { preferencesManager.setThemeMode(if (isCurrentlyDark) ThemeMode.LIGHT else ThemeMode.DARK) },
-                    onLanguageChange = { preferencesManager.setLanguage(it) },
-                    onShareApp = { shareAppAction() },
-                    onPrivacyPolicy = {
-                        HapticUtils.performClick(context)
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://akhileshsavali18-beep.github.io/Smarttoolkit/privacy-policy.html"))) }
-                    },
-                    onCheckForUpdate = {
-                        HapticUtils.performClick(context)
-                        checkForUpdate(showNoUpdateMessage = true)
+                            NavTab.PROFILE -> ProfileTabContent(
+                                listState = rememberLazyListState(),
+                                language = appLanguage,
+                                isPremium = isPremium,
+                                isDark = isCurrentlyDark,
+                                onOpenPro = { showProDialog = true },
+                                onThemeChange = { preferencesManager.setThemeMode(if (isCurrentlyDark) ThemeMode.LIGHT else ThemeMode.DARK) },
+                                onLanguageChange = { preferencesManager.setLanguage(it) },
+                                onShareApp = { shareAppAction() },
+                                onPrivacyPolicy = {
+                                    HapticUtils.performClick(context)
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://akhileshsavali18-beep.github.io/Smarttoolkit/privacy-policy.html"))) }
+                                },
+                                onCheckForUpdate = {
+                                    HapticUtils.performClick(context)
+                                    checkForUpdate(showNoUpdateMessage = true)
+                                }
+                            )
+                        }
                     }
-                )
-            }
                 }
             }
         }
@@ -1356,18 +1357,14 @@ fun DashboardScreen(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun HomeTabContent(
-    listState: LazyListState,
+    page: HomePage,
+    onPageChange: (HomePage) -> Unit,
     allTools: List<ToolDefinition>,
     isPremium: Boolean,
     onOpenPro: () -> Unit,
     recentTools: List<ToolDefinition>,
     preferencesManager: AppPreferencesManager,
-    onOpenHistory: () -> Unit,
     favoriteScreens: Set<String>,
-    searchOpen: Boolean,
-    onSearchOpenChange: (Boolean) -> Unit,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onNavigateToTool: (AppScreen) -> Unit,
     onExploreCategories: (ToolCategory) -> Unit
@@ -1411,19 +1408,33 @@ private fun HomeTabContent(
             dismissButton = { TextButton(onClick = { editingQuick = false }) { Text("Cancel") } }
         )
     }
-    var recentPage by rememberSaveable { mutableStateOf(false) }
-    var recentQuery by rememberSaveable { mutableStateOf("") }
-    val recentPageListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    val searchPageListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    var searchFocusRequested by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(searchOpen) { if (!searchOpen) searchFocusRequested = false }
-    var confirmRecentClear by remember { mutableStateOf(false) }
+    // Keep the Home rows alive while showing Search or Recently Used.
+    val favourites = allTools.filter { it.screen.name in favoriteScreens }
+    val sections = buildList {
+        add("search")
+        add("pro")
+        add("featured")
+        if (favourites.isNotEmpty()) add("favourites")
+        add("quick")
+        if (recentTools.isNotEmpty()) add("recent")
+        add("categories")
+    }
+    val listState = rememberAnchoredListState(sections)
+    val featuredRow = rememberLazyListState()
+    val favouritesRow = rememberAnchoredListState(favourites.map { it.screen.name })
+    val quickRow = rememberLazyListState()
+    val recentRow = rememberLazyListState()
     val recentTimes by preferencesManager.recentTimes.collectAsState()
-    if (recentPage) {
-        BackHandler { recentPage = false }
+
+    if (page == HomePage.RECENT) {
+        var recentQuery by rememberSaveable { mutableStateOf("") }
+        // Opening a tool moves it to the front. Preserve the scroll offset in
+        // the reordered list instead of following the clicked tool to the top.
+        val recentPageListState = rememberSaveable(recentQuery, saver = LazyListState.Saver) { LazyListState() }
+        var confirmRecentClear by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { recentPage = false }) { Text("Back") }
+                TextButton(onClick = { onPageChange(HomePage.MAIN) }) { Text("Back") }
                 Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 IconButton(onClick = { confirmRecentClear = true }, enabled = recentTools.isNotEmpty()) { Icon(Icons.Default.DeleteSweep, "Clear recently used") }
             }
@@ -1448,21 +1459,24 @@ private fun HomeTabContent(
         if (confirmRecentClear) AlertDialog(onDismissRequest = { confirmRecentClear = false }, title = { Text("Clear recently used?") }, text = { Text("Saved results will not be deleted.") }, confirmButton = { TextButton(onClick = { preferencesManager.clearRecentTools(); confirmRecentClear = false }) { Text("Clear") } }, dismissButton = { TextButton(onClick = { confirmRecentClear = false }) { Text("Cancel") } })
         return
     }
-    if (searchOpen) {
-        BackHandler { onSearchOpenChange(false); onSearchQueryChange("") }
+    if (page == HomePage.SEARCH) {
+        var searchQuery by rememberSaveable { mutableStateOf("") }
+        var searchFocusRequested by rememberSaveable { mutableStateOf(false) }
+        val searchPageListState = rememberSaveable(searchQuery, saver = LazyListState.Saver) { LazyListState() }
+        val termsRow = rememberLazyListState()
         val focusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) { if (!searchFocusRequested) { focusRequester.requestFocus(); searchFocusRequested = true } }
         val query = searchQuery.trim()
         val results = allTools.filter { query.isEmpty() || it.title.contains(query, true) || it.description.contains(query, true) || it.category.title.contains(query, true) }
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-                OutlinedTextField(value = searchQuery, onValueChange = onSearchQueryChange,
+                OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it },
                     singleLine = true, placeholder = { Text("Search ${allTools.size} tools...", fontSize = 13.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Clear, "Clear search") } },
+                    trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Clear, "Clear search") } },
                     shape = RoundedCornerShape(28.dp), modifier = Modifier.weight(1f).focusRequester(focusRequester),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)))
-                TextButton(onClick = { onSearchOpenChange(false); onSearchQueryChange("") }) { Text("Cancel") }
+                TextButton(onClick = { onPageChange(HomePage.MAIN) }) { Text("Cancel") }
             }
             LazyColumn(modifier = Modifier.weight(1f), state = searchPageListState, contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (query.isEmpty() && recentSearches.isNotEmpty()) {
@@ -1471,8 +1485,8 @@ private fun HomeTabContent(
                             Text("RECENT SEARCHES", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
                             TextButton(onClick = { saveSearches(arrayListOf()) }) { Text("Clear") }
                         }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(recentSearches) { term -> TextButton(onClick = { onSearchQueryChange(term) }) { Text(term) } }
+                        LazyRow(state = termsRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(recentSearches) { term -> TextButton(onClick = { searchQuery = term }) { Text(term) } }
                         }
                     }
                 }
@@ -1526,10 +1540,10 @@ private fun HomeTabContent(
     }
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp), state = listState, modifier = Modifier.fillMaxSize()) {
-        item {
+        item(key = "search") {
             Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)),
-                modifier = Modifier.fillMaxWidth().clickable { onSearchOpenChange(true) }.testTag("home_search_bar")) {
+                modifier = Modifier.fillMaxWidth().clickable { onPageChange(HomePage.SEARCH) }.testTag("home_search_bar")) {
                 Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
@@ -1537,50 +1551,50 @@ private fun HomeTabContent(
                 }
             }
         }
-            item {
+            item(key = "pro") {
                 HomeProCard(isPremium = isPremium, onOpen = onOpenPro)
             }
-            item {
+            item(key = "featured") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Featured Tools", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     TextButton(onClick = { onExploreCategories(ToolCategory.ALL) }) { Text("View All (${allTools.size})") }
                 }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(allTools.take(6)) { tool ->
+                LazyRow(state = featuredRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(allTools.take(6), key = { it.screen.name }) { tool ->
                         RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
                     }
                 }
             }
-            if (allTools.any { it.screen.name in favoriteScreens }) {
-                item {
+            if (favourites.isNotEmpty()) {
+                item(key = "favourites") {
                     Text("Favourites", fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(allTools.filter { it.screen.name in favoriteScreens }) { tool ->
+                    LazyRow(state = favouritesRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(favourites, key = { it.screen.name }) { tool ->
                             RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
                         }
                     }
                 }
             }
-            item {
+            item(key = "quick") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Quick Access", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     TextButton(onClick = { draftQuick = quickIds.toList(); editingQuick = true }) { Text("Edit") }
                 }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(quickIds.mapNotNull { id -> allTools.firstOrNull { it.screen.name == id } }) { tool ->
+                LazyRow(state = quickRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(quickIds.mapNotNull { id -> allTools.firstOrNull { it.screen.name == id } }, key = { it.screen.name }) { tool ->
                         RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
                     }
                 }
             }
             if (recentTools.isNotEmpty()) {
-                item {
+                item(key = "recent") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { recentQuery = ""; recentPage = true }) { Text("View All") }
+                        TextButton(onClick = { onPageChange(HomePage.RECENT) }) { Text("View All") }
                     }
                     Spacer(Modifier.height(8.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(state = recentRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(recentTools.distinctBy { it.screen }.take(6)) { tool ->
                             val time = recentTimes[tool.screen.name]
                             val subtitle = time?.let { if (System.currentTimeMillis() - it < 60_000L) "Just now" else android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() }
@@ -1589,7 +1603,7 @@ private fun HomeTabContent(
                     }
                 }
             }
-            item {
+            item(key = "categories") {
                 Text("CATEGORIES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 allTools.groupBy { it.category }.entries.toList().chunked(2).forEach { pair ->
@@ -1627,7 +1641,6 @@ private fun HomeTabContent(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun CategoriesTabContent(
-    listState: LazyListState,
     selectedCategoryFilter: ToolCategory,
     onCategoryFilterChange: (ToolCategory) -> Unit,
     allTools: List<ToolDefinition>,
@@ -1636,11 +1649,12 @@ private fun CategoriesTabContent(
     onNavigateToTool: (AppScreen) -> Unit
 ) {
     val context = LocalContext.current
-    // Show every real category (11) in the Categories tab.
-    // ALL is rendered separately as the first "All Categories" chip.
+    // All Categories occupies slot zero in the filter row.
     val categories = remember {
         ToolCategory.values().filter { it != ToolCategory.ALL && it in V1_VISIBLE_CATEGORIES }
     }
+    val listState = rememberLazyListState()
+    val filterRow = rememberLazyListState(initialFirstVisibleItemIndex = categories.indexOf(selectedCategoryFilter) + 1)
     val displayedTools = remember(selectedCategoryFilter, allTools) {
         if (selectedCategoryFilter == ToolCategory.ALL) {
             allTools
@@ -1656,8 +1670,9 @@ private fun CategoriesTabContent(
         modifier = Modifier.fillMaxSize()
     ) {
         // Filter Chips Bar
-        item {
+        item(key = "filters") {
             LazyRow(
+                state = filterRow,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1677,7 +1692,7 @@ private fun CategoriesTabContent(
                     )
                 }
 
-                items(categories) { cat ->
+                items(categories, key = { it.name }) { cat ->
                     FilterChip(
                         selected = selectedCategoryFilter == cat,
                         onClick = {
@@ -1707,7 +1722,7 @@ private fun CategoriesTabContent(
                 )
             }
 
-            items(displayedTools) { tool ->
+            items(displayedTools, key = { it.screen.name }) { tool ->
                 val isFav = favoriteScreens.contains(tool.screen.name)
                 DashboardToolCard(
                     tool = tool,
@@ -1733,11 +1748,11 @@ private fun CategoriesTabContent(
             // Grouped By Categories without inner banner card
             categories.forEach { cat ->
                 val groupTools = allTools.filter { it.category == cat }
-                if (groupTools.isNotEmpty()) item {
+                if (groupTools.isNotEmpty()) item(key = "group/${cat.name}") {
                     Text("${cat.title} (${groupTools.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
 
-                items(groupTools) { tool ->
+                items(groupTools, key = { it.screen.name }) { tool ->
                     val isFav = favoriteScreens.contains(tool.screen.name)
                     DashboardToolCard(
                         tool = tool,
@@ -1759,13 +1774,13 @@ private fun CategoriesTabContent(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun FavoritesTabContent(
-    listState: LazyListState,
     favoriteTools: List<ToolDefinition>,
     onToggleFavorite: (String) -> Unit,
     onNavigateToTool: (AppScreen) -> Unit,
     onBrowseTools: () -> Unit
 ) {
     val context = LocalContext.current
+    val listState = rememberAnchoredListState(listOf("favourites_header") + favoriteTools.map { it.screen.name })
 
     LazyColumn(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 80.dp),
@@ -1773,7 +1788,7 @@ private fun FavoritesTabContent(
         state = listState,
         modifier = Modifier.fillMaxSize()
     ) {
-        item {
+        item(key = "favourites_header") {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -1854,7 +1869,7 @@ private fun FavoritesTabContent(
                 }
             }
         } else {
-            items(favoriteTools) { tool ->
+            items(favoriteTools, key = { it.screen.name }) { tool ->
                 DashboardToolCard(
                     tool = tool,
                     isFavorite = true,
@@ -2538,7 +2553,6 @@ fun MainDashboardScreen(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ToolHistoryTab(
-    listState: LazyListState,
     tools: List<ToolDefinition>,
     preferences: AppPreferencesManager,
     onOpen: (AppScreen) -> Unit
@@ -2550,9 +2564,10 @@ private fun ToolHistoryTab(
     var query by rememberSaveable { mutableStateOf("") }
     val entries = history.mapNotNull { entry -> tools.firstOrNull { it.screen.name == entry.screen }?.let { entry to it } }
         .filter { it.second.title.contains(query.trim(), ignoreCase = true) || it.first.result.contains(query.trim(), ignoreCase = true) }
+    val listState = rememberAnchoredListState(listOf("history_header") + entries.map { it.first.id }, query)
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
+        item(key = "history_header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Save calculation history", modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = enabled, onCheckedChange = { preferences.setHistoryEnabled(it) })

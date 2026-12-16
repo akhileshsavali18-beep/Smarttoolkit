@@ -14,11 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.aistudio.smarttoolkit.tyvz.analytics.AppAnalytics
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.model.AppScreen
@@ -103,22 +106,33 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
         }
     }
 
-    var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }
-    // Keep each screen's Compose state (including Dashboard tab/scroll position)
-    // alive while navigating to another screen, so Back returns to the exact place.
+    var currentScreen by rememberSaveable { mutableStateOf(AppScreen.SPLASH) }
     val saveableStateHolder = rememberSaveableStateHolder()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val clearInput: () -> Unit = {
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+    }
 
-    LaunchedEffect(currentScreen) {
-        if (currentScreen != AppScreen.SPLASH && currentScreen != AppScreen.DASHBOARD) {
-            AppAnalytics.logToolOpened(context, currentScreen.name)
-            com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context).recordRecentTool(currentScreen.name)
+    // The outgoing dashboard can still receive taps while the tool slides in.
+    // Record a visit only when we actually navigate, never on activity recreation.
+    val openTool: (AppScreen) -> Unit = { tool ->
+        if (currentScreen == AppScreen.DASHBOARD) {
+            clearInput()
+            currentScreen = tool
+            AppAnalytics.logToolOpened(context, tool.name)
+            com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context).recordRecentTool(tool.name)
         }
     }
-
-    // Intercept back button when inside a tool screen to return to dashboard
-    BackHandler(enabled = currentScreen != AppScreen.DASHBOARD && currentScreen != AppScreen.SPLASH) {
+    val backToDashboard: () -> Unit = {
+        clearInput()
         currentScreen = AppScreen.DASHBOARD
     }
+    BackHandler(
+        enabled = currentScreen != AppScreen.DASHBOARD && currentScreen != AppScreen.SPLASH,
+        onBack = backToDashboard
+    )
 
     Surface(modifier = modifier.fillMaxSize()) {
         AnimatedContent(
@@ -147,213 +161,214 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
 
                 AppScreen.DASHBOARD -> DashboardScreen(
                     billingManager = billingManager,
-                    onNavigateToTool = { newScreen -> currentScreen = newScreen }
+                    onNavigateToTool = openTool,
+                    isActive = currentScreen == AppScreen.DASHBOARD
                 )
 
                 // Image & Doc Tools
                 AppScreen.PHOTO_COMPRESSOR -> PhotoCompressorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD },
+                    onBack = backToDashboard,
                     billingManager = billingManager
                 )
                 AppScreen.IMAGE_RESIZER -> ImageResizerScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD },
+                    onBack = backToDashboard,
                     billingManager = billingManager
                 )
-                AppScreen.IMAGE_CROPPER -> ImageEditorScreen(title = "Image Cropper", onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.IMAGE_CONVERTER -> ImageEditorScreen(title = "Image Converter", onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.IMAGE_ROTATE -> ImageEditorScreen(title = "Image Rotate", onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.IMAGE_FLIP -> ImageEditorScreen(title = "Image Flip", onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.IMAGE_WATERMARK -> AdvancedImageScreen(title = "Image Watermark", onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.IMAGE_METADATA_VIEWER -> AdvancedImageScreen(title = "Image Metadata Viewer", onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.IMAGE_METADATA_REMOVER -> AdvancedImageScreen(title = "Image Metadata Remover", onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.IMAGE_MERGER -> AdvancedImageScreen(title = "Image Merger", onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_UNLOCK -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfUnlockScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_PROTECT -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfProtectScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_WATERMARK -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfWatermarkScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_REORDER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfReorderScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_ROTATE -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfRotateScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_EXTRACTOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfExtractScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_COMPRESSOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfCompressScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_TO_IMAGE -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfToImageScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_SPLITTER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfSplitScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.PDF_MERGER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfMergeScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.IMAGE_CROPPER -> ImageEditorScreen(title = "Image Cropper", onBack = backToDashboard)
+                AppScreen.IMAGE_CONVERTER -> ImageEditorScreen(title = "Image Converter", onBack = backToDashboard)
+                AppScreen.IMAGE_ROTATE -> ImageEditorScreen(title = "Image Rotate", onBack = backToDashboard)
+                AppScreen.IMAGE_FLIP -> ImageEditorScreen(title = "Image Flip", onBack = backToDashboard)
+                AppScreen.IMAGE_WATERMARK -> AdvancedImageScreen(title = "Image Watermark", onBack = backToDashboard)
+                AppScreen.IMAGE_METADATA_VIEWER -> AdvancedImageScreen(title = "Image Metadata Viewer", onBack = backToDashboard)
+                AppScreen.IMAGE_METADATA_REMOVER -> AdvancedImageScreen(title = "Image Metadata Remover", onBack = backToDashboard)
+                AppScreen.IMAGE_MERGER -> AdvancedImageScreen(title = "Image Merger", onBack = backToDashboard)
+                AppScreen.PDF_UNLOCK -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfUnlockScreen(onBack = backToDashboard)
+                AppScreen.PDF_PROTECT -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfProtectScreen(onBack = backToDashboard)
+                AppScreen.PDF_WATERMARK -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfWatermarkScreen(onBack = backToDashboard)
+                AppScreen.PDF_REORDER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfReorderScreen(onBack = backToDashboard)
+                AppScreen.PDF_ROTATE -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfRotateScreen(onBack = backToDashboard)
+                AppScreen.PDF_EXTRACTOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfExtractScreen(onBack = backToDashboard)
+                AppScreen.PDF_COMPRESSOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfCompressScreen(onBack = backToDashboard)
+                AppScreen.PDF_TO_IMAGE -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfToImageScreen(onBack = backToDashboard)
+                AppScreen.PDF_SPLITTER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfSplitScreen(onBack = backToDashboard)
+                AppScreen.PDF_MERGER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfMergeScreen(onBack = backToDashboard)
                 AppScreen.IMAGE_TO_PDF -> ImageToPdfScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD },
+                    onBack = backToDashboard,
                     billingManager = billingManager
                 )
 
                 // Financial & Utility Tools
                 AppScreen.GST_CALCULATOR -> GstCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.LOAN_EMI_CALCULATOR -> LoanEmiScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.AGE_CALCULATOR -> AgeCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.SPLIT_BILL -> SplitBillScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD },
+                    onBack = backToDashboard,
                     billingManager = billingManager
                 )
                 AppScreen.DISCOUNT_CALCULATOR -> DiscountCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Daily Quick Tools
-                AppScreen.SCAN_HISTORY -> com.aistudio.smarttoolkit.tyvz.ui.screens.ScanHistoryScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.CONTACT_QR_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.ContactQrScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.QR_IMAGE_SCANNER -> com.aistudio.smarttoolkit.tyvz.ui.screens.QrImageScannerScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.WIFI_QR_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.WifiQrScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.BARCODE_SCANNER -> com.aistudio.smarttoolkit.tyvz.ui.screens.BarcodeScannerScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
-                AppScreen.BARCODE_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.BarcodeGeneratorScreen(onBack = { currentScreen = AppScreen.DASHBOARD })
+                AppScreen.SCAN_HISTORY -> com.aistudio.smarttoolkit.tyvz.ui.screens.ScanHistoryScreen(onBack = backToDashboard)
+                AppScreen.CONTACT_QR_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.ContactQrScreen(onBack = backToDashboard)
+                AppScreen.QR_IMAGE_SCANNER -> com.aistudio.smarttoolkit.tyvz.ui.screens.QrImageScannerScreen(onBack = backToDashboard)
+                AppScreen.WIFI_QR_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.WifiQrScreen(onBack = backToDashboard)
+                AppScreen.BARCODE_SCANNER -> com.aistudio.smarttoolkit.tyvz.ui.screens.BarcodeScannerScreen(onBack = backToDashboard)
+                AppScreen.BARCODE_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.BarcodeGeneratorScreen(onBack = backToDashboard)
                 AppScreen.QR_CODE_TOOL -> QrToolScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD },
+                    onBack = backToDashboard,
                     billingManager = billingManager
                 )
                 AppScreen.NOTES_COUNTER -> NotesCounterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD },
+                    onBack = backToDashboard,
                     billingManager = billingManager
                 )
                 AppScreen.BMI_CALCULATOR -> BmiCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.UNIT_CONVERTER -> UnitConverterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.TALLY_COUNTER -> TallyCounterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 2: Finance & Math
                 AppScreen.PERCENTAGE_CALCULATOR -> PercentageCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.PROFIT_LOSS_CALCULATOR -> ProfitLossCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.CGPA_PERCENTAGE_CALCULATOR -> CgpaCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.FUEL_COST_PLANNER -> FuelCostScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 2: Daily Utilities & Device Sensors
                 AppScreen.COMPASS_TOOL -> CompassScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.BUBBLE_LEVEL -> BubbleLevelScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.DAY_FINDER -> DayFinderScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.WORLD_CLOCK -> WorldClockScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 2: Health & Fitness
                 AppScreen.IDEAL_BODY_WEIGHT -> IdealWeightScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.BODY_FAT_ESTIMATOR -> BodyFatScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.BREATHING_EXERCISE -> BreathingExerciseScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.HEART_RATE_ZONES -> HeartRateZonesScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 2: Science & Converters
                 AppScreen.AREA_CONVERTER -> AreaConverterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.DATA_STORAGE_CONVERTER -> DataConverterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.ROMAN_NUMERAL_CONVERTER -> RomanNumeralScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 3: Text & Developer Utilities
                 AppScreen.BASE64_TOOL -> Base64ToolScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.URL_ENCODER_TOOL -> UrlEncoderScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.NUMBER_BASE_CONVERTER -> NumberBaseConverterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.MORSE_CODE_TOOL -> MorseCodeScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 3: Daily Utilities & Decision Makers
                 AppScreen.DECISION_MAKER -> DecisionMakerScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.EVENT_COUNTDOWN -> EventCountdownScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.SCREEN_LIGHT -> ScreenLightScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.SOUND_METER -> SoundMeterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 3: Math & Academic Utilities
                 AppScreen.PRIME_FACTOR_FINDER -> PrimeFactorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.SPEED_CONVERTER -> SpeedConverterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.INFLATION_CALCULATOR -> InflationCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.TIP_CALCULATOR -> TipCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 4: Text & Utility (Media & Documents)
                 AppScreen.REVERSE_TEXT_TOOL -> ReverseTextScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.DUPLICATE_LINE_REMOVER -> DuplicateRemoverScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.URL_SLUG_GENERATOR -> UrlSlugGeneratorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 4: Math & Daily Utility (Finance & Shopping)
                 AppScreen.ASPECT_RATIO_CALCULATOR -> AspectRatioScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.MULTIPLICATION_TABLE -> MultiplicationTableScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.FACTORIAL_EVEN_ODD -> FactorialEvenOddScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
 
                 // Batch 4: Daily Utilities & Sensors (Daily Utilities)
                 AppScreen.LEAP_YEAR_CHECKER -> LeapYearScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.DEAD_PIXEL_TESTER -> DeadPixelTesterScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.SLEEP_CYCLE_CALCULATOR -> SleepCycleCalculatorScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
                 AppScreen.WHITEBOARD_SIGNATURE_PAD -> WhiteboardScreen(
-                    onBack = { currentScreen = AppScreen.DASHBOARD }
+                    onBack = backToDashboard
                 )
             }
                 }
