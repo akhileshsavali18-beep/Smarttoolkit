@@ -2,31 +2,25 @@ package com.aistudio.smarttoolkit.tyvz.ads
 
 import android.app.Activity
 import android.content.Context
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material.icons.filled.Close
+import com.aistudio.smarttoolkit.tyvz.ui.components.ProBadge
+import com.aistudio.smarttoolkit.tyvz.ui.components.ProBenefits
+import com.aistudio.smarttoolkit.tyvz.ui.components.ProAction
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -152,120 +146,53 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
     } }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProOfferPopup(onDismiss: () -> Unit, onBuy: () -> Unit, onContinue: () -> Unit) {
-    val gold = Color(0xFFFFD675)
-    val ink = Color(0xFF101931)
-    val buttonShape = RoundedCornerShape(16.dp)
-    Dialog(
+    val colors = MaterialTheme.colorScheme
+    val height = LocalConfiguration.current.screenHeightDp.dp
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.background,
+        contentColor = colors.onBackground,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        dragHandle = null
     ) {
-        Surface(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
-                .widthIn(max = 384.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = ink,
-            contentColor = Color.White,
-            border = BorderStroke(1.dp, Brush.linearGradient(
-                listOf(gold, Color(0xFF536182), Color(0xFFAA8038))
-            )),
-            shadowElevation = 12.dp
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = height * 0.5f, max = height * 0.9f)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier.background(Brush.verticalGradient(
-                    listOf(Color(0xFF193B74), Color(0xFF101F40), ink)
-                )).verticalScroll(rememberScrollState()).padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                ProMedallion(gold)
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("APS TOOLS", color = Color.White, fontSize = 13.sp,
-                        letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(7.dp))
-                    Text("PRO", color = ink, fontSize = 11.sp, lineHeight = 15.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 0.7.sp,
-                        modifier = Modifier.background(gold, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp))
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("Go ad-free", fontSize = 28.sp, lineHeight = 34.sp, color = Color.White,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(6.dp))
-                Text("Remove banners and full-screen ads across all your tools.",
-                    color = Color(0xFFCDD9F0), fontSize = 14.sp, lineHeight = 21.sp,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
-                Spacer(Modifier.height(22.dp))
-                Button(
-                    onClick = onBuy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        .background(Brush.horizontalGradient(listOf(Color(0xFFFFE398),
-                            Color(0xFFFFB732))), buttonShape).testTag("offer_buy_pro"),
-                    shape = buttonShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = ink),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
-                ) {
-                    Text("Buy PRO", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(10.dp))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(19.dp))
-                }
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = onContinue,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("offer_continue_ads"),
-                    shape = buttonShape,
-                    border = BorderStroke(1.dp, Color(0xFF708CB8)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFF192D50), contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
-                ) {
-                    Icon(Icons.Default.PlayArrow, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Continue with Ads", fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.size(40.dp, 4.dp).background(colors.onSurface.copy(alpha = 0.2f), CircleShape))
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Box(Modifier.weight(1f)) { ProBadge() }
+                IconButton(onClick = onDismiss, modifier = Modifier.testTag("close_pro_offer")) {
+                    Box(Modifier.size(38.dp).background(colors.onSurface.copy(alpha = 0.07f), CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Close, "Close", Modifier.size(21.dp))
+                    }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ProMedallion(gold: Color) {
-    Box(Modifier.fillMaxWidth().height(94.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            drawCircle(Brush.radialGradient(listOf(gold.copy(alpha = 0.26f), Color.Transparent),
-                center = center, radius = 64.dp.toPx()), radius = 64.dp.toPx())
-            fun glint(dx: Float, dy: Float, radius: Float) {
-                val x = center.x + dx.dp.toPx()
-                val y = center.y + dy.dp.toPx()
-                val r = radius.dp.toPx()
-                drawPath(Path().apply {
-                    moveTo(x, y - r)
-                    lineTo(x + r * 0.22f, y - r * 0.22f)
-                    lineTo(x + r * 0.78f, y)
-                    lineTo(x + r * 0.22f, y + r * 0.22f)
-                    lineTo(x, y + r)
-                    lineTo(x - r * 0.22f, y + r * 0.22f)
-                    lineTo(x - r * 0.78f, y)
-                    lineTo(x - r * 0.22f, y - r * 0.22f)
-                    close()
-                }, gold)
+            Spacer(Modifier.height(12.dp))
+            Text("Keep your tools ad-free", Modifier.fillMaxWidth(),
+                fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(5.dp))
+            Text("Remove ads across APS Tools with one plan.", Modifier.fillMaxWidth(),
+                fontSize = 14.sp, lineHeight = 19.sp, color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(16.dp))
+            ProBenefits(compact = true)
+            Spacer(Modifier.height(18.dp))
+            ProAction("Explore PRO plans", onBuy, "offer_buy_pro")
+            TextButton(onClick = onContinue,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("offer_continue_ads")) {
+                Text("Continue with Ads", textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
-            glint(-59f, -11f, 7f)
-            glint(57f, 12f, 5f)
-            glint(47f, -24f, 4f)
-            drawCircle(gold, 1.6.dp.toPx(), center + Offset((-49).dp.toPx(), 19.dp.toPx()))
-        }
-        Box(Modifier.size(78.dp).background(gold.copy(alpha = 0.15f), CircleShape),
-            contentAlignment = Alignment.Center) {
-            Box(Modifier.size(66.dp).background(Brush.linearGradient(listOf(
-                Color(0xFFFFF1B7), gold, Color(0xFFFFA721)
-            )), CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.WorkspacePremium, null, tint = Color(0xFF172746),
-                    modifier = Modifier.size(40.dp))
-            }
+            Spacer(Modifier.height(6.dp))
         }
     }
 }
