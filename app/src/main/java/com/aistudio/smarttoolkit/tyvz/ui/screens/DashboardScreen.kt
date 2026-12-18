@@ -157,7 +157,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -326,8 +325,6 @@ fun DashboardScreen(
         navigation = navigation.back()
     }
 
-    var showPrivacyDialog by remember { mutableStateOf(false) }
-    var showCoffeeDialog by remember { mutableStateOf(false) }
     // Dismissing the prompt must not clear the update badge in Settings.
     var availableVersion by rememberSaveable { mutableStateOf<String?>(null) }
     var checkedOnLaunch by rememberSaveable { mutableStateOf(false) }
@@ -471,7 +468,7 @@ fun DashboardScreen(
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = accents.amber,
                 testTag = "tool_card_image_metadata_remover",
-                summary = "Remove image data."
+                summary = "Strip metadata."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_MERGER,
@@ -621,7 +618,7 @@ fun DashboardScreen(
                 category = ToolCategory.QR_SCANNER,
                 accentColor = accents.purple,
                 testTag = "tool_card_qr_image_scanner",
-                summary = "Read a QR from a photo."
+                summary = "Scan a QR image."
             ),
             ToolDefinition(
                 screen = AppScreen.WIFI_QR_GENERATOR,
@@ -661,7 +658,7 @@ fun DashboardScreen(
                 category = ToolCategory.QR_SCANNER,
                 accentColor = accents.indigo,
                 testTag = "tool_card_qr",
-                summary = "Create or read a QR."
+                summary = "Create or scan."
             ),
 
             // Category 2: Finance & Shopping (4 tools)
@@ -745,7 +742,7 @@ fun DashboardScreen(
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = accents.violet,
                 testTag = "tool_card_tally",
-                summary = "Count taps and laps."
+                summary = "Count with a tap."
             ),
 
             // Batch 2: Finance & Math (4 tools)
@@ -777,7 +774,7 @@ fun DashboardScreen(
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.indigo,
                 testTag = "tool_card_cgpa",
-                summary = "Convert grade points."
+                summary = "Convert CGPA."
             ),
             ToolDefinition(
                 screen = AppScreen.FUEL_COST_PLANNER,
@@ -829,7 +826,7 @@ fun DashboardScreen(
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = accents.teal,
                 testTag = "tool_card_world_clock",
-                summary = "Compare local times."
+                summary = "Compare times."
             ),
 
             // Batch 2: Health & Fitness (4 tools)
@@ -915,7 +912,7 @@ fun DashboardScreen(
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.slate,
                 testTag = "tool_card_notes_counter",
-                summary = "Count words and letters."
+                summary = "Count words and characters."
             ),
 
             // Batch 3: Text & Developer Utilities (4 tools)
@@ -1011,7 +1008,7 @@ fun DashboardScreen(
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.green,
                 testTag = "tool_card_prime_factor",
-                summary = "Find factors of a number."
+                summary = "Find factors."
             ),
             ToolDefinition(
                 screen = AppScreen.SPEED_CONVERTER,
@@ -1031,7 +1028,7 @@ fun DashboardScreen(
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.rose,
                 testTag = "tool_card_inflation_calc",
-                summary = "Estimate future costs."
+                summary = "Forecast prices."
             ),
             ToolDefinition(
                 screen = AppScreen.TIP_CALCULATOR,
@@ -1105,7 +1102,7 @@ fun DashboardScreen(
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.teal,
                 testTag = "tool_card_factorial_even_odd",
-                summary = "Check a number."
+                summary = "Test odd or even."
             ),
 
             // Batch 4: Daily Utilities & Sensors (Daily Utilities) (3 tools)
