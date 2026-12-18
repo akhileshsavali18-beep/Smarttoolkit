@@ -9,6 +9,7 @@ on:
       - "*.jpg"
       - "*.jpeg"
       - "*.webp"
+      - "app-ads.txt"
       - ".nojekyll"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
