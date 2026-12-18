@@ -2,343 +2,270 @@ package com.aistudio.smarttoolkit.tyvz.ads
 
 import android.app.Activity
 import android.content.Context
-import android.util.Log
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import android.os.SystemClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.unity3d.mediation.LevelPlay
-import com.unity3d.mediation.LevelPlayAdError
-import com.unity3d.mediation.LevelPlayAdInfo
-import com.unity3d.mediation.LevelPlayAdSize
-import com.unity3d.mediation.banner.LevelPlayBannerAdView
-import com.unity3d.mediation.banner.LevelPlayBannerAdViewListener
-import com.unity3d.mediation.LevelPlayInitError
-import com.unity3d.mediation.LevelPlayInitListener
-import com.unity3d.mediation.LevelPlayInitRequest
-import com.unity3d.mediation.interstitial.LevelPlayInterstitialAd
-import com.unity3d.mediation.interstitial.LevelPlayInterstitialAdListener
-import com.unity3d.mediation.rewarded.LevelPlayReward
-import com.unity3d.mediation.rewarded.LevelPlayRewardedAd
-import com.unity3d.mediation.rewarded.LevelPlayRewardedAdListener
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aistudio.smarttoolkit.tyvz.BuildConfig
+import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
+import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.gms.ads.rewarded.RewardedAd
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
+// The preview never requests production inventory. Release builds are disabled.
 object AdManager {
-    private const val TAG = "AdManager"
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var initializing = false
+    internal var ready by mutableStateOf(false)
+        private set
+    internal var status by mutableStateOf("Waiting for privacy check…")
+        private set
+    internal var bannerStatus by mutableStateOf("Waiting")
+    internal var busy by mutableStateOf(false)
+        private set
+    private var interstitial: InterstitialAd? = null
+    private var loadedAt = 0L
+    private var lastShown: Long? = null
+    internal var loading by mutableStateOf(false)
+        private set
+    internal var available by mutableStateOf(false)
+        private set
 
-    @Volatile private var initialized = false
-    @Volatile private var initializing = false
-    private val _isInitialized = MutableStateFlow(false)
-    val isInitialized = _isInitialized.asStateFlow()
+    private fun allowed(context: Context) = BuildConfig.DEBUG &&
+        ConsentManager.canRequestAdsNow() &&
+        !BillingManager.getInstance(context.applicationContext).isPremium.value
 
-    private var interstitialAd: LevelPlayInterstitialAd? = null
-    private var rewardedAd: LevelPlayRewardedAd? = null
-    private var interstitialLoading = false
-    private var rewardedLoading = false
-    private var pendingRewardCallback: ((Int, String) -> Unit)? = null
-    private var pendingDismissCallback: (() -> Unit)? = null
-    private var pendingFailureCallback: ((String) -> Unit)? = null
-
-    fun isInitializedForBanner(): Boolean = initialized
+    private fun canShow(activity: Activity) = !activity.isFinishing && !activity.isDestroyed &&
+        activity.hasWindowFocus() && allowed(activity)
 
     fun initialize(context: Context) {
-        if (!ConsentManager.canRequestAdsNow()) {
-            Log.d(TAG, "Waiting for privacy consent before LevelPlay initialization")
-            return
-        }
-        if (initialized || initializing) return
-
+        if (!allowed(context) || initializing || ready) return
         initializing = true
-        try {
-            val request = LevelPlayInitRequest.Builder(AdConfig.APP_KEY).build()
-            LevelPlay.init(context.applicationContext, request, object : LevelPlayInitListener {
-                override fun onInitSuccess(configuration: com.unity3d.mediation.LevelPlayConfiguration) {
-                    initializing = false
-                    initialized = true
-                    _isInitialized.value = true
-                    Log.d(TAG, "LevelPlay initialized")
-                    createInterstitialAd()
-                    createRewardedAd()
+        status = "Starting Google Mobile Ads…"
+        val app = context.applicationContext
+        scope.launch(Dispatchers.IO) {
+            try {
+                MobileAds.initialize(app) {
+                    scope.launch {
+                        initializing = false
+                        ready = true
+                        status = "Test mode ready"
+                        preload(app)
+                    }
                 }
-
-                override fun onInitFailed(error: LevelPlayInitError) {
+            } catch (e: Exception) {
+                scope.launch {
                     initializing = false
-                    initialized = false
-                    _isInitialized.value = false
-                    Log.e(TAG, "LevelPlay initialization failed: $error")
+                    status = "Could not start ads. Check your connection and retry."
+                }
+            }
+        }
+    }
+
+    internal fun preload(context: Context) {
+        if (!ready || loading || !allowed(context)) return
+        if (interstitial != null && SystemClock.elapsedRealtime() - loadedAt < 55 * 60_000L) return
+        interstitial = null
+        available = false
+        loading = true
+        InterstitialAd.load(context.applicationContext, AdConfig.INTERSTITIAL_AD_ID,
+            AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    interstitial = ad
+                    loadedAt = SystemClock.elapsedRealtime()
+                    loading = false
+                    available = true
+                }
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    loading = false
+                    status = "Interstitial failed (${error.code}). Tap to retry."
                 }
             })
-        } catch (error: Throwable) {
-            initializing = false
-            Log.e(TAG, "LevelPlay initialization error", error)
+    }
+
+    private fun callbacks(onClosed: () -> Unit) = object : FullScreenContentCallback() {
+        override fun onAdDismissedFullScreenContent() {
+            busy = false
+            onClosed()
+        }
+        override fun onAdFailedToShowFullScreenContent(error: AdError) {
+            busy = false
+            status = "Could not show test ad (${error.code})."
         }
     }
 
-    private fun createInterstitialAd() {
-        if (!initialized || interstitialAd != null) return
-        val ad = LevelPlayInterstitialAd(AdConfig.INTERSTITIAL_AD_ID)
-        ad.setListener(object : LevelPlayInterstitialAdListener {
-            override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
-                interstitialLoading = false
-                Log.d(TAG, "Interstitial loaded")
-            }
-
-            override fun onAdLoadFailed(error: LevelPlayAdError) {
-                interstitialLoading = false
-                Log.w(TAG, "Interstitial load failed: $error")
-            }
-
-            override fun onAdDisplayed(adInfo: LevelPlayAdInfo) = Unit
-
-            override fun onAdDisplayFailed(error: LevelPlayAdError, adInfo: LevelPlayAdInfo) {
-                Log.w(TAG, "Interstitial display failed: $error")
-                pendingFailureCallback?.invoke(error.toString())
-                pendingFailureCallback = null
-                pendingDismissCallback?.invoke()
-                pendingDismissCallback = null
-                loadInterstitialAd()
-            }
-
-            override fun onAdClicked(adInfo: LevelPlayAdInfo) = Unit
-
-            override fun onAdClosed(adInfo: LevelPlayAdInfo) {
-                pendingDismissCallback?.invoke()
-                pendingDismissCallback = null
-                pendingFailureCallback = null
-                loadInterstitialAd()
-            }
-
-            override fun onAdInfoChanged(adInfo: LevelPlayAdInfo) = Unit
-        })
-        interstitialAd = ad
-        loadInterstitialAd()
+    // Existing tool actions never wait for a download or a retry.
+    fun showInterstitialAd(activity: Activity, isPremium: Boolean, onAdDismissed: () -> Unit = {}) {
+        if (isPremium || !ready || !canShow(activity) || busy) return
+        if (lastShown?.let { SystemClock.elapsedRealtime() - it < 90_000L } == true) return
+        presentInterstitial(activity, onAdDismissed)
     }
 
-    fun loadInterstitialAd(context: Context? = null) {
-        if (!initialized) {
-            context?.let(::initialize)
-            return
+    internal fun presentInterstitial(activity: Activity, done: () -> Unit = {}) {
+        if (busy || !canShow(activity)) return
+        preload(activity)
+        val ad = interstitial ?: return
+        interstitial = null
+        available = false
+        busy = true
+        lastShown = SystemClock.elapsedRealtime()
+        val app = activity.applicationContext
+        ad.fullScreenContentCallback = callbacks {
+            status = "Interstitial dismissed"
+            done()
+            preload(app)
         }
-        val ad = interstitialAd ?: run {
-            createInterstitialAd()
-            return
-        }
-        if (ad.isAdReady() || interstitialLoading) return
-        interstitialLoading = true
-        try {
-            ad.loadAd()
-        } catch (error: Throwable) {
-            interstitialLoading = false
-            Log.w(TAG, "Could not load interstitial", error)
-        }
+        ad.show(activity)
     }
 
-    fun showInterstitialAd(
-        activity: Activity,
-        isPremium: Boolean,
-        onAdDismissed: () -> Unit = {},
-        onAdFailed: ((String) -> Unit)? = null
-    ) {
-        if (isPremium) {
-            onAdDismissed()
-            return
-        }
-        val ad = interstitialAd
-        if (ad == null || !ad.isAdReady()) {
-            loadInterstitialAd(activity)
-            onAdDismissed()
-            return
-        }
-        pendingDismissCallback = onAdDismissed
-        pendingFailureCallback = onAdFailed
-        try {
-            ad.showAd(activity)
-        } catch (error: Throwable) {
-            pendingDismissCallback = null
-            pendingFailureCallback = null
-            onAdFailed?.invoke(error.message ?: "Unable to show interstitial")
-            onAdDismissed()
-            loadInterstitialAd()
-        }
+    // Load only on an explicit tap. A late response must not open over another screen.
+    internal fun testReward(activity: Activity, stillHere: () -> Boolean) {
+        if (!ready || busy || !canShow(activity)) return
+        busy = true
+        status = "Loading rewarded test ad…"
+        RewardedAd.load(activity.applicationContext, AdConfig.REWARDED_AD_ID,
+            AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    busy = false
+                    status = "Rewarded ad failed (${error.code}). Tap to retry."
+                }
+                override fun onAdLoaded(ad: RewardedAd) {
+                    if (!stillHere() || !canShow(activity)) {
+                        busy = false
+                        status = "Rewarded test cancelled"
+                        return
+                    }
+                    var earned = false
+                    ad.fullScreenContentCallback = callbacks {
+                        status = if (earned) "Test reward earned" else "Closed without a reward"
+                    }
+                    lastShown = SystemClock.elapsedRealtime()
+                    ad.show(activity) { earned = true }
+                }
+            })
     }
+}
 
-    private fun createRewardedAd() {
-        if (!initialized || rewardedAd != null) return
-        val ad = LevelPlayRewardedAd(AdConfig.REWARDED_AD_ID)
-        ad.setListener(object : LevelPlayRewardedAdListener {
-            override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
-                rewardedLoading = false
-                Log.d(TAG, "Rewarded ad loaded")
-            }
-
-            override fun onAdLoadFailed(error: LevelPlayAdError) {
-                rewardedLoading = false
-                Log.w(TAG, "Rewarded load failed: $error")
-            }
-
-            override fun onAdDisplayed(adInfo: LevelPlayAdInfo) = Unit
-
-            override fun onAdRewarded(reward: LevelPlayReward, adInfo: LevelPlayAdInfo) {
-                pendingRewardCallback?.invoke(reward.amount, reward.name)
-                pendingRewardCallback = null
-            }
-
-            override fun onAdDisplayFailed(error: LevelPlayAdError, adInfo: LevelPlayAdInfo) {
-                pendingFailureCallback?.invoke(error.toString())
-                pendingRewardCallback = null
-                pendingFailureCallback = null
-                pendingDismissCallback?.invoke()
-                pendingDismissCallback = null
-                loadRewardedAd()
-            }
-
-            override fun onAdClicked(adInfo: LevelPlayAdInfo) = Unit
-
-            override fun onAdClosed(adInfo: LevelPlayAdInfo) {
-                pendingDismissCallback?.invoke()
-                pendingDismissCallback = null
-                pendingFailureCallback = null
-                loadRewardedAd()
-            }
-
-            override fun onAdInfoChanged(adInfo: LevelPlayAdInfo) = Unit
-        })
-        rewardedAd = ad
-        loadRewardedAd()
+@Composable
+fun StickyBannerAd(isPremium: Boolean, modifier: Modifier = Modifier) {
+    if (!BuildConfig.DEBUG || isPremium) return
+    val allowed by ConsentManager.canRequestAds.collectAsState()
+    val context = LocalContext.current
+    LaunchedEffect(allowed) {
+        if (allowed) AdManager.initialize(context.applicationContext)
     }
-
-    fun isRewardedAdReady(): Boolean = rewardedAd?.isAdReady() == true
-
-    fun loadRewardedAd(context: Context? = null, onLoaded: (() -> Unit)? = null) {
-        if (!initialized) {
-            context?.let(::initialize)
-            return
+    if (!allowed || !AdManager.ready) return
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        if (maxWidth < 320.dp) {
+            LaunchedEffect(Unit) { AdManager.bannerStatus = "Needs 320 dp of screen width" }
+            return@BoxWithConstraints
         }
-        val ad = rewardedAd ?: run {
-            createRewardedAd()
-            return
+        val owner = LocalLifecycleOwner.current
+        val banner = remember(context, owner) {
+            AdView(context).apply {
+                setAdSize(AdSize.BANNER)
+                adUnitId = AdConfig.BANNER_AD_ID
+            }
         }
-        if (ad.isAdReady()) {
-            onLoaded?.invoke()
-            return
+        var loaded by remember(banner) { mutableStateOf(false) }
+        DisposableEffect(banner, owner) {
+            var active = true
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_PAUSE -> banner.pause()
+                    Lifecycle.Event.ON_RESUME -> banner.resume()
+                    else -> Unit
+                }
+            }
+            owner.lifecycle.addObserver(observer)
+            banner.adListener = object : AdListener() {
+                override fun onAdLoaded() {
+                    if (!active) return
+                    loaded = true
+                    AdManager.bannerStatus = "Loaded"
+                }
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    if (!active) return
+                    loaded = false
+                    AdManager.bannerStatus = "Failed (${error.code}). Reopen Search and return to retry."
+                }
+            }
+            AdManager.bannerStatus = "Loading…"
+            banner.loadAd(AdRequest.Builder().build())
+            onDispose {
+                active = false
+                owner.lifecycle.removeObserver(observer)
+                banner.destroy()
+            }
         }
-        if (rewardedLoading) return
-        rewardedLoading = true
-        try {
-            ad.loadAd()
-        } catch (error: Throwable) {
-            rewardedLoading = false
-            Log.w(TAG, "Could not load rewarded ad", error)
-        }
-    }
-
-    fun showRewardedAd(
-        activity: Activity,
-        onUserEarnedReward: (Int, String) -> Unit,
-        onAdDismissed: () -> Unit = {},
-        onAdFailed: ((String) -> Unit)? = null
-    ) {
-        if (!ConsentManager.canRequestAdsNow()) {
-            onAdFailed?.invoke("Ads are unavailable until privacy consent is completed.")
-            onAdDismissed()
-            return
-        }
-        val ad = rewardedAd
-        if (ad == null || !ad.isAdReady()) {
-            loadRewardedAd(activity)
-            onAdFailed?.invoke("Video ad is still loading. Please try again shortly.")
-            return
-        }
-        pendingRewardCallback = onUserEarnedReward
-        pendingDismissCallback = onAdDismissed
-        pendingFailureCallback = onAdFailed
-        try {
-            ad.showAd(activity)
-        } catch (error: Throwable) {
-            pendingRewardCallback = null
-            pendingDismissCallback = null
-            pendingFailureCallback = null
-            onAdFailed?.invoke(error.message ?: "Unable to show rewarded ad")
-            onAdDismissed()
-            loadRewardedAd()
+        if (loaded) {
+            AndroidView(factory = { banner }, modifier = Modifier.padding(vertical = 8.dp).size(320.dp, 50.dp))
         }
     }
 }
 
 @Composable
-fun StickyBannerAd(
-    isPremium: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val canRequestAds by ConsentManager.canRequestAds.collectAsState()
-    val levelPlayReady by AdManager.isInitialized.collectAsState()
-    if (isPremium || !canRequestAds || !levelPlayReady) return
-
-    var adFailed by remember { mutableStateOf(false) }
-
-    if (!adFailed) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AndroidView(
-                factory = { context ->
-                    val config = LevelPlayBannerAdView.Config.Builder()
-                        .setAdSize(LevelPlayAdSize.BANNER)
-                        .build()
-                    LevelPlayBannerAdView(context, AdConfig.BANNER_AD_ID, config).apply {
-                        setBannerListener(object : LevelPlayBannerAdViewListener {
-                            override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
-                                adFailed = false
-                            }
-
-                            override fun onAdLoadFailed(error: LevelPlayAdError) {
-                                Log.w("StickyBannerAd", "Banner load failed: $error")
-                                adFailed = true
-                            }
-
-                            override fun onAdDisplayed(adInfo: LevelPlayAdInfo) = Unit
-
-                            override fun onAdDisplayFailed(adInfo: LevelPlayAdInfo, error: LevelPlayAdError) {
-                                Log.w("StickyBannerAd", "Banner display failed: $error")
-                                adFailed = true
-                            }
-
-                            override fun onAdClicked(adInfo: LevelPlayAdInfo) = Unit
-                            override fun onAdExpanded(adInfo: LevelPlayAdInfo) = Unit
-                            override fun onAdCollapsed(adInfo: LevelPlayAdInfo) = Unit
-                            override fun onAdLeftApplication(adInfo: LevelPlayAdInfo) = Unit
-                        })
-                        loadAd()
+internal fun AdMobTestPanel() {
+    val activity = LocalContext.current as? Activity ?: return
+    val allowed by ConsentManager.canRequestAds.collectAsState()
+    var present by remember { mutableStateOf(true) }
+    DisposableEffect(activity) {
+        present = true
+        onDispose { present = false }
+    }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("AdMob test ads", style = MaterialTheme.typography.titleMedium)
+            Text("Banner: ${AdManager.bannerStatus}", style = MaterialTheme.typography.bodySmall)
+            Text(AdManager.status, style = MaterialTheme.typography.bodySmall)
+            if (!allowed || !AdManager.ready) {
+                TextButton(onClick = {
+                    if (allowed) AdManager.initialize(activity)
+                    else ConsentManager.requestConsent(activity) {
+                        if (ConsentManager.canRequestAdsNow()) AdManager.initialize(activity)
                     }
-                },
-                onRelease = { banner ->
-                    try {
-                        banner.destroy()
-                    } catch (error: Throwable) {
-                        Log.w("StickyBannerAd", "Banner destroy failed", error)
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            )
+                }) { Text("Retry setup") }
+            } else {
+                OutlinedButton(
+                    onClick = { AdManager.presentInterstitial(activity) },
+                    enabled = !AdManager.loading && !AdManager.busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(when {
+                        AdManager.loading -> "Loading interstitial…"
+                        AdManager.available -> "Test interstitial"
+                        else -> "Load interstitial"
+                    })
+                }
+                Text("Finish the video to earn one test reward. No PRO access or payment.",
+                    style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(
+                    onClick = { AdManager.testReward(activity) { present } },
+                    enabled = !AdManager.busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Test rewarded ad") }
+            }
         }
     }
 }

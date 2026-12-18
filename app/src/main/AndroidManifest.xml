@@ -22,6 +22,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication">
 
+        <!-- Google's Android demo app. No production publisher ID in this build. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+
         <!-- Measurement configuration flags -->
         <meta-data
             android:name="android.adservices.MEASUREMENT_DEACTIVATED"

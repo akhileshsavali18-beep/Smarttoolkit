@@ -41,8 +41,7 @@ secretsGradlePlugin = "2.0.1"
 googleServices = "4.5.0"
 credentials = "1.5.0"
 googleid = "1.1.1"
-levelPlaySdk = "9.5.0"
-unityAdsAdapter = "5.15.0"
+googleMobileAds = "25.6.0"
 userMessagingPlatform = "4.0.0"
 billing = "7.1.1"
 zxingCore = "3.5.3"
@@ -104,8 +103,7 @@ firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
 googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
-levelplay-sdk = { group = "com.unity3d.ads-mediation", name = "mediation-sdk", version.ref = "levelPlaySdk" }
-unity-ads-adapter = { group = "com.unity3d.ads-mediation", name = "unityads-adapter", version.ref = "unityAdsAdapter" }
+google-mobile-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "googleMobileAds" }
 user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "userMessagingPlatform" }
 billing = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }

@@ -101,9 +101,7 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
   implementation(libs.coil.compose)
-  // Unity LevelPlay mediation SDK and Unity Ads network adapter. No AdMob SDK or adapter.
-  implementation(libs.levelplay.sdk)
-  implementation(libs.unity.ads.adapter)
+  implementation(libs.google.mobile.ads)
   implementation(libs.user.messaging.platform)
   implementation(libs.billing)
   implementation("com.razorpay:checkout:1.6.41")

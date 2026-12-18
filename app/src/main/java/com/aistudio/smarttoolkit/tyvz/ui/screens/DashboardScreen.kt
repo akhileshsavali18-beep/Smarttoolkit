@@ -5,7 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import com.aistudio.smarttoolkit.tyvz.ads.AdManager
+import com.aistudio.smarttoolkit.tyvz.ads.AdMobTestPanel
+import com.aistudio.smarttoolkit.tyvz.BuildConfig
 import com.aistudio.smarttoolkit.tyvz.ads.ConsentManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -1923,6 +1924,9 @@ private fun ProfileTabContent(
         state = listState,
         modifier = Modifier.fillMaxSize()
     ) {
+        if (BuildConfig.DEBUG && !isPremium) {
+            item(key = "admob_tests") { AdMobTestPanel() }
+        }
         item { HomeProCard(isPremium = isPremium, onOpen = onOpenPro) }
         item {
             Card(
