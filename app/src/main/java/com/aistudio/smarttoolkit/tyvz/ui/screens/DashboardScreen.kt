@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -143,8 +148,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -272,7 +275,8 @@ data class ToolDefinition(
     val category: ToolCategory,
     val accentColor: Color,
     val backgroundColor: Color = accentColor.copy(alpha = 0.10f),
-    val testTag: String
+    val testTag: String,
+    val summary: String = description
 )
 
 enum class NavTab(val title: String, val selectedIcon: ImageVector, val unselectedIcon: ImageVector) {
@@ -308,7 +312,6 @@ fun DashboardScreen(
     val themeMode by preferencesManager.themeMode.collectAsState()
     val appLanguage by preferencesManager.language.collectAsState()
     val isCurrentlyDark = themeMode == ThemeMode.DARK
-    var showLanguageMenu by remember { mutableStateOf(false) }
     var showProDialog by remember { mutableStateOf(false) }
 
     var navigation by rememberSaveable(stateSaver = DashboardNavigation.Saver) {
@@ -325,24 +328,45 @@ fun DashboardScreen(
 
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showCoffeeDialog by remember { mutableStateOf(false) }
+    // Dismissing the prompt must not clear the update badge in Settings.
+    var availableVersion by rememberSaveable { mutableStateOf<String?>(null) }
+    var checkedOnLaunch by rememberSaveable { mutableStateOf(false) }
+    var checkingForUpdate by remember { mutableStateOf(false) }
+    var manualCheck by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var updateProgress by remember { mutableStateOf(0) }
     val updateScope = rememberCoroutineScope()
 
-    fun checkForUpdate(showNoUpdateMessage: Boolean = false) {
+    fun checkForUpdate(manual: Boolean = false) {
+        if (manual) manualCheck = true
+        if (checkingForUpdate) return
+        checkingForUpdate = true
         updateScope.launch {
-            val result = UpdateManager.checkForUpdate()
-            if (result != null) {
-                updateInfo = result
-            } else if (showNoUpdateMessage) {
-                Toast.makeText(context, "You are using the latest APS TOOLS version.", Toast.LENGTH_SHORT).show()
+            try {
+                val result = UpdateManager.checkForUpdateResult()
+                if (result.isFailure) {
+                    if (manualCheck) Toast.makeText(context, "Could not check for updates. Try again.", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                checkedOnLaunch = true
+                val info = result.getOrNull()
+                val newlyAvailable = info != null && availableVersion != info.versionName
+                availableVersion = info?.versionName
+                if (info != null && (manualCheck || (newlyAvailable && navigation.activeTab != NavTab.PROFILE))) {
+                    updateInfo = info
+                } else if (manualCheck && info == null) {
+                    Toast.makeText(context, "You are using the latest APS TOOLS version.", Toast.LENGTH_SHORT).show()
+                }
+            } finally {
+                checkingForUpdate = false
+                manualCheck = false
             }
         }
     }
 
-    LaunchedEffect(Unit) {
-        checkForUpdate()
+    LaunchedEffect(isActive, activeTab) {
+        if (isActive && (!checkedOnLaunch || activeTab == NavTab.PROFILE)) checkForUpdate()
     }
 
     val savedHistory by preferencesManager.history.collectAsState()
@@ -366,7 +390,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Compress,
                 category = ToolCategory.IMAGE_TOOLS,
                 accentColor = accents.blue,
-                testTag = "tool_card_compressor"
+                testTag = "tool_card_compressor",
+                summary = "Reduce photo file size."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_RESIZER,
@@ -374,8 +399,9 @@ fun DashboardScreen(
                 description = "Custom dimensions, pixels, aspect ratio lock, and quick presets.",
                 icon = Icons.Default.AspectRatio,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_resizer"
+                accentColor = accents.teal,
+                testTag = "tool_card_resizer",
+                summary = "Set a new image size."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_CROPPER,
@@ -383,8 +409,9 @@ fun DashboardScreen(
                 description = "Crop images using pixel coordinates.",
                 icon = Icons.Default.Crop,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_cropper"
+                accentColor = accents.purple,
+                testTag = "tool_card_image_cropper",
+                summary = "Trim an image."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_CONVERTER,
@@ -392,8 +419,9 @@ fun DashboardScreen(
                 description = "Convert images to JPG, PNG or WEBP.",
                 icon = Icons.Default.Transform,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_converter"
+                accentColor = accents.orange,
+                testTag = "tool_card_image_converter",
+                summary = "Change image format."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_ROTATE,
@@ -401,8 +429,9 @@ fun DashboardScreen(
                 description = "Rotate images by 90, 180 or 270 degrees.",
                 icon = Icons.Default.RotateRight,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_rotate"
+                accentColor = accents.indigo,
+                testTag = "tool_card_image_rotate",
+                summary = "Turn a photo."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_FLIP,
@@ -410,8 +439,9 @@ fun DashboardScreen(
                 description = "Flip images horizontally or vertically.",
                 icon = Icons.Default.Flip,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_flip"
+                accentColor = accents.green,
+                testTag = "tool_card_image_flip",
+                summary = "Mirror an image."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_WATERMARK,
@@ -419,8 +449,9 @@ fun DashboardScreen(
                 description = "Add a text watermark to an image.",
                 icon = Icons.Default.BrandingWatermark,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_watermark"
+                accentColor = accents.rose,
+                testTag = "tool_card_image_watermark",
+                summary = "Add text to photos."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_METADATA_VIEWER,
@@ -428,8 +459,9 @@ fun DashboardScreen(
                 description = "View image dimensions and available metadata.",
                 icon = Icons.Default.Info,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_metadata_viewer"
+                accentColor = accents.sky,
+                testTag = "tool_card_image_metadata_viewer",
+                summary = "Read photo details."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_METADATA_REMOVER,
@@ -437,8 +469,9 @@ fun DashboardScreen(
                 description = "Export a new PNG without copying source metadata.",
                 icon = Icons.Default.DeleteSweep,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_metadata_remover"
+                accentColor = accents.amber,
+                testTag = "tool_card_image_metadata_remover",
+                summary = "Remove image data."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_MERGER,
@@ -446,8 +479,9 @@ fun DashboardScreen(
                 description = "Combine 2 to 8 images horizontally or vertically.",
                 icon = Icons.Default.Collections,
                 category = ToolCategory.IMAGE_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_merger"
+                accentColor = accents.violet,
+                testTag = "tool_card_image_merger",
+                summary = "Join up to 8 photos."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_UNLOCK,
@@ -455,8 +489,9 @@ fun DashboardScreen(
                 description = "Remove PDF password protection with the correct password.",
                 icon = Icons.Default.LockOpen,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_unlock"
+                accentColor = accents.teal,
+                testTag = "tool_card_pdf_unlock",
+                summary = "Unlock with a password."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_PROTECT,
@@ -464,8 +499,9 @@ fun DashboardScreen(
                 description = "Encrypt PDF files with a password offline.",
                 icon = Icons.Default.Lock,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_protect"
+                accentColor = accents.rose,
+                testTag = "tool_card_pdf_protect",
+                summary = "Set a PDF password."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_WATERMARK,
@@ -473,8 +509,9 @@ fun DashboardScreen(
                 description = "Add a custom text watermark to PDF pages offline.",
                 icon = Icons.Default.BrandingWatermark,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_watermark"
+                accentColor = accents.purple,
+                testTag = "tool_card_pdf_watermark",
+                summary = "Add text to PDF pages."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_REORDER,
@@ -482,8 +519,9 @@ fun DashboardScreen(
                 description = "Change the order of PDF pages offline.",
                 icon = Icons.Default.SwapVert,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_reorder"
+                accentColor = accents.amber,
+                testTag = "tool_card_pdf_reorder",
+                summary = "Rearrange PDF pages."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_ROTATE,
@@ -492,7 +530,8 @@ fun DashboardScreen(
                 icon = Icons.Default.RotateRight,
                 category = ToolCategory.PDF_TOOLS,
                 accentColor = accents.blue,
-                testTag = "tool_card_pdf_rotate"
+                testTag = "tool_card_pdf_rotate",
+                summary = "Turn selected pages."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_EXTRACTOR,
@@ -500,8 +539,9 @@ fun DashboardScreen(
                 description = "Extract selected PDF pages and ranges offline.",
                 icon = Icons.Default.ContentCopy,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_extractor"
+                accentColor = accents.green,
+                testTag = "tool_card_pdf_extractor",
+                summary = "Save selected pages."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_COMPRESSOR,
@@ -509,8 +549,9 @@ fun DashboardScreen(
                 description = "Reduce PDF file size offline.",
                 icon = Icons.Default.Compress,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_compressor"
+                accentColor = accents.orange,
+                testTag = "tool_card_pdf_compressor",
+                summary = "Reduce PDF file size."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_TO_IMAGE,
@@ -518,8 +559,9 @@ fun DashboardScreen(
                 description = "Convert PDF pages to JPG or PNG offline.",
                 icon = Icons.Default.Image,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_to_image"
+                accentColor = accents.violet,
+                testTag = "tool_card_pdf_to_image",
+                summary = "Save pages as images."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_SPLITTER,
@@ -527,8 +569,9 @@ fun DashboardScreen(
                 description = "Split a PDF into smaller documents offline.",
                 icon = Icons.Default.ContentCut,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_splitter"
+                accentColor = accents.sky,
+                testTag = "tool_card_pdf_splitter",
+                summary = "Divide a PDF into files."
             ),
             ToolDefinition(
                 screen = AppScreen.PDF_MERGER,
@@ -536,8 +579,9 @@ fun DashboardScreen(
                 description = "Combine multiple PDF files offline.",
                 icon = Icons.Default.MergeType,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_pdf_merger"
+                accentColor = accents.indigo,
+                testTag = "tool_card_pdf_merger",
+                summary = "Combine PDF files."
             ),
             ToolDefinition(
                 screen = AppScreen.IMAGE_TO_PDF,
@@ -545,8 +589,9 @@ fun DashboardScreen(
                 description = "Multi-image PDF creation with custom quality & A4 sizing.",
                 icon = Icons.Default.PictureAsPdf,
                 category = ToolCategory.PDF_TOOLS,
-                accentColor = accents.blue,
-                testTag = "tool_card_image_to_pdf"
+                accentColor = accents.emerald,
+                testTag = "tool_card_image_to_pdf",
+                summary = "Make a PDF from photos."
             ),
             ToolDefinition(
                 screen = AppScreen.SCAN_HISTORY,
@@ -554,8 +599,9 @@ fun DashboardScreen(
                 description = "View and manage manually saved QR and barcode scans.",
                 icon = Icons.Default.History,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = accents.indigo,
-                testTag = "tool_card_scan_history"
+                accentColor = accents.slate,
+                testTag = "tool_card_scan_history",
+                summary = "Find saved scans."
             ),
             ToolDefinition(
                 screen = AppScreen.CONTACT_QR_GENERATOR,
@@ -563,8 +609,9 @@ fun DashboardScreen(
                 description = "Create a digital contact card as a QR code.",
                 icon = Icons.Default.Person,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = accents.indigo,
-                testTag = "tool_card_contact_qr"
+                accentColor = accents.teal,
+                testTag = "tool_card_contact_qr",
+                summary = "Share contact details."
             ),
             ToolDefinition(
                 screen = AppScreen.QR_IMAGE_SCANNER,
@@ -572,8 +619,9 @@ fun DashboardScreen(
                 description = "Read QR codes from saved images and screenshots offline.",
                 icon = Icons.Default.Image,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = accents.indigo,
-                testTag = "tool_card_qr_image_scanner"
+                accentColor = accents.purple,
+                testTag = "tool_card_qr_image_scanner",
+                summary = "Read a QR from a photo."
             ),
             ToolDefinition(
                 screen = AppScreen.WIFI_QR_GENERATOR,
@@ -581,8 +629,9 @@ fun DashboardScreen(
                 description = "Create a QR code for Wi-Fi access offline.",
                 icon = Icons.Default.Wifi,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = accents.indigo,
-                testTag = "tool_card_wifi_qr"
+                accentColor = accents.blue,
+                testTag = "tool_card_wifi_qr",
+                summary = "Share Wi-Fi access."
             ),
             ToolDefinition(
                 screen = AppScreen.BARCODE_SCANNER,
@@ -590,8 +639,9 @@ fun DashboardScreen(
                 description = "Scan product barcodes from camera or photos offline.",
                 icon = Icons.Default.QrCodeScanner,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = accents.indigo,
-                testTag = "tool_card_barcode_scanner"
+                accentColor = accents.orange,
+                testTag = "tool_card_barcode_scanner",
+                summary = "Read product codes."
             ),
             ToolDefinition(
                 screen = AppScreen.BARCODE_GENERATOR,
@@ -599,8 +649,9 @@ fun DashboardScreen(
                 description = "Generate CODE 128, CODE 39, EAN and UPC barcodes offline.",
                 icon = Icons.Default.ViewWeek,
                 category = ToolCategory.QR_SCANNER,
-                accentColor = accents.indigo,
-                testTag = "tool_card_barcode_generator"
+                accentColor = accents.green,
+                testTag = "tool_card_barcode_generator",
+                summary = "Create a barcode."
             ),
             ToolDefinition(
                 screen = AppScreen.QR_CODE_TOOL,
@@ -609,7 +660,8 @@ fun DashboardScreen(
                 icon = Icons.Default.QrCode,
                 category = ToolCategory.QR_SCANNER,
                 accentColor = accents.indigo,
-                testTag = "tool_card_qr"
+                testTag = "tool_card_qr",
+                summary = "Create or read a QR."
             ),
 
             // Category 2: Finance & Shopping (4 tools)
@@ -620,7 +672,8 @@ fun DashboardScreen(
                 icon = Icons.Default.ReceiptLong,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.blue,
-                testTag = "tool_card_gst"
+                testTag = "tool_card_gst",
+                summary = "Add or remove GST."
             ),
             ToolDefinition(
                 screen = AppScreen.LOAN_EMI_CALCULATOR,
@@ -629,7 +682,8 @@ fun DashboardScreen(
                 icon = Icons.Default.AccountBalance,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.teal,
-                testTag = "tool_card_emi"
+                testTag = "tool_card_emi",
+                summary = "Estimate repayments."
             ),
             ToolDefinition(
                 screen = AppScreen.DISCOUNT_CALCULATOR,
@@ -638,7 +692,8 @@ fun DashboardScreen(
                 icon = Icons.Default.LocalOffer,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.purple,
-                testTag = "tool_card_discount"
+                testTag = "tool_card_discount",
+                summary = "Find the sale price."
             ),
             ToolDefinition(
                 screen = AppScreen.SPLIT_BILL,
@@ -647,7 +702,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Payments,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.sky,
-                testTag = "tool_card_split_bill"
+                testTag = "tool_card_split_bill",
+                summary = "Split the bill and tip."
             ),
 
             // Category 3: Daily Utilities & Health (4 tools)
@@ -658,7 +714,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Cake,
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = accents.orange,
-                testTag = "tool_card_age"
+                testTag = "tool_card_age",
+                summary = "Check your exact age."
             ),
             ToolDefinition(
                 screen = AppScreen.BMI_CALCULATOR,
@@ -677,7 +734,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Straighten,
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = accents.sky,
-                testTag = "tool_card_unit_converter"
+                testTag = "tool_card_unit_converter",
+                summary = "Convert measurements."
             ),
             ToolDefinition(
                 screen = AppScreen.TALLY_COUNTER,
@@ -686,7 +744,8 @@ fun DashboardScreen(
                 icon = Icons.Default.TouchApp,
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = accents.violet,
-                testTag = "tool_card_tally"
+                testTag = "tool_card_tally",
+                summary = "Count taps and laps."
             ),
 
             // Batch 2: Finance & Math (4 tools)
@@ -697,7 +756,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Percent,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.orange,
-                testTag = "tool_card_percentage"
+                testTag = "tool_card_percentage",
+                summary = "Find a percentage."
             ),
             ToolDefinition(
                 screen = AppScreen.PROFIT_LOSS_CALCULATOR,
@@ -706,7 +766,8 @@ fun DashboardScreen(
                 icon = Icons.Default.TrendingUp,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.green,
-                testTag = "tool_card_profit_loss"
+                testTag = "tool_card_profit_loss",
+                summary = "Check your margin."
             ),
             ToolDefinition(
                 screen = AppScreen.CGPA_PERCENTAGE_CALCULATOR,
@@ -715,7 +776,8 @@ fun DashboardScreen(
                 icon = Icons.Default.School,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.indigo,
-                testTag = "tool_card_cgpa"
+                testTag = "tool_card_cgpa",
+                summary = "Convert grade points."
             ),
             ToolDefinition(
                 screen = AppScreen.FUEL_COST_PLANNER,
@@ -724,7 +786,8 @@ fun DashboardScreen(
                 icon = Icons.Default.LocalGasStation,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.amber,
-                testTag = "tool_card_fuel_cost"
+                testTag = "tool_card_fuel_cost",
+                summary = "Estimate trip costs."
             ),
 
             // Batch 2: Daily Utilities & Device Sensors (4 tools)
@@ -755,7 +818,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Event,
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = accents.blue,
-                testTag = "tool_card_day_finder"
+                testTag = "tool_card_day_finder",
+                summary = "Find the weekday."
             ),
             ToolDefinition(
                 screen = AppScreen.WORLD_CLOCK,
@@ -763,8 +827,9 @@ fun DashboardScreen(
                 description = "Interactive timezone slider, global cities comparison, and day/night clocks.",
                 icon = Icons.Default.Public,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = accents.violet,
-                testTag = "tool_card_world_clock"
+                accentColor = accents.teal,
+                testTag = "tool_card_world_clock",
+                summary = "Compare local times."
             ),
 
             // Batch 2: Health & Fitness (4 tools)
@@ -849,7 +914,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Notes,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.slate,
-                testTag = "tool_card_notes_counter"
+                testTag = "tool_card_notes_counter",
+                summary = "Count words and letters."
             ),
 
             // Batch 3: Text & Developer Utilities (4 tools)
@@ -912,7 +978,8 @@ fun DashboardScreen(
                 icon = Icons.Default.HourglassTop,
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = accents.indigo,
-                testTag = "tool_card_event_countdown"
+                testTag = "tool_card_event_countdown",
+                summary = "Track time left."
             ),
             ToolDefinition(
                 screen = AppScreen.SCREEN_LIGHT,
@@ -943,7 +1010,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Numbers,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.green,
-                testTag = "tool_card_prime_factor"
+                testTag = "tool_card_prime_factor",
+                summary = "Find factors of a number."
             ),
             ToolDefinition(
                 screen = AppScreen.SPEED_CONVERTER,
@@ -962,7 +1030,8 @@ fun DashboardScreen(
                 icon = Icons.Default.TrendingUp,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.rose,
-                testTag = "tool_card_inflation_calc"
+                testTag = "tool_card_inflation_calc",
+                summary = "Estimate future costs."
             ),
             ToolDefinition(
                 screen = AppScreen.TIP_CALCULATOR,
@@ -971,7 +1040,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Restaurant,
                 category = ToolCategory.FINANCE_BUSINESS,
                 accentColor = accents.emerald,
-                testTag = "tool_card_tip_calculator"
+                testTag = "tool_card_tip_calculator",
+                summary = "Work out a tip."
             ),
 
             // Batch 4: Text & Utility (Media & Documents) (3 tools)
@@ -1014,7 +1084,8 @@ fun DashboardScreen(
                 icon = Icons.Default.AspectRatio,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.blue,
-                testTag = "tool_card_aspect_ratio"
+                testTag = "tool_card_aspect_ratio",
+                summary = "Scale dimensions."
             ),
             ToolDefinition(
                 screen = AppScreen.MULTIPLICATION_TABLE,
@@ -1023,7 +1094,8 @@ fun DashboardScreen(
                 icon = Icons.Default.GridOn,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.amber,
-                testTag = "tool_card_multiplication_table"
+                testTag = "tool_card_multiplication_table",
+                summary = "Build a times table."
             ),
             ToolDefinition(
                 screen = AppScreen.FACTORIAL_EVEN_ODD,
@@ -1032,7 +1104,8 @@ fun DashboardScreen(
                 icon = Icons.Default.Functions,
                 category = ToolCategory.MATH_EDUCATION,
                 accentColor = accents.teal,
-                testTag = "tool_card_factorial_even_odd"
+                testTag = "tool_card_factorial_even_odd",
+                summary = "Check a number."
             ),
 
             // Batch 4: Daily Utilities & Sensors (Daily Utilities) (3 tools)
@@ -1043,7 +1116,8 @@ fun DashboardScreen(
                 icon = Icons.Default.CalendarMonth,
                 category = ToolCategory.DAILY_UTILITIES,
                 accentColor = accents.green,
-                testTag = "tool_card_leap_year"
+                testTag = "tool_card_leap_year",
+                summary = "Test a calendar year."
             ),
             ToolDefinition(
                 screen = AppScreen.DEAD_PIXEL_TESTER,
@@ -1061,8 +1135,9 @@ fun DashboardScreen(
                 description = "Calculates optimal bedtimes and wake-up times based on 90-minute REM sleep cycles.",
                 icon = Icons.Default.Bedtime,
                 category = ToolCategory.DAILY_UTILITIES,
-                accentColor = accents.violet,
-                testTag = "tool_card_sleep_cycle"
+                accentColor = accents.rose,
+                testTag = "tool_card_sleep_cycle",
+                summary = "Plan your bedtime."
             ),
             ToolDefinition(
                 screen = AppScreen.WHITEBOARD_SIGNATURE_PAD,
@@ -1085,7 +1160,7 @@ fun DashboardScreen(
 
     // Resolve recent tool definitions
     val recentTools = remember(recentScreenNames, visibleTools) {
-        recentScreenNames.mapNotNull { name -> visibleTools.find { it.screen.name == name } }
+        recentScreenNames.distinct().mapNotNull { name -> visibleTools.find { it.screen.name == name } }
     }
 
     // Favorite tool definitions
@@ -1288,6 +1363,7 @@ fun DashboardScreen(
                                     preferencesManager.toggleFavorite(screenName)
                                 },
                                 onNavigateToTool = onNavigateToTool,
+                                onViewFavourites = { navigation = navigation.select(NavTab.FAVOURITES) },
                                 onExploreCategories = { navigation = navigation.openCategory(it) }
                             )
 
@@ -1328,9 +1404,10 @@ fun DashboardScreen(
                                     HapticUtils.performClick(context)
                                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://akhileshsavali18-beep.github.io/Smarttoolkit/privacy-policy.html"))) }
                                 },
+                                updateAvailable = availableVersion != null,
                                 onCheckForUpdate = {
                                     HapticUtils.performClick(context)
-                                    checkForUpdate(showNoUpdateMessage = true)
+                                    checkForUpdate(manual = true)
                                 }
                             )
                         }
@@ -1367,6 +1444,7 @@ private fun HomeTabContent(
     favoriteScreens: Set<String>,
     onToggleFavorite: (String) -> Unit,
     onNavigateToTool: (AppScreen) -> Unit,
+    onViewFavourites: () -> Unit,
     onExploreCategories: (ToolCategory) -> Unit
 ) {
     val context = LocalContext.current
@@ -1449,8 +1527,15 @@ private fun HomeTabContent(
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(tool.title, fontWeight = FontWeight.Bold)
-                                recentTimes[tool.screen.name]?.let { Text(android.text.format.DateFormat.getDateFormat(context).format(java.util.Date(it)) + " • " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(it)), fontSize = 12.sp) }
+                                Text(tool.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val lastUsed = recentTimes[tool.screen.name]?.takeIf { it > 0L }?.let { time ->
+                                    val date = java.util.Date(time)
+                                    android.text.format.DateFormat.getDateFormat(context).format(date) + " • " +
+                                        android.text.format.DateFormat.getTimeFormat(context).format(date)
+                                }
+                                Text(lastUsed ?: "Time unavailable", style = MaterialTheme.typography.labelSmall, color = tool.accentColor)
                             }
+                            ToolFavouriteButton(tool, tool.screen.name in favoriteScreens) { onToggleFavorite(tool.screen.name) }
                         }
                     }
                 }
@@ -1467,7 +1552,7 @@ private fun HomeTabContent(
         val focusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) { if (!searchFocusRequested) { focusRequester.requestFocus(); searchFocusRequested = true } }
         val query = searchQuery.trim()
-        val results = allTools.filter { query.isEmpty() || it.title.contains(query, true) || it.description.contains(query, true) || it.category.title.contains(query, true) }
+        val results = allTools.filter { query.isEmpty() || it.title.contains(query, true) || it.description.contains(query, true) || it.summary.contains(query, true) || it.category.title.contains(query, true) }
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                 OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it },
@@ -1478,60 +1563,42 @@ private fun HomeTabContent(
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)))
                 TextButton(onClick = { onPageChange(HomePage.MAIN) }) { Text("Cancel") }
             }
-            LazyColumn(modifier = Modifier.weight(1f), state = searchPageListState, contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (query.isEmpty() && recentSearches.isNotEmpty()) {
-                    item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("RECENT SEARCHES", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            TextButton(onClick = { saveSearches(arrayListOf()) }) { Text("Clear") }
-                        }
-                        LazyRow(state = termsRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(recentSearches) { term -> TextButton(onClick = { searchQuery = term }) { Text(term) } }
-                        }
-                    }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val columns = toolColumns(maxWidth)
+                val openResult: (AppScreen) -> Unit = { screen ->
+                    if (query.isNotEmpty()) saveSearches(ArrayList((listOf(query.take(100)) + recentSearches).distinct().take(8)))
+                    onNavigateToTool(screen)
                 }
-                if (query.isEmpty()) {
-                    item { Text("Featured Tools", fontWeight = FontWeight.Bold) }
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            allTools.take(8).chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    pair.forEach { tool ->
-                                        OutlinedButton(onClick = { onNavigateToTool(tool.screen) }, modifier = Modifier.weight(1f),
-                                            contentPadding = PaddingValues(6.dp)) { Text(tool.title, fontSize = 12.sp, maxLines = 2) }
-                                    }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = searchPageListState,
+                    contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(ToolGap)
+                ) {
+                    if (query.isEmpty() && recentSearches.isNotEmpty()) {
+                        item {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("RECENT SEARCHES", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                                TextButton(onClick = { saveSearches(arrayListOf()) }) { Text("Clear") }
+                            }
+                            LazyRow(state = termsRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(recentSearches) { term -> TextButton(onClick = { searchQuery = term }) { Text(term) } }
                             }
                         }
                     }
-                }
-                item { Text(if (query.isEmpty()) "ALL TOOLS (${results.size})" else "RESULTS (${results.size})", fontWeight = FontWeight.Bold) }
-                if (results.isEmpty()) item { Text("No matching tools found") }
-                items(results.chunked(2)) { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { tool ->
-                            Card(modifier = Modifier.weight(1f).clickable {
-                                if (query.isNotEmpty()) saveSearches(ArrayList((listOf(query.take(100)) + recentSearches).distinct().take(8)))
-                                onNavigateToTool(tool.screen)
-                            }, shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                                Column(Modifier.heightIn(min = 112.dp).padding(10.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(tool.icon, contentDescription = null, tint = tool.accentColor, modifier = Modifier.size(26.dp))
-                                        Spacer(Modifier.weight(1f))
-                                        IconButton(onClick = { onToggleFavorite(tool.screen.name) }, modifier = Modifier.size(40.dp)) {
-                                            val selected = tool.screen.name in favoriteScreens
-                                            Icon(if (selected) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = "Favourite", tint = if (selected) Color(0xFFE53955) else MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
-                                    Text(tool.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
-                                    Text(tool.description, fontSize = 11.sp, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
+                    if (query.isEmpty()) {
+                        item(key = "featured") { Text("Featured Tools", fontWeight = FontWeight.Bold) }
+                        items(allTools.take(8).chunked(columns), key = { "featured/${it.first().screen.name}" }) { row ->
+                            SearchToolRow(row, columns, favoriteScreens, onToggleFavorite, openResult)
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                    item(key = "results") {
+                        Text(if (query.isEmpty()) "ALL TOOLS (${results.size})" else "RESULTS (${results.size})",
+                            fontWeight = FontWeight.Bold)
+                    }
+                    if (results.isEmpty()) item { Text("No matching tools found") }
+                    items(results.chunked(columns), key = { "result/${it.first().screen.name}" }) { row ->
+                        SearchToolRow(row, columns, favoriteScreens, onToggleFavorite, openResult)
                     }
                 }
             }
@@ -1551,88 +1618,53 @@ private fun HomeTabContent(
                 }
             }
         }
-            item(key = "pro") {
-                HomeProCard(isPremium = isPremium, onOpen = onOpenPro)
+        item(key = "pro") {
+            HomeProCard(isPremium = isPremium, onOpen = onOpenPro)
+        }
+        item(key = "featured") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Featured Tools", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onExploreCategories(ToolCategory.ALL) }) { Text("View All (${allTools.size})") }
             }
-            item(key = "featured") {
+            ToolShelf(allTools.take(6), featuredRow, favoriteScreens, onToggleFavorite, onNavigateToTool)
+        }
+        if (favourites.isNotEmpty()) {
+            item(key = "favourites") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Featured Tools", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onExploreCategories(ToolCategory.ALL) }) { Text("View All (${allTools.size})") }
-                }
-                LazyRow(state = featuredRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(allTools.take(6), key = { it.screen.name }) { tool ->
-                        RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
+                    Text("Favourites", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onViewFavourites, modifier = Modifier.testTag("home_view_all_favourites")) {
+                        Text("View All (${favourites.size})")
                     }
                 }
+                ToolShelf(favourites, favouritesRow, favoriteScreens, onToggleFavorite, onNavigateToTool)
             }
-            if (favourites.isNotEmpty()) {
-                item(key = "favourites") {
-                    Text("Favourites", fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(state = favouritesRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(favourites, key = { it.screen.name }) { tool ->
-                            RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
-                        }
-                    }
-                }
+        }
+        item(key = "quick") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Quick Access", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = {
+                    draftQuick = quickIds.toList()
+                    editingQuick = true
+                }) { Text("Edit") }
             }
-            item(key = "quick") {
+            val quickTools = quickIds.mapNotNull { id -> allTools.firstOrNull { it.screen.name == id } }
+            ToolShelf(quickTools, quickRow, favoriteScreens, onToggleFavorite, onNavigateToTool)
+        }
+        if (recentTools.isNotEmpty()) {
+            item(key = "recent") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Quick Access", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { draftQuick = quickIds.toList(); editingQuick = true }) { Text("Edit") }
+                    Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onPageChange(HomePage.RECENT) }) { Text("View All") }
                 }
-                LazyRow(state = quickRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(quickIds.mapNotNull { id -> allTools.firstOrNull { it.screen.name == id } }, key = { it.screen.name }) { tool ->
-                        RecentToolChipCard(tool = tool, onClick = { onNavigateToTool(tool.screen) })
-                    }
-                }
+                ToolShelf(recentTools.take(6), recentRow, favoriteScreens, onToggleFavorite, onNavigateToTool, recentTimes)
             }
-            if (recentTools.isNotEmpty()) {
-                item(key = "recent") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onPageChange(HomePage.RECENT) }) { Text("View All") }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(state = recentRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(recentTools.distinctBy { it.screen }.take(6)) { tool ->
-                            val time = recentTimes[tool.screen.name]
-                            val subtitle = time?.let { if (System.currentTimeMillis() - it < 60_000L) "Just now" else android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() }
-                            RecentToolChipCard(tool = tool, subtitle = subtitle, onClick = { onNavigateToTool(tool.screen) })
-                        }
-                    }
-                }
-            }
-            item(key = "categories") {
-                Text("CATEGORIES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
-                allTools.groupBy { it.category }.entries.toList().chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { (category, tools) ->
-                            Card(modifier = Modifier.weight(1f).clickable { onExploreCategories(category) }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) {
-                                Row(Modifier.heightIn(min = 76.dp).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(when (category) {
-                                        ToolCategory.IMAGE_TOOLS -> Icons.Default.Image
-                                        ToolCategory.PDF_TOOLS -> Icons.Default.PictureAsPdf
-                                        ToolCategory.QR_SCANNER -> Icons.Default.QrCode
-                                        ToolCategory.FINANCE_BUSINESS -> Icons.Default.AccountBalance
-                                        ToolCategory.DAILY_UTILITIES -> Icons.Default.Build
-                                        ToolCategory.MATH_EDUCATION -> Icons.Default.School
-                                        else -> Icons.Default.Category
-                                    }, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Column(Modifier.weight(1f)) {
-                                    Text(category.title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text(if (tools.size == 1) "1 tool" else "${tools.size} tools", fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-
+        }
+        item(key = "categories") {
+            Text("CATEGORIES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            HomeCategories(allTools, onExploreCategories)
+        }
     }
 }
 
@@ -1898,18 +1930,15 @@ private fun ProfileTabContent(
     onLanguageChange: (AppLanguage) -> Unit,
     onShareApp: () -> Unit,
     onPrivacyPolicy: () -> Unit,
+    updateAvailable: Boolean,
     onCheckForUpdate: () -> Unit
 ) {
     val context = LocalContext.current
-    val preferences = remember(context) { AppPreferencesManager.getInstance(context) }
-    val saveHistory by preferences.historyEnabled.collectAsState()
-    var clearHistory by remember { mutableStateOf(false) }
-    var feedbackKind by remember { mutableStateOf("feedback") }
     var showFeedback by remember { mutableStateOf(false) }
     var feedbackBusy by remember { mutableStateOf(false) }
     var feedbackSent by remember { mutableStateOf(false) }
     val appVersion = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "unknown" }
-    var languageMenu by remember { mutableStateOf(false) }
+    var showLanguages by rememberSaveable { mutableStateOf(false) }
     val privacyOptionsRequired by ConsentManager.privacyOptionsRequired.collectAsState()
     LazyColumn(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 24.dp),
@@ -1928,7 +1957,7 @@ private fun ProfileTabContent(
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Text("SUBSCRIPTION", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
-                    if (!isPremium) SettingsActionRow(Icons.Default.WorkspacePremium, "Remove Ads", "Explore PRO", onOpenPro)
+                    if (!isPremium) SettingsActionRow(Icons.Default.WorkspacePremium, "Remove Ads", "Explore PRO", onClick = onOpenPro)
                     else SettingsActionRow(Icons.Default.WorkspacePremium, "Manage Subscription", "Google Play subscriptions") {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions"))) }
                     }
@@ -1952,33 +1981,9 @@ private fun ProfileTabContent(
                     SettingsActionRow(icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
                         title = "Theme", subtitle = if (isDark) "Dark" else "Light", onClick = onThemeChange)
                     HorizontalDivider()
-                    Box {
-                        SettingsActionRow(icon = Icons.Default.Public, title = "Language", subtitle = language.nativeName, onClick = { languageMenu = true })
-                        DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
-                            AppLanguage.values().forEach { option ->
-                                DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenu = false })
-                            }
-                        }
+                    SettingsActionRow(Icons.Default.Public, "Language", language.nativeName) {
+                        showLanguages = true
                     }
-                }
-            }
-        }
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Color(0xFF60A5FA) else ApsBlue),
-                colors = CardDefaults.cardColors(containerColor = if (isDark) Color(0xFF121212) else Color.White, contentColor = if (isDark) Color.White else Color(0xFF111111)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Column(Modifier.padding(14.dp)) {
-                    Text("PREFERENCES", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Save calculation history", modifier = Modifier.weight(1f))
-                        androidx.compose.material3.Switch(checked = saveHistory, onCheckedChange = { preferences.setHistoryEnabled(it) })
-                    }
-                    HorizontalDivider()
-                    SettingsActionRow(Icons.Default.Clear, "Clear History", "Delete saved history on this device") { clearHistory = true }
                 }
             }
         }
@@ -1992,18 +1997,18 @@ private fun ProfileTabContent(
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Text("APP & SUPPORT", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
-                    SettingsActionRow(Icons.Default.Share, "Share App", "Share APS Tools with friends", onShareApp)
+                    SettingsActionRow(Icons.Default.Share, "Share App", "Share APS Tools with friends", onClick = onShareApp)
                     HorizontalDivider()
-                    SettingsActionRow(Icons.Default.SystemUpdate, "Check for Updates", "Check for a new version", onCheckForUpdate)
+                    SettingsActionRow(
+                        Icons.Default.SystemUpdate, "Check for Updates",
+                        if (updateAvailable) "A new version is available" else "Check for a new version",
+                        showNewBadge = updateAvailable, onClick = onCheckForUpdate
+                    )
                     HorizontalDivider()
-                    SettingsActionRow(Icons.Default.ThumbUp, "Send Feedback", "Share your rating and suggestions") { feedbackKind = "feedback"; feedbackSent = false; showFeedback = true }
-                    HorizontalDivider()
-                    SettingsActionRow(Icons.Default.Star, "Rate App", "Available after Google Play launch") {
-                        Toast.makeText(context, "Rating will be available after Google Play launch.", Toast.LENGTH_SHORT).show()
+                    SettingsActionRow(Icons.Default.ThumbUp, "Send Feedback", "Rate the app, share ideas or report a bug") {
+                        feedbackSent = false
+                        showFeedback = true
                     }
-                    HorizontalDivider()
-                    SettingsActionRow(Icons.Default.ThumbUp, "Report a Bug", "Report technical problems") { feedbackKind = "bug"; feedbackSent = false; showFeedback = true }
-
                 }
             }
         }
@@ -2017,7 +2022,7 @@ private fun ProfileTabContent(
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Text("LEGAL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
-                    SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Read our privacy policy", onPrivacyPolicy)
+                    SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Read our privacy policy", onClick = onPrivacyPolicy)
                     HorizontalDivider()
                     SettingsActionRow(Icons.Default.PrivacyTip, "Terms of Service", "Available before Play Store launch") {
                         Toast.makeText(context, "Terms of Service will be published before launch.", Toast.LENGTH_SHORT).show()
@@ -2032,23 +2037,27 @@ private fun ProfileTabContent(
             }
         }
     }
-    if (clearHistory) {
-        AlertDialog(onDismissRequest = { clearHistory = false }, title = { Text("Clear history?") },
-            text = { Text("Delete saved history from this device?") },
-            confirmButton = { TextButton(onClick = { preferences.clearHistory(); clearHistory = false }) { Text("Clear") } },
-            dismissButton = { TextButton(onClick = { clearHistory = false }) { Text("Cancel") } })
+    if (showLanguages) {
+        LanguagePickerSheet(
+            current = language,
+            onSelect = { option ->
+                onLanguageChange(option)
+                showLanguages = false
+            },
+            onDismiss = { showLanguages = false }
+        )
     }
     if (showFeedback) {
         InAppFeedbackDialog(isSubmitting = feedbackBusy, isSubmitted = feedbackSent,
             onDismiss = { if (!feedbackBusy) showFeedback = false },
-            onSubmit = { rating, comment ->
+            onSubmit = { rating, comment, isBug ->
                 if (!feedbackBusy && !feedbackSent) {
                     if (comment.length > 2000) {
                         Toast.makeText(context, "Please keep feedback under 2000 characters.", Toast.LENGTH_SHORT).show()
                     } else {
                         feedbackBusy = true
                         com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("feedback")
-                            .add(mapOf("rating" to rating, "comment" to comment.trim(), "appVersion" to appVersion, "type" to feedbackKind,
+                            .add(mapOf("rating" to rating, "comment" to comment.trim(), "appVersion" to appVersion, "type" to (if (isBug) "bug" else "feedback"),
                                 "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
                             .addOnSuccessListener { feedbackBusy = false; feedbackSent = true }
                             .addOnFailureListener { feedbackBusy = false; Toast.makeText(context, "Could not send feedback. Please try again.", Toast.LENGTH_LONG).show() }
@@ -2064,6 +2073,7 @@ private fun SettingsActionRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    showNewBadge: Boolean = false,
     onClick: () -> Unit
 ) {
     Row(
@@ -2085,6 +2095,18 @@ private fun SettingsActionRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Text(text = subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (showNewBadge) {
+            Text(
+                text = "NEW",
+                modifier = Modifier.padding(horizontal = 8.dp).testTag("new_update_badge")
+                    .clip(RoundedCornerShape(50)).background(Color(0xFFC41D32))
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                color = Color.White,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -2124,95 +2146,6 @@ private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
             }
-        }
-    }
-}
-
-@Composable
-private fun RecentToolChipCard(
-    tool: ToolDefinition,
-    subtitle: String? = null,
-    onClick: () -> Unit
-) {
-    Card(
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .width(108.dp)
-            .height(116.dp)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize().padding(8.dp)
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tool.backgroundColor)
-            ) {
-                Icon(
-                    imageVector = tool.icon,
-                    contentDescription = tool.title,
-                    tint = tool.accentColor,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = tool.title,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-            if (subtitle != null) Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun CategoryHeaderCard(
-    category: ToolCategory,
-    count: Int
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-    ) {
-        Text(
-            text = category.title,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.toolAccents.blue.copy(alpha = 0.12f))
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-        ) {
-            Text(
-                text = "$count Tools",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.toolAccents.blue
-            )
         }
     }
 }
@@ -2261,40 +2194,20 @@ private fun DashboardToolCard(
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Category Tag
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tool.backgroundColor)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = tool.category.title.uppercase(),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = tool.accentColor,
-                            letterSpacing = 0.5.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(6.dp))
-
-                    // Favorite Pin Button
-                    IconButton(
-                        onClick = onToggleFavorite,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .testTag("pin_favorite_${tool.screen.name}")
-                    ) {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = if (isFavorite) "Remove from favorites" else "Pin to favorites",
-                            tint = if (isFavorite) Color(0xFFE53955) else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                    Text(
+                        text = tool.category.title.uppercase(),
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tool.accentColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(tool.backgroundColor).padding(horizontal = 8.dp, vertical = 5.dp)
+                    )
                 }
+                ToolFavouriteButton(tool, isFavorite, onToggleFavorite)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -2313,7 +2226,9 @@ private fun DashboardToolCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 17.sp,
-                maxLines = 2
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -2355,10 +2270,11 @@ private fun InAppFeedbackDialog(
     isSubmitting: Boolean,
     isSubmitted: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (Int, String) -> Unit
+    onSubmit: (Int, String, Boolean) -> Unit
 ) {
-    var rating by remember { mutableStateOf(5) }
+    var rating by remember { mutableStateOf(0) }
     var comment by remember { mutableStateOf("") }
+    var isBug by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2370,7 +2286,7 @@ private fun InAppFeedbackDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (isSubmitted) {
                     Text(
                         text = "✓ Feedback submitted successfully",
@@ -2385,7 +2301,7 @@ private fun InAppFeedbackDialog(
                     )
                 } else {
                     Text(
-                        text = "How has your experience been with APS Tools?",
+                        text = "Choose a rating for your experience",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2397,7 +2313,8 @@ private fun InAppFeedbackDialog(
                         for (i in 1..5) {
                             IconButton(
                                 onClick = { if (!isSubmitting) rating = i },
-                                enabled = !isSubmitting
+                                enabled = !isSubmitting,
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Icon(
                                     imageVector = if (i <= rating) Icons.Default.Star else Icons.Default.StarBorder,
@@ -2409,10 +2326,19 @@ private fun InAppFeedbackDialog(
                         }
                     }
 
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                            value = isBug, enabled = !isSubmitting, role = Role.Checkbox, onValueChange = { isBug = it }
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = isBug, onCheckedChange = null, enabled = !isSubmitting)
+                        Text("This is a bug report", modifier = Modifier.padding(start = 10.dp))
+                    }
                     OutlinedTextField(
                         value = comment,
                         onValueChange = { if (!isSubmitting) comment = it },
-                        placeholder = { Text("Tell us what you like or what we should improve...") },
+                        placeholder = { Text(if (isBug) "Which tool did you use and what went wrong?" else "What could we improve?") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         minLines = 3,
@@ -2433,8 +2359,8 @@ private fun InAppFeedbackDialog(
                 }
             } else {
                 Button(
-                    onClick = { onSubmit(rating, comment) },
-                    enabled = !isSubmitting,
+                    onClick = { onSubmit(rating, comment, isBug) },
+                    enabled = !isSubmitting && rating in 1..5 && (!isBug || comment.isNotBlank()),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
@@ -2580,7 +2506,7 @@ private fun ToolHistoryTab(
         items(entries, key = { it.first.id }) { (entry, tool) ->
             Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable { onOpen(tool.screen) }) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(tool.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                    Icon(tool.icon, contentDescription = null, tint = tool.accentColor, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(tool.title, fontWeight = FontWeight.Bold)

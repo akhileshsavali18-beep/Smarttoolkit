@@ -27,46 +27,53 @@ object UpdateManager {
     private const val PREVIEW_API = "https://api.github.com/repos/akhileshsavali18-beep/Smarttoolkit/releases/tags/aps-tools-preview"
     private val client = OkHttpClient()
 
-    suspend fun checkForUpdate(): UpdateInfo? = withContext(Dispatchers.IO) {
-        try {
-            val request = Request.Builder()
-                .url(if (BuildConfig.DEBUG) PREVIEW_API else LATEST_RELEASE_API)
-                .header("Accept", "application/vnd.github+json")
-                .build()
+    suspend fun checkForUpdate(): UpdateInfo? = checkForUpdateResult().getOrNull()
 
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext null
-                val body = response.body?.string() ?: return@withContext null
-                val json = JSONObject(body)
-                if (BuildConfig.DEBUG) {
-                    val assets = json.optJSONArray("assets") ?: return@withContext null
-                    val asset = (0 until assets.length()).map { assets.getJSONObject(it) }
-                        .filter { it.optString("name").matches(Regex("APS-Preview-[0-9]+[.]apk")) }
-                        .maxByOrNull { it.optString("name").removePrefix("APS-Preview-").removeSuffix(".apk").toIntOrNull() ?: 0 }
-                        ?: return@withContext null
-                    val code = asset.optString("name").removePrefix("APS-Preview-").removeSuffix(".apk").toIntOrNull() ?: return@withContext null
-                    if (code <= BuildConfig.VERSION_CODE) return@withContext null
-                    val url = asset.optString("browser_download_url")
-                    if (!url.startsWith("https://github.com/akhileshsavali18-beep/Smarttoolkit/releases/download/aps-tools-preview/")) return@withContext null
-                    return@withContext UpdateInfo("2.8-preview.${code - 10000}", url, asset.optLong("size"), code)
-                }
-                val tag = json.optString("tag_name").removePrefix("v")
-                val asset = json.optJSONArray("assets")
-                    ?.let { assets ->
-                        (0 until assets.length())
-                            .map { assets.getJSONObject(it) }
-                            .firstOrNull { it.optString("name").equals("APSTool.apk", true) }
-                    }
+    // A failed check cannot tell us whether the installed build is up to date.
+    suspend fun checkForUpdateResult(): Result<UpdateInfo?> = try {
+        Result.success(fetchUpdate())
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(error)
+    }
 
-                val downloadUrl = asset?.optString("browser_download_url").orEmpty()
-                val sizeBytes = asset?.optLong("size", 0L) ?: 0L
-                if (tag.isBlank() || downloadUrl.isBlank()) return@withContext null
-                if (!isNewerVersion(tag, BuildConfig.VERSION_NAME)) return@withContext null
+    private suspend fun fetchUpdate(): UpdateInfo? = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(if (BuildConfig.DEBUG) PREVIEW_API else LATEST_RELEASE_API)
+            .header("Accept", "application/vnd.github+json")
+            .build()
 
-                UpdateInfo(tag, downloadUrl, sizeBytes)
+        client.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "Update check failed (HTTP ${response.code})" }
+            val body = checkNotNull(response.body?.string()) { "Empty release response" }
+            val json = JSONObject(body)
+            if (BuildConfig.DEBUG) {
+                val assets = json.getJSONArray("assets")
+                val asset = (0 until assets.length()).map { assets.getJSONObject(it) }
+                    .filter { it.optString("name").matches(Regex("APS-Preview-[0-9]+[.]apk")) }
+                    .maxByOrNull { it.optString("name").removePrefix("APS-Preview-").removeSuffix(".apk").toIntOrNull() ?: 0 }
+                    ?: error("Preview APK missing")
+                val code = asset.optString("name").removePrefix("APS-Preview-").removeSuffix(".apk").toInt()
+                if (code <= BuildConfig.VERSION_CODE) return@withContext null
+                val url = asset.optString("browser_download_url")
+                check(url.startsWith("https://github.com/akhileshsavali18-beep/Smarttoolkit/releases/download/aps-tools-preview/"))
+                return@withContext UpdateInfo("2.8-preview.${code - 10000}", url, asset.optLong("size"), code)
             }
-        } catch (_: Throwable) {
-            null
+            val tag = json.optString("tag_name").removePrefix("v")
+            val asset = json.optJSONArray("assets")
+                ?.let { assets ->
+                    (0 until assets.length())
+                        .map { assets.getJSONObject(it) }
+                        .firstOrNull { it.optString("name").equals("APSTool.apk", true) }
+                }
+
+            val downloadUrl = asset?.optString("browser_download_url").orEmpty()
+            val sizeBytes = asset?.optLong("size", 0L) ?: 0L
+            check(tag.isNotBlank() && downloadUrl.isNotBlank()) { "Release APK missing" }
+            if (!isNewerVersion(tag, BuildConfig.VERSION_NAME)) return@withContext null
+
+            UpdateInfo(tag, downloadUrl, sizeBytes)
         }
     }
 

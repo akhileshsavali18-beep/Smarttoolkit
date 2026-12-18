@@ -98,7 +98,7 @@ class AppPreferencesManager(context: Context) {
         return if (raw.isBlank()) {
             emptyList()
         } else {
-            raw.split(",").filter { it.isNotBlank() }
+            raw.split(",").filter { it.isNotBlank() }.distinct()
         }
     }
 
@@ -129,22 +129,37 @@ class AppPreferencesManager(context: Context) {
         (0 until array.length()).map { i -> array.getJSONObject(i).let { ToolHistoryEntry(it.getString("id"), it.getString("screen"), it.getLong("time"), it.optString("result")) } }
     }.getOrDefault(emptyList()))
     val history = _history.asStateFlow()
-    private val _recentTimes = MutableStateFlow(runCatching {
-        val raw = prefs.getString("recent_times", null)
-        if (raw != null) {
-            val obj = org.json.JSONObject(raw)
-            obj.keys().asSequence().associateWith { obj.getLong(it) }
-        } else _history.value.filter { it.result.isBlank() }.distinctBy { it.screen }.associate { it.screen to it.time }
-    }.getOrDefault(emptyMap()))
+    private val _recentTimes = MutableStateFlow(readRecentTimes())
     val recentTimes = _recentTimes.asStateFlow()
-    private fun saveRecentTimes(times: Map<String, Long>) {
+
+    private fun readRecentTimes(): Map<String, Long> {
+        val stored = runCatching {
+            org.json.JSONObject(prefs.getString("recent_times", "{}") ?: "{}")
+        }.getOrNull()
+        // Older installations stored visits in history. Recover only real, known
+        // timestamps, including when one entry is missing from the newer map.
+        val lastActivity = _history.value.filter { it.time > 0L }
+            .groupBy { it.screen }.mapValues { (_, rows) -> rows.maxOf { it.time } }
+        return _recentTools.value.mapNotNull { name ->
+            val time = stored?.optLong(name, 0L)?.takeIf { it > 0L } ?: lastActivity[name]
+            time?.let { name to it }
+        }.toMap()
+    }
+
+    private fun saveRecents(screens: List<String>, times: Map<String, Long>) {
         val obj = org.json.JSONObject()
         times.forEach { (key, value) -> obj.put(key, value) }
-        prefs.edit().putString("recent_times", obj.toString()).apply()
+        // Persist the list and times together so a new item cannot lose its time.
+        prefs.edit()
+            .putString(KEY_RECENT_TOOLS, screens.joinToString(","))
+            .putString("recent_times", obj.toString())
+            .apply()
         _recentTimes.value = times
+        _recentTools.value = screens
     }
+
     init {
-        saveRecentTimes(_recentTimes.value)
+        saveRecents(_recentTools.value, _recentTimes.value)
         saveHistory(_history.value.filter { it.result.isNotBlank() })
     }
 
@@ -165,9 +180,7 @@ class AppPreferencesManager(context: Context) {
         saveHistory(emptyList())
     }
     fun clearRecentTools() {
-        saveRecentTimes(emptyMap())
-        prefs.edit().remove(KEY_RECENT_TOOLS).apply()
-        _recentTools.value = emptyList()
+        saveRecents(emptyList(), emptyMap())
     }
 
     fun recordResult(screenName: String, result: String) {
@@ -182,9 +195,8 @@ class AppPreferencesManager(context: Context) {
         current.remove(screenName)
         current.add(0, screenName)
         val trimmed = current.take(51)
-        saveRecentTimes((_recentTimes.value + (screenName to System.currentTimeMillis())).filterKeys { it in trimmed })
-        prefs.edit().putString(KEY_RECENT_TOOLS, trimmed.joinToString(",")).apply()
-        _recentTools.value = trimmed
+        val times = (_recentTimes.value + (screenName to System.currentTimeMillis())).filterKeys { it in trimmed }
+        saveRecents(trimmed, times)
     }
 
     fun toggleFavorite(screenName: String) {
