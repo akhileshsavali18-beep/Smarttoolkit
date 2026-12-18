@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
 import com.aistudio.smarttoolkit.tyvz.ui.components.ProBadge
 import com.aistudio.smarttoolkit.tyvz.ui.components.ProBenefits
 import com.aistudio.smarttoolkit.tyvz.ui.components.ProAction
@@ -166,18 +166,9 @@ private fun ProOfferPopup(onDismiss: () -> Unit, onBuy: () -> Unit, onContinue: 
         ) {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.size(40.dp, 4.dp).background(colors.onSurface.copy(alpha = 0.2f), CircleShape))
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(Modifier.weight(1f)) { ProBadge() }
-                IconButton(onClick = onDismiss, modifier = Modifier.testTag("close_pro_offer")) {
-                    Box(Modifier.size(38.dp).background(colors.onSurface.copy(alpha = 0.07f), CircleShape),
-                        contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Close, "Close", Modifier.size(21.dp))
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) { ProBadge() }
+            Spacer(Modifier.height(14.dp))
             Text("Keep your tools ad-free", Modifier.fillMaxWidth(),
                 fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(5.dp))
@@ -189,7 +180,9 @@ private fun ProOfferPopup(onDismiss: () -> Unit, onBuy: () -> Unit, onContinue: 
             ProAction("Explore PRO plans", onBuy, "offer_buy_pro")
             TextButton(onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("offer_continue_ads")) {
-                Text("Continue with Ads", textAlign = TextAlign.Center,
+                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Watch an ad to continue", textAlign = TextAlign.Center,
                     fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
             Spacer(Modifier.height(6.dp))
