@@ -32,6 +32,7 @@ import kotlinx.coroutines.*
 @Composable
 fun BarcodeGeneratorScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     val formats = listOf(BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A)
     var format by remember { mutableStateOf(formats.first()) }
@@ -52,6 +53,7 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
                     }
                     savedPng = uri
                     message = "Barcode saved."
+                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Unable to save barcode." }
                 finally { busy = false }

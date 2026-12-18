@@ -1,6 +1,9 @@
 package com.aistudio.smarttoolkit.tyvz.ui
 
 import com.aistudio.smarttoolkit.tyvz.ads.AdManager
+import com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished
+import com.aistudio.smarttoolkit.tyvz.ads.rememberToolBreak
+import com.aistudio.smarttoolkit.tyvz.ads.showOnReturn
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -106,9 +109,8 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     }
 
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.SPLASH) }
-    // Count one completed visit per return, including system Back, across all tabs.
-    var visitsLeft by rememberSaveable { mutableStateOf((3..5).random()) }
-    var offerPending by rememberSaveable { mutableStateOf(false) }
+    val toolBreak = rememberToolBreak(billingManager, currentScreen)
+    var finishedThisVisit by rememberSaveable { mutableStateOf(false) }
     val saveableStateHolder = rememberSaveableStateHolder()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -122,7 +124,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     val openTool: (AppScreen) -> Unit = { tool ->
         if (currentScreen == AppScreen.DASHBOARD) {
             clearInput()
-            offerPending = false
+            finishedThisVisit = false
             if (!billingManager.isPremium.value) AdManager.preload(context)
             currentScreen = tool
             AppAnalytics.logToolOpened(context, tool.name)
@@ -132,17 +134,9 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     val backToDashboard: () -> Unit = {
         if (currentScreen != AppScreen.DASHBOARD && currentScreen != AppScreen.SPLASH) {
             clearInput()
+            val tool = currentScreen
             currentScreen = AppScreen.DASHBOARD
-            if (billingManager.isPremium.value) {
-                visitsLeft = (3..5).random()
-                offerPending = false
-            } else {
-                visitsLeft = (visitsLeft - 1).coerceAtLeast(0)
-                if (visitsLeft == 0 && AdManager.canOffer(context)) {
-                    visitsLeft = (3..5).random()
-                    offerPending = true
-                }
-            }
+            if (!finishedThisVisit && showOnReturn(tool)) toolBreak(AppScreen.DASHBOARD)
         }
     }
     BackHandler(
@@ -169,7 +163,16 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
             label = "screen_navigation"
         ) { screen ->
             saveableStateHolder.SaveableStateProvider(screen.name) {
-                androidx.compose.runtime.CompositionLocalProvider(com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen provides screen) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen provides screen,
+                    LocalToolFinished provides {
+                        // Ignore late exports from an outgoing screen.
+                        if (currentScreen == screen && !finishedThisVisit) {
+                            finishedThisVisit = true
+                            toolBreak(screen)
+                        }
+                    }
+                ) {
                 when (screen) {
                 AppScreen.SPLASH -> SplashScreen(
                     onSplashFinished = { currentScreen = AppScreen.DASHBOARD }
@@ -178,9 +181,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                 AppScreen.DASHBOARD -> DashboardScreen(
                     billingManager = billingManager,
                     onNavigateToTool = openTool,
-                    isActive = currentScreen == AppScreen.DASHBOARD,
-                    offerPending = offerPending,
-                    consumeOffer = { offerPending = false }
+                    isActive = currentScreen == AppScreen.DASHBOARD
                 )
 
                 // Image & Doc Tools

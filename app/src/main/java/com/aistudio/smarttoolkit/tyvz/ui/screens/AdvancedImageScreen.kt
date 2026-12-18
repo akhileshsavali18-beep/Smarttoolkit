@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var sources by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
@@ -77,6 +78,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                         requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
                     }
                     message = "Image saved"
+                    onToolFinished()
                 } catch (e: Exception) { message = e.message ?: "Save failed" }
                 finally { busy = false }
             }

@@ -93,6 +93,7 @@ fun ImageToPdfScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
 
     val selectedImages = remember { mutableStateListOf<PdfImageItem>() }
@@ -398,6 +399,7 @@ fun ImageToPdfScreen(
                                     ImageUtils.generatePdfFromBitmaps(context, bitmaps, safeName)
                                 }
                                 HapticUtils.performSuccess(context)
+                                onToolFinished()
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {

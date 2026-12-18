@@ -25,6 +25,7 @@ import kotlinx.coroutines.*
 @Composable
 fun PdfProtectScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var password by remember { mutableStateOf("") }
@@ -47,6 +48,7 @@ fun PdfProtectScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) { PdfEditUtils.protect(context, source, output, secret) }
                     savedOutput = output
                     message = "Password-protected PDF saved. Keep your password safe."
+                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Protection failed. Check PDF access, existing encryption and storage." }
                 finally { busy = false }

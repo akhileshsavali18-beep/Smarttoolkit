@@ -31,6 +31,7 @@ import kotlinx.coroutines.ensureActive
 @Composable
 fun PdfToImageScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var count by remember { mutableStateOf(0) }
@@ -85,6 +86,7 @@ fun PdfToImageScreen(onBack: () -> Unit) {
                         folderName
                     }
                     message = "Saved $completed images in $savedFolder."
+                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Conversion stopped. $completed completed images were saved." }
                 finally { busy = false }

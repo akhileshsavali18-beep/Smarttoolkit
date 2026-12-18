@@ -34,6 +34,7 @@ private fun contactEscape(value: String): String = value.replace("\\", "\\\\").r
 @Composable
 fun ContactQrScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -56,6 +57,7 @@ fun ContactQrScreen(onBack: () -> Unit) {
                     }
                     savedPng = uri
                     message = "Contact QR saved."
+                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { message = "Unable to save QR." }
                 finally { busy = false }

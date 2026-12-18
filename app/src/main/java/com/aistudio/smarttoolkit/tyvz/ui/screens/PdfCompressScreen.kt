@@ -23,6 +23,7 @@ import kotlinx.coroutines.*
 @Composable
 fun PdfCompressScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var level by remember { mutableStateOf(1) }
@@ -44,6 +45,7 @@ fun PdfCompressScreen(onBack: () -> Unit) {
                     result = withContext(Dispatchers.IO) { PdfEditUtils.compress(context, source, output, quality, side) }
                     savedOutput = output
                     message = if (result?.first == result?.second) "No smaller version found. Original-quality copy saved." else "Compressed PDF saved."
+                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Compression failed. Check PDF access, password and available storage." }
                 finally { busy = false }

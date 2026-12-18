@@ -39,6 +39,7 @@ private fun wifiEscape(value: String): String = buildString {
 @Composable
 fun WifiQrScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var ssid by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -61,6 +62,7 @@ fun WifiQrScreen(onBack: () -> Unit) {
                     }
                     savedPng = uri
                     message = "Wi-Fi QR saved. Keep it private."
+                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { message = "Unable to save QR." }
                 finally { busy = false }

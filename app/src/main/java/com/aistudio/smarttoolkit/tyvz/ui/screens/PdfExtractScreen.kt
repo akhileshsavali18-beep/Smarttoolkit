@@ -37,6 +37,7 @@ private fun parseExtractPages(value: String, count: Int): List<Int>? {
 @Composable
 fun PdfExtractScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var count by remember { mutableStateOf(0) }
@@ -68,6 +69,7 @@ fun PdfExtractScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) { PdfEditUtils.extract(context, source, chosen, output) }
                     savedOutput = output
                     message = "Saved ${chosen.size} selected pages."
+                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Extraction failed. Check file access and storage." }
                 finally { busy = false }

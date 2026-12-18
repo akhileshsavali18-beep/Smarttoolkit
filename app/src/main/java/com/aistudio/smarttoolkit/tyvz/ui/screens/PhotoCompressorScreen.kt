@@ -89,6 +89,7 @@ fun PhotoCompressorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
 
     var originalBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -414,6 +415,7 @@ fun PhotoCompressorScreen(
                                 compressedBitmap = decoded
                                 HapticUtils.performSuccess(context)
                                 savedFile = file
+                                onToolFinished()
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {
