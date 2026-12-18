@@ -25,10 +25,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
-    val preferences = remember(context) { com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context) }
-    val language by preferences.language.collectAsState()
-    val kannada = language == com.aistudio.smarttoolkit.tyvz.model.AppLanguage.KANNADA
-    fun tr(en: String, kn: String) = if (kannada) kn else en
     val scope = rememberCoroutineScope()
     var sources by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
@@ -50,7 +46,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     }
     fun load(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        if (merger && uris.size !in 2..8) { message = tr("Select 2 to 8 images.", "2 ರಿಂದ 8 ಚಿತ್ರಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ."); return }
+        if (merger && uris.size !in 2..8) { message = "Select 2 to 8 images."; return }
         busy = true
         scope.launch {
             try {
@@ -80,45 +76,35 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                         val bytes = ImageEditUtils.removeMetadata(image)
                         requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
                     }
-                    message = tr("Image saved", "ಚಿತ್ರ ಉಳಿಸಲಾಗಿದೆ")
+                    message = "Image saved"
                 } catch (e: Exception) { message = e.message ?: "Save failed" }
                 finally { busy = false }
             }
         }
     }
-    Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = tr("Back", "ಹಿಂದೆ"), resetLabel = tr("Reset", "ಮರುಹೊಂದಿಸಿ"), title = when (title) {
-        "Image Cropper" -> tr("Image Cropper", "ಚಿತ್ರ ಕತ್ತರಿಸುವಿಕೆ")
-        "Image Converter" -> tr("Image Converter", "ಚಿತ್ರ ಸ್ವರೂಪ ಪರಿವರ್ತನೆ")
-        "Image Rotate" -> tr("Image Rotate", "ಚಿತ್ರ ತಿರುಗಿಸಿ")
-        "Image Flip" -> tr("Image Flip", "ಚಿತ್ರ ಪ್ರತಿಬಿಂಬ")
-        "Image Watermark" -> tr("Image Watermark", "ಚಿತ್ರ ವಾಟರ್‌ಮಾರ್ಕ್")
-        "Image Metadata Viewer" -> tr("Image Metadata Viewer", "ಚಿತ್ರದ ಮಾಹಿತಿ")
-        "Image Metadata Remover" -> tr("Image Metadata Remover", "ಚಿತ್ರದ ಮಾಹಿತಿ ತೆಗೆದುಹಾಕಿ")
-        "Image Merger" -> tr("Image Merger", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ")
-        else -> title
-    }, busy = busy, onBack = onBack, onReset = { reset() }) }) { padding ->
+    Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = "Back", resetLabel = "Reset", title = title, busy = busy, onBack = onBack, onReset = { reset() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ImageToolPicker(title, sources.isNotEmpty() || metadata.isNotEmpty(), busy, kannada) { if (merger) multiple.launch("image/*") else single.launch("image/*") }
+            ImageToolPicker(title, sources.isNotEmpty() || metadata.isNotEmpty(), busy) { if (merger) multiple.launch("image/*") else single.launch("image/*") }
             if (sources.isNotEmpty() || metadata.isNotEmpty()) ImageToolCard {
             metadata.forEach { (key, value) ->
                     Text(key, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     androidx.compose.foundation.text.selection.SelectionContainer { Text(value) }
                 }
             if (merger) {
-                Text(tr("${sources.size} images selected", "${sources.size} ಚಿತ್ರಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ"))
+                Text("${sources.size} images selected")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         sources.forEachIndexed { index, image ->
                             Image(image.asImageBitmap(), "Image ${index + 1}", Modifier.size(64.dp), contentScale = ContentScale.Fit)
                         }
                     }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FilterChip(selected = horizontal, onClick = { horizontal = true; preview = null; message = "" }, label = { Text(tr("Horizontal", "ಅಡ್ಡಲಾಗಿ")) }, enabled = !busy)
-                    FilterChip(selected = !horizontal, onClick = { horizontal = false; preview = null; message = "" }, label = { Text(tr("Vertical", "ಲಂಬವಾಗಿ")) }, enabled = !busy)
+                    FilterChip(selected = horizontal, onClick = { horizontal = true; preview = null; message = "" }, label = { Text("Horizontal") }, enabled = !busy)
+                    FilterChip(selected = !horizontal, onClick = { horizontal = false; preview = null; message = "" }, label = { Text("Vertical") }, enabled = !busy)
                 }
             }
             if (watermarkTool) {
-                OutlinedTextField(watermark, { watermark = it; preview = null; message = "" }, modifier = Modifier.fillMaxWidth(), label = { Text(tr("Watermark text", "ವಾಟರ್‌ಮಾರ್ಕ್ ಪಠ್ಯ")) }, enabled = !busy, singleLine = true)
+                OutlinedTextField(watermark, { watermark = it; preview = null; message = "" }, modifier = Modifier.fillMaxWidth(), label = { Text("Watermark text") }, enabled = !busy, singleLine = true)
             }
             if (merger || watermarkTool) {
                 Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && if (merger) sources.size >= 2 else sources.isNotEmpty() && watermark.isNotBlank(), onClick = {
@@ -135,13 +121,13 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                         } catch (e: Exception) { message = e.message ?: "Processing failed" }
                         finally { busy = false }
                     }
-                }) { Text(if (merger) tr("Merge images", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ") else tr("Apply watermark", "ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಿ")) }
+                }) { Text(if (merger) "Merge images" else "Apply watermark") }
             }
             (preview ?: sources.firstOrNull()?.takeIf { watermarkTool })?.let {
                 Image(it.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
                 Text("${it.width} × ${it.height} px")
-                if (title == "Image Metadata Remover") Text(tr("Save a new PNG without copying original metadata.", "ಮೂಲ ಚಿತ್ರದ ಮಾಹಿತಿಯಿಲ್ಲದೆ ಹೊಸ PNG ಉಳಿಸಿ."))
-                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && preview != null, onClick = { save.launch("APS_${System.currentTimeMillis()}.png") }) { Text(tr("Save PNG", "PNG ಉಳಿಸಿ")) }
+                if (title == "Image Metadata Remover") Text("Save a new PNG without copying original metadata.")
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && preview != null, onClick = { save.launch("APS_${System.currentTimeMillis()}.png") }) { Text("Save PNG") }
                 OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy && preview != null, onClick = {
                     val image = preview ?: return@OutlinedButton
                     val selectedFormat = "PNG"
@@ -158,9 +144,9 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                         } catch (e: Exception) { message = e.message ?: "Share failed" }
                         finally { busy = false }
                     }
-                }) { Text(tr("Share image", "ಚಿತ್ರ ಹಂಚಿಕೊಳ್ಳಿ")) }
+                }) { Text("Share image") }
             }
-            OutlinedButton(enabled = !busy, onClick = { reset() }) { Text(tr("Reset", "ಮರುಹೊಂದಿಸಿ")) }
+            OutlinedButton(enabled = !busy, onClick = { reset() }) { Text("Reset") }
             }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (message.isNotBlank()) Text(message)

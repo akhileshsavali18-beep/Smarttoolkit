@@ -37,7 +37,7 @@ internal fun ImageToolCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-internal fun ImageToolPicker(title: String, selected: Boolean, busy: Boolean, kannada: Boolean, onPick: () -> Unit) {
+internal fun ImageToolPicker(title: String, selected: Boolean, busy: Boolean, onPick: () -> Unit) {
     val (icon, description) = when (title) {
         "Image Cropper" -> Icons.Default.Crop to "Select and crop the part of your image you need"
         "Image Converter" -> Icons.Default.Transform to "Convert images to JPG, PNG or WEBP"
@@ -54,13 +54,13 @@ internal fun ImageToolPicker(title: String, selected: Boolean, busy: Boolean, ka
                 Box(Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                     Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(32.dp))
                 }
-                Text(if (kannada) "ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ" else if (title == "Image Merger") "Select Images to Merge" else "Select an Image", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(if (kannada) "ಗ್ಯಾಲರಿಯಿಂದ ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ" else description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(if (title == "Image Merger") "Select Images to Merge" else "Select an Image", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
             Button(onClick = onPick, enabled = !busy, shape = RoundedCornerShape(14.dp)) {
                 Icon(Icons.Default.PhotoLibrary, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (kannada) "ಗ್ಯಾಲರಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ" else if (selected) "Change Photo" else "Choose from Gallery", fontWeight = FontWeight.Bold)
+                Text(if (selected) "Change Photo" else "Choose from Gallery", fontWeight = FontWeight.Bold)
             }
         }
     }

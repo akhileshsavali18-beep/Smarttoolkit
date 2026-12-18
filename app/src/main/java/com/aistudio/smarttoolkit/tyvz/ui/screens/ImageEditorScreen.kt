@@ -31,10 +31,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ImageEditorScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
-    val preferences = remember(context) { com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context) }
-    val language by preferences.language.collectAsState()
-    val kannada = language == com.aistudio.smarttoolkit.tyvz.model.AppLanguage.KANNADA
-    fun tr(en: String, kn: String) = if (kannada) kn else en
     val scope = rememberCoroutineScope()
     var original by remember { mutableStateOf<Bitmap?>(null) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
@@ -91,26 +87,16 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                         val bytes = ImageEditUtils.encode(source, selectedFormat, selectedQuality)
                         requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
                     }
-                    message = tr("Image saved", "ಚಿತ್ರ ಉಳಿಸಲಾಗಿದೆ")
+                    message = "Image saved"
                 } catch (e: Exception) { message = e.message ?: "Save failed" }
                 finally { busy = false }
             }
         }
     }
-    Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = tr("Back", "ಹಿಂದೆ"), resetLabel = tr("Reset", "ಮರುಹೊಂದಿಸಿ"), title = when (title) {
-        "Image Cropper" -> tr("Image Cropper", "ಚಿತ್ರ ಕತ್ತರಿಸುವಿಕೆ")
-        "Image Converter" -> tr("Image Converter", "ಚಿತ್ರ ಸ್ವರೂಪ ಪರಿವರ್ತನೆ")
-        "Image Rotate" -> tr("Image Rotate", "ಚಿತ್ರ ತಿರುಗಿಸಿ")
-        "Image Flip" -> tr("Image Flip", "ಚಿತ್ರ ಪ್ರತಿಬಿಂಬ")
-        "Image Watermark" -> tr("Image Watermark", "ಚಿತ್ರ ವಾಟರ್‌ಮಾರ್ಕ್")
-        "Image Metadata Viewer" -> tr("Image Metadata Viewer", "ಚಿತ್ರದ ಮಾಹಿತಿ")
-        "Image Metadata Remover" -> tr("Image Metadata Remover", "ಚಿತ್ರದ ಮಾಹಿತಿ ತೆಗೆದುಹಾಕಿ")
-        "Image Merger" -> tr("Image Merger", "ಚಿತ್ರಗಳನ್ನು ಜೋಡಿಸಿ")
-        else -> title
-    }, busy = busy, onBack = onBack, onReset = { original = null; preview = null; format = "PNG"; quality = 90f; x = "0"; y = "0"; width = ""; height = ""; message = "" }) }) { padding ->
+    Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = "Back", resetLabel = "Reset", title = title, busy = busy, onBack = onBack, onReset = { original = null; preview = null; format = "PNG"; quality = 90f; x = "0"; y = "0"; width = ""; height = ""; message = "" }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ImageToolPicker(title, preview != null, busy, kannada) { picker.launch("image/*") }
+            ImageToolPicker(title, preview != null, busy) { picker.launch("image/*") }
             preview?.let { bitmap ->
                 val leftPx = x.toIntOrNull() ?: -1
                 val topPx = y.toIntOrNull() ?: -1
@@ -157,7 +143,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                             drawRect(cropColor, Offset(left + a * scale, top + b * scale), Size(w * scale, h * scale), style = Stroke(3.dp.toPx()))
                         }
                     }
-                    Text(tr("Drag across the image to select the crop area", "ಕತ್ತರಿಸುವ ಭಾಗವನ್ನು ಬೆರಳಿನಿಂದ ಆಯ್ಕೆಮಾಡಿ"))
+                    Text("Drag across the image to select the crop area")
                 } else {
                     Image(bitmap.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
                 }
@@ -169,11 +155,11 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                         }
                     }
                     "Image Flip" -> {
-                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, true) } }) { Text(tr("Horizontal", "ಅಡ್ಡಲಾಗಿ")) }
-                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, false) } }) { Text(tr("Vertical", "ಲಂಬವಾಗಿ")) }
+                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, true) } }) { Text("Horizontal") }
+                        OutlinedButton(enabled = !busy, onClick = { edit { ImageEditUtils.flip(it, false) } }) { Text("Vertical") }
                     }
                     "Image Cropper" -> {
-                        Text(tr("Crop aspect ratio", "ಚಿತ್ರದ ಅನುಪಾತ"))
+                        Text("Crop aspect ratio")
                         listOf(listOf("1:1" to 1f, "4:3" to 4f/3f), listOf("16:9" to 16f/9f, "9:16" to 9f/16f)).forEach { ratios ->
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 ratios.forEach { (label, ratio) ->
@@ -188,21 +174,21 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                             }
                         }
                         OutlinedTextField(x, { x = it; message = "" }, modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(tr("Left (px)", "ಎಡ (px)")) }, singleLine = true, enabled = !busy)
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text("Left (px)") }, singleLine = true, enabled = !busy)
                         OutlinedTextField(y, { y = it; message = "" }, modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(tr("Top (px)", "ಮೇಲೆ (px)")) }, singleLine = true, enabled = !busy)
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text("Top (px)") }, singleLine = true, enabled = !busy)
                         OutlinedTextField(width, { width = it; message = "" }, modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(tr("Width (px)", "ಅಗಲ (px)")) }, singleLine = true, enabled = !busy)
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text("Width (px)") }, singleLine = true, enabled = !busy)
                         OutlinedTextField(height, { height = it; message = "" }, modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(tr("Height (px)", "ಎತ್ತರ (px)")) }, singleLine = true, enabled = !busy)
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text("Height (px)") }, singleLine = true, enabled = !busy)
                         if (!validCrop) {
-                            Text(tr("Choose an area inside the image.", "ಚಿತ್ರದ ಒಳಗಿನ ಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ."), color = MaterialTheme.colorScheme.error)
+                            Text("Choose an area inside the image.", color = MaterialTheme.colorScheme.error)
                         } else if (needsCrop) {
-                            Text(tr("Apply the crop before saving or sharing.", "ಉಳಿಸುವ ಅಥವಾ ಹಂಚುವ ಮೊದಲು ಕತ್ತರಿಸಿ."))
+                            Text("Apply the crop before saving or sharing.")
                         }
                         Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && validCrop && needsCrop,
                             onClick = { edit { ImageEditUtils.crop(it, leftPx, topPx, widthPx, heightPx) } }
-                        ) { Text(tr("Apply crop", "ಕತ್ತರಿಸಿ")) }
+                        ) { Text("Apply crop") }
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -211,10 +197,10 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                     }
                 }
                 if (format != "PNG") {
-                    Text(tr("Quality", "ಗುಣಮಟ್ಟ") + " · ${quality.toInt()}%")
+                    Text("Quality" + " · ${quality.toInt()}%")
                     Slider(value = quality, onValueChange = { quality = it; message = "" }, valueRange = 1f..100f, enabled = !busy)
                 }
-                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && !needsCrop, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text(tr("Save image", "ಚಿತ್ರ ಉಳಿಸಿ")) }
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && !needsCrop, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text("Save image") }
                 OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy && !needsCrop, onClick = {
                     val image = preview ?: return@OutlinedButton
                     val selectedFormat = format
@@ -231,12 +217,12 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                         } catch (e: Exception) { message = e.message ?: "Share failed" }
                         finally { busy = false }
                     }
-                }) { Text(tr("Share image", "ಚಿತ್ರ ಹಂಚಿಕೊಳ್ಳಿ")) }
+                }) { Text("Share image") }
                 OutlinedButton(enabled = !busy, onClick = {
                     preview = original
                     x = "0"; y = "0"; width = original?.width.toString(); height = original?.height.toString()
                     message = ""
-                }) { Text(tr("Restore original", "ಮೂಲ ಚಿತ್ರಕ್ಕೆ ಹಿಂತಿರುಗಿ")) }
+                }) { Text("Restore original") }
             }
             }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
