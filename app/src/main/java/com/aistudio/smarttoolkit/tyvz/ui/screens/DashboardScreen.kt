@@ -196,7 +196,6 @@ import com.aistudio.smarttoolkit.tyvz.ads.StickyBannerAd
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.ui.components.ProUpgradeDialog
 import com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager
-import com.aistudio.smarttoolkit.tyvz.model.AppLanguage
 import com.aistudio.smarttoolkit.tyvz.model.AppScreen
 import com.aistudio.smarttoolkit.tyvz.model.ThemeMode
 import com.aistudio.smarttoolkit.tyvz.model.ToolCategory
@@ -283,16 +282,7 @@ enum class NavTab(val title: String, val selectedIcon: ImageVector, val unselect
     CATEGORIES("Categories", Icons.Filled.Category, Icons.Outlined.Category),
     FAVOURITES("Favourites", Icons.Filled.Favorite, Icons.Filled.FavoriteBorder),
     HISTORY("History", Icons.Filled.History, Icons.Filled.History),
-    PROFILE("Settings", Icons.Filled.Settings, Icons.Outlined.Settings);
-
-    fun localizedTitle(language: AppLanguage): String = when (language) {
-        AppLanguage.KANNADA -> when (this) { HOME -> "ಮುಖಪುಟ"; CATEGORIES -> "ವಿಭಾಗಗಳು"; FAVOURITES -> "ಮೆಚ್ಚಿನವು"; PROFILE -> "ಸೆಟ್ಟಿಂಗ್ಸ್"; HISTORY -> "ಇತಿಹಾಸ" }
-        AppLanguage.TELUGU -> when (this) { HOME -> "హోమ్"; CATEGORIES -> "వర్గాలు"; FAVOURITES -> "ఇష్టమైనవి"; PROFILE -> "సెట్టింగ్స్"; HISTORY -> "చరిత్ర" }
-        AppLanguage.TAMIL -> when (this) { HOME -> "முகப்பு"; CATEGORIES -> "வகைகள்"; FAVOURITES -> "பிடித்தவை"; PROFILE -> "அமைப்புகள்"; HISTORY -> "வரலாறு" }
-        AppLanguage.MARATHI -> when (this) { HOME -> "मुख्यपृष्ठ"; CATEGORIES -> "विभाग"; FAVOURITES -> "आवडते"; PROFILE -> "सेटिंग्ज"; HISTORY -> "इतिहास" }
-        AppLanguage.HINDI -> when (this) { HOME -> "होम"; CATEGORIES -> "श्रेणियाँ"; FAVOURITES -> "पसंदीदा"; PROFILE -> "सेटिंग्स"; HISTORY -> "इतिहास" }
-        else -> title
-    }
+    PROFILE("Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -309,7 +299,6 @@ fun DashboardScreen(
     val favoriteScreens by preferencesManager.favoriteTools.collectAsState()
     val recentScreenNames by preferencesManager.recentTools.collectAsState()
     val themeMode by preferencesManager.themeMode.collectAsState()
-    val appLanguage by preferencesManager.language.collectAsState()
     val isCurrentlyDark = themeMode == ThemeMode.DARK
     var showProDialog by remember { mutableStateOf(false) }
 
@@ -1252,7 +1241,7 @@ fun DashboardScreen(
                             )
                         }
                     }
-                    else Text(if (activeTab == NavTab.CATEGORIES) "All Categories" else activeTab.localizedTitle(appLanguage), fontWeight = FontWeight.Bold)
+                    else Text(if (activeTab == NavTab.CATEGORIES) "All Categories" else activeTab.title, fontWeight = FontWeight.Bold)
                 },
                 actions = {
                     if (activeTab == NavTab.HOME) {
@@ -1304,7 +1293,7 @@ fun DashboardScreen(
                                     Icon(tab.unselectedIcon, contentDescription = tab.title, modifier = Modifier.size(23.dp))
                                 },
                                 label = {
-                                    Text(tab.localizedTitle(appLanguage), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    Text(tab.title, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         fontSize = 10.sp, maxLines = 1, softWrap = false)
                                 },
                                 colors = NavigationBarItemDefaults.colors(
@@ -1390,12 +1379,10 @@ fun DashboardScreen(
 
                             NavTab.PROFILE -> ProfileTabContent(
                                 listState = rememberLazyListState(),
-                                language = appLanguage,
                                 isPremium = isPremium,
                                 isDark = isCurrentlyDark,
                                 onOpenPro = { showProDialog = true },
                                 onThemeChange = { preferencesManager.setThemeMode(if (isCurrentlyDark) ThemeMode.LIGHT else ThemeMode.DARK) },
-                                onLanguageChange = { preferencesManager.setLanguage(it) },
                                 onShareApp = { shareAppAction() },
                                 onPrivacyPolicy = {
                                     HapticUtils.performClick(context)
@@ -1915,12 +1902,10 @@ private fun FavoritesTabContent(
 @Composable
 private fun ProfileTabContent(
     listState: LazyListState,
-    language: AppLanguage,
     isPremium: Boolean,
     isDark: Boolean,
     onOpenPro: () -> Unit,
     onThemeChange: () -> Unit,
-    onLanguageChange: (AppLanguage) -> Unit,
     onShareApp: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     updateAvailable: Boolean,
@@ -1931,7 +1916,6 @@ private fun ProfileTabContent(
     var feedbackBusy by remember { mutableStateOf(false) }
     var feedbackSent by remember { mutableStateOf(false) }
     val appVersion = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "unknown" }
-    var showLanguages by rememberSaveable { mutableStateOf(false) }
     val privacyOptionsRequired by ConsentManager.privacyOptionsRequired.collectAsState()
     LazyColumn(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 24.dp),
@@ -1973,10 +1957,6 @@ private fun ProfileTabContent(
                     Text("APPEARANCE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
                     SettingsActionRow(icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
                         title = "Theme", subtitle = if (isDark) "Dark" else "Light", onClick = onThemeChange)
-                    HorizontalDivider()
-                    SettingsActionRow(Icons.Default.Public, "Language", language.nativeName) {
-                        showLanguages = true
-                    }
                 }
             }
         }
@@ -2029,16 +2009,6 @@ private fun ProfileTabContent(
                 }
             }
         }
-    }
-    if (showLanguages) {
-        LanguagePickerSheet(
-            current = language,
-            onSelect = { option ->
-                onLanguageChange(option)
-                showLanguages = false
-            },
-            onDismiss = { showLanguages = false }
-        )
     }
     if (showFeedback) {
         InAppFeedbackDialog(isSubmitting = feedbackBusy, isSubmitted = feedbackSent,

@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         checkout.open(this@MainActivity, options)
       } catch (error: Throwable) {
         pendingSubscriptionCheckout = false
-        Toast.makeText(this@MainActivity, error.message ?: "ಚಂದಾದಾರಿಕೆ ಆರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this@MainActivity, error.message ?: "Could not start the subscription.", Toast.LENGTH_LONG).show()
       }
     }
   }
@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         }
         checkout.open(this@MainActivity, options)
       } catch (error: Throwable) {
-        Toast.makeText(this@MainActivity, error.message ?: "ಪಾವತಿ ಆರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this@MainActivity, error.message ?: "Could not start the payment.", Toast.LENGTH_LONG).show()
       }
     }
   }
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     if (pendingSubscriptionCheckout) {
       pendingSubscriptionCheckout = false
       BillingManager.getInstance(applicationContext).startServerEntitlementSync()
-      Toast.makeText(this, "ಪಾವತಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ಸರ್ವರ್ ದೃಢೀಕರಣದ ನಂತರ PRO ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗುತ್ತದೆ.", Toast.LENGTH_LONG).show()
+      Toast.makeText(this, "Payment received. Your PRO status will update after server verification.", Toast.LENGTH_LONG).show()
       return
     }
     lifecycleScope.launch {
@@ -93,18 +93,18 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         val orderId = paymentData?.orderId.orEmpty()
         val signature = paymentData?.signature.orEmpty()
         val verified = RazorpayPaymentApi.verifyIntroPayment(orderId, paymentId.orEmpty(), signature)
-        if (!verified) throw IllegalStateException("ಪಾವತಿ ಸರ್ವರ್‌ನಲ್ಲಿ ದೃಢೀಕರಿಸಲ್ಪಟ್ಟಿಲ್ಲ.")
+        if (!verified) throw IllegalStateException("The server did not verify the payment.")
         BillingManager.getInstance(applicationContext).startServerEntitlementSync()
-        Toast.makeText(this@MainActivity, "ಪಾವತಿ ದೃಢೀಕರಣ ಪೂರ್ಣಗೊಂಡಿದೆ. PRO ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this@MainActivity, "Payment verified. Updating your PRO status.", Toast.LENGTH_LONG).show()
       } catch (error: Throwable) {
-        Toast.makeText(this@MainActivity, error.message ?: "ಪಾವತಿ ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this@MainActivity, error.message ?: "Payment verification failed.", Toast.LENGTH_LONG).show()
       }
     }
   }
 
   override fun onPaymentError(code: Int, description: String?, paymentData: PaymentData?) {
     pendingSubscriptionCheckout = false
-    Toast.makeText(this, description ?: "ಪಾವತಿ ರದ್ದಾಗಿದೆ ಅಥವಾ ವಿಫಲವಾಗಿದೆ.", Toast.LENGTH_LONG).show()
+    Toast.makeText(this, description ?: "Payment cancelled or failed.", Toast.LENGTH_LONG).show()
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {

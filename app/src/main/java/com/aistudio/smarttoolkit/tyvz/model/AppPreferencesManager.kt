@@ -2,7 +2,6 @@ package com.aistudio.smarttoolkit.tyvz.model
 
 import android.content.Context
 import android.content.res.Configuration
-import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,15 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ThemeMode(val title: String) {
     LIGHT("Light Mode"),
     DARK("Dark Mode")
-}
-
-enum class AppLanguage(val nativeName: String, val shortCode: String) {
-    ENGLISH("English", "EN"),
-    KANNADA("ಕನ್ನಡ", "ಕ"),
-    TELUGU("తెలుగు", "తె"),
-    TAMIL("தமிழ்", "த"),
-    MARATHI("मराठी", "म"),
-    HINDI("हिन्दी", "हि")
 }
 
 /**
@@ -37,9 +27,6 @@ class AppPreferencesManager(context: Context) {
 
     private val _themeMode = MutableStateFlow(getSavedThemeMode(context))
     val themeMode: StateFlow<ThemeMode> = _themeMode
-
-    private val _language = MutableStateFlow(getSavedLanguage(context))
-    val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
     private val _useDynamicColor = MutableStateFlow(prefs.getBoolean(KEY_DYNAMIC_COLOR, true))
     val useDynamicColor: StateFlow<Boolean> = _useDynamicColor.asStateFlow()
@@ -69,26 +56,6 @@ class AppPreferencesManager(context: Context) {
         return mode
     }
 
-    private fun getSavedLanguage(context: Context): AppLanguage {
-        val saved = prefs.getString(KEY_LANGUAGE, null)
-        if (saved != null) {
-            return runCatching { AppLanguage.valueOf(saved) }.getOrDefault(AppLanguage.ENGLISH)
-        }
-        val deviceLanguage = context.resources.configuration.locales[0]?.language
-            ?: Locale.getDefault().language
-        val detected = when (deviceLanguage.lowercase(Locale.ROOT)) {
-            "kn" -> AppLanguage.KANNADA
-            "te" -> AppLanguage.TELUGU
-            "ta" -> AppLanguage.TAMIL
-            "mr" -> AppLanguage.MARATHI
-            "hi" -> AppLanguage.HINDI
-            else -> AppLanguage.ENGLISH
-        }
-        // Persist the first-launch device choice; later manual choices remain stable.
-        prefs.edit().putString(KEY_LANGUAGE, detected.name).apply()
-        return detected
-    }
-
     private fun getSavedFavorites(): Set<String> {
         return prefs.getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet()
     }
@@ -105,11 +72,6 @@ class AppPreferencesManager(context: Context) {
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
         _themeMode.value = mode
-    }
-
-    fun setLanguage(language: AppLanguage) {
-        prefs.edit().putString(KEY_LANGUAGE, language.name).apply()
-        _language.value = language
     }
 
     fun setDynamicColor(enabled: Boolean) {
@@ -216,7 +178,6 @@ class AppPreferencesManager(context: Context) {
 
     companion object {
         private const val KEY_THEME_MODE = "key_theme_mode"
-        private const val KEY_LANGUAGE = "key_language"
         private const val KEY_DYNAMIC_COLOR = "key_dynamic_color"
         private const val KEY_FAVORITES = "key_favorites"
         private const val KEY_RECENT_TOOLS = "key_recent_tools"

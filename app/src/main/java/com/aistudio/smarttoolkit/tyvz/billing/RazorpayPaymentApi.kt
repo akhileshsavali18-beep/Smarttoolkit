@@ -35,7 +35,7 @@ object RazorpayPaymentApi {
     private fun endpoint(path: String): String {
         val base = BuildConfig.PAYMENT_API_BASE_URL.trim().trimEnd('/')
         if (base.isBlank() || !base.startsWith("https://")) {
-            throw IllegalStateException("ಪಾವತಿ ಸೇವೆ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಪ್ರಯತ್ನಿಸಿ.")
+            throw IllegalStateException("The payment service is not ready yet. Please try again later.")
         }
         return "$base$path"
     }
@@ -43,14 +43,14 @@ object RazorpayPaymentApi {
     private suspend fun firebaseIdToken(): String = suspendCancellableCoroutine { continuation ->
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            continuation.resumeWithException(IllegalStateException("ಪಾವತಿಗೆ ಮೊದಲು ನಿಮ್ಮ ಖಾತೆಗೆ ಪ್ರವೇಶಿಸಿ."))
+            continuation.resumeWithException(IllegalStateException("Sign in to your account before paying."))
             return@suspendCancellableCoroutine
         }
         user.getIdToken(false)
             .addOnSuccessListener { result ->
                 val token = result.token
                 if (token.isNullOrBlank()) {
-                    if (continuation.isActive) continuation.resumeWithException(IOException("ಪ್ರವೇಶ ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ."))
+                    if (continuation.isActive) continuation.resumeWithException(IOException("Sign-in verification failed."))
                 } else if (continuation.isActive) continuation.resume(token)
             }
             .addOnFailureListener { error ->
@@ -66,7 +66,7 @@ object RazorpayPaymentApi {
         val amount = response.optInt("amount")
         val currency = response.optString("currency")
         if (orderId.isBlank() || keyId.isBlank() || amount != 900 || currency != "INR") {
-            throw IOException("ಸರ್ವರ್‌ನಿಂದ ಬಂದ ಪಾವತಿ ವಿವರಗಳು ಸರಿಯಾಗಿಲ್ಲ.")
+            throw IOException("The server returned invalid payment details.")
         }
         IntroOrder(orderId, amount, currency, keyId)
     }
@@ -84,14 +84,14 @@ object RazorpayPaymentApi {
     }
 
     suspend fun createSubscription(plan: String): SubscriptionCheckout = withContext(Dispatchers.IO) {
-        require(plan == "monthly" || plan == "yearly") { "ಅಮಾನ್ಯ ಚಂದಾದಾರಿಕೆ ಯೋಜನೆ." }
+        require(plan == "monthly" || plan == "yearly") { "Invalid subscription plan." }
         val token = firebaseIdToken()
         val response = execute("/subscriptions/create", token, JSONObject().put("plan", plan))
         val subscriptionId = response.optString("subscriptionId")
         val keyId = response.optString("keyId")
         val shortUrl = response.optString("shortUrl")
         if (subscriptionId.isBlank() || keyId.isBlank()) {
-            throw IOException("ಸರ್ವರ್‌ನಿಂದ ಚಂದಾದಾರಿಕೆ ವಿವರಗಳು ಸರಿಯಾಗಿ ಬಂದಿಲ್ಲ.")
+            throw IOException("The server returned invalid subscription details.")
         }
         SubscriptionCheckout(subscriptionId, keyId, shortUrl)
     }
@@ -99,7 +99,7 @@ object RazorpayPaymentApi {
     suspend fun verifyIntroPayment(orderId: String, paymentId: String, signature: String): Boolean =
         withContext(Dispatchers.IO) {
             if (orderId.isBlank() || paymentId.isBlank() || signature.isBlank()) {
-                throw IllegalArgumentException("ಪಾವತಿ ಪರಿಶೀಲನೆಗೆ ಅಗತ್ಯವಿರುವ ಮಾಹಿತಿ ಕಾಣೆಯಾಗಿದೆ.")
+                throw IllegalArgumentException("Required payment verification details are missing.")
             }
             val token = firebaseIdToken()
             val payload = JSONObject()
@@ -121,14 +121,14 @@ object RazorpayPaymentApi {
             if (!response.isSuccessful) {
                 val code = runCatching { JSONObject(raw).optString("error") }.getOrDefault("")
                 val message = when (code) {
-                    "INTRO_ALREADY_REDEEMED" -> "ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ ಪರಿಚಯಾತ್ಮಕ ಕೊಡುಗೆ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ."
-                    "UNAUTHORIZED" -> "ನಿಮ್ಮ ಪ್ರವೇಶ ಅವಧಿ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಪ್ರವೇಶಿಸಿ."
-                    else -> "ಪಾವತಿ ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ. (HTTP ${response.code})"
+                    "INTRO_ALREADY_REDEEMED" -> "This account has already used the introductory offer."
+                    "UNAUTHORIZED" -> "Your session has expired. Sign in again."
+                    else -> "Payment request failed (HTTP ${response.code})."
                 }
                 throw IOException(message)
             }
             return try { JSONObject(raw) }
-            catch (_: Exception) { throw IOException("ಪಾವತಿ ಸೇವೆಯಿಂದ ಸರಿಯಾದ ಉತ್ತರ ಬಂದಿಲ್ಲ.") }
+            catch (_: Exception) { throw IOException("The payment service returned an invalid response.") }
         }
     }
 }

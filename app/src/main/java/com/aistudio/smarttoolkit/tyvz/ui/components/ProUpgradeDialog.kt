@@ -151,11 +151,11 @@ fun ProUpgradeDialog(
 
                 if (!isPremium) {
                     if (subscriptionChecked && subscriptionStatusLoaded && introExpired) {
-                        Text(text = "ಪರಿಚಯಾತ್ಮಕ ಅವಧಿ ಮುಗಿದಿದೆ. ಮುಂದಿನ ಯೋಜನೆಯನ್ನು ನೀವೇ ಆಯ್ಕೆಮಾಡಿ.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Text(text = "Your introductory period has ended. Choose your next plan.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            Button(onClick = { onStartSubscriptionPayment("monthly") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("₹99 / ತಿಂಗಳು", fontWeight = FontWeight.Bold) }
-                            Button(onClick = { onStartSubscriptionPayment("yearly") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("₹799 / ವರ್ಷ", fontWeight = FontWeight.Bold) }
+                            Button(onClick = { onStartSubscriptionPayment("monthly") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("₹99 / month", fontWeight = FontWeight.Bold) }
+                            Button(onClick = { onStartSubscriptionPayment("yearly") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("₹799 / year", fontWeight = FontWeight.Bold) }
                         }
                     } else if (subscriptionChecked && subscriptionStatusLoaded && !hasServerSubscription) {
                         Text(text = "₹9 for 30 days", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.toolAccents.blue)
@@ -167,14 +167,14 @@ fun ProUpgradeDialog(
                             Text("Pay ₹9 with Razorpay", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "30 ದಿನಗಳ ನಂತರ ನೀವು ಸ್ವತಃ ₹99 ಮಾಸಿಕ ಅಥವಾ ₹799 ವಾರ್ಷಿಕ ಯೋಜನೆಯನ್ನು ಆಯ್ಕೆ ಮಾಡಬಹುದು. ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಹಣ ಕಡಿತವಾಗುವುದಿಲ್ಲ.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Text(text = "After 30 days, you can choose ₹99 per month or ₹799 per year. You will not be charged automatically.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                     } else {
                         Text(
                             text = when {
-                                !subscriptionChecked -> "ನಿಮ್ಮ ಚಂದಾದಾರಿಕೆ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ..."
-                                !subscriptionStatusLoaded -> "ಚಂದಾದಾರಿಕೆ ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
-                                hasServerSubscription -> "ನಿಮ್ಮ ಪರಿಚಯಾತ್ಮಕ PRO ಅವಧಿ ಇನ್ನೂ ಸಕ್ರಿಯವಾಗಿದೆ. ಅವಧಿ ಮುಗಿದ ನಂತರವೇ ಮುಂದಿನ ಯೋಜನೆ ಆಯ್ಕೆ ಮಾಡಬಹುದು."
-                                else -> "ಚಂದಾದಾರಿಕೆ ಸ್ಥಿತಿ ಲಭ್ಯವಿಲ್ಲ."
+                                !subscriptionChecked -> "Checking your subscription status..."
+                                !subscriptionStatusLoaded -> "Could not check your subscription status. Try again."
+                                hasServerSubscription -> "Your introductory PRO period is still active. You can choose your next plan when it ends."
+                                else -> "Subscription status unavailable."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
