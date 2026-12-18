@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.aistudio.smarttoolkit.tyvz.model.AppScreen
 import com.aistudio.smarttoolkit.tyvz.model.ToolCategory
+import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 import kotlinx.coroutines.delay
 
 internal val ToolGap = 10.dp
@@ -67,6 +68,7 @@ private fun ToolTile(
     onToggleFavourite: (String) -> Unit,
     onOpen: (AppScreen) -> Unit,
     modifier: Modifier,
+    showDescription: Boolean = false,
     lastUsed: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
@@ -98,11 +100,11 @@ private fun ToolTile(
                     append(tool.title)
                 }
                 append("\n")
-                append(tool.summary)
+                append(if (showDescription) tool.description else tool.summary)
             }
             Text(
                 label, color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp,
-                minLines = lines, maxLines = lines, overflow = TextOverflow.Ellipsis
+                minLines = lines, maxLines = if (showDescription) Int.MAX_VALUE else lines, overflow = TextOverflow.Ellipsis
             )
             if (lastUsed != null) {
                 Text(lastUsed, color = tool.accentColor, fontWeight = FontWeight.SemiBold,
@@ -131,6 +133,7 @@ internal fun ToolShelf(
             items(tools, key = if (recentTimes == null) screenKey else null) { tool ->
                 ToolTile(
                     tool, tool.screen.name in favourites, onToggleFavourite, onOpen, Modifier.width(cellWidth),
+                    showDescription = true,
                     lastUsed = recentTimes?.let { recentLabel(it[tool.screen.name], now) }
                 )
             }
@@ -154,6 +157,50 @@ internal fun SearchToolRow(
     }
 }
 
+// Curated shortcuts, resolved against the visible catalogue only.
+private val trendingScreens = listOf(
+    AppScreen.IMAGE_RESIZER, AppScreen.IMAGE_TO_PDF,
+    AppScreen.PHOTO_COMPRESSOR, AppScreen.PDF_MERGER,
+    AppScreen.LOAN_EMI_CALCULATOR, AppScreen.AGE_CALCULATOR,
+    AppScreen.QR_CODE_TOOL, AppScreen.GST_CALCULATOR
+)
+
+@Composable
+internal fun TrendingTools(tools: List<ToolDefinition>, onOpen: (AppScreen) -> Unit) {
+    val picks = trendingScreens.mapNotNull { screen -> tools.find { it.screen == screen } }
+    if (picks.isEmpty()) return
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Trending", fontWeight = FontWeight.Bold)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = toolColumns(maxWidth)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                picks.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { tool ->
+                            Surface(
+                                onClick = { onOpen(tool.screen) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(24.dp),
+                                color = colors.primary.copy(alpha = 0.06f),
+                                border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.4f))
+                            ) {
+                                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.TrendingUp, null, Modifier.size(16.dp), tint = colors.primary)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(tool.title, color = colors.onSurface, fontSize = 12.sp, lineHeight = 16.sp)
+                                }
+                            }
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun HomeCategories(tools: List<ToolDefinition>, onOpen: (ToolCategory) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -162,31 +209,35 @@ internal fun HomeCategories(tools: List<ToolDefinition>, onOpen: (ToolCategory) 
             tools.groupBy { it.category }.entries.chunked(columns).forEach { group ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ToolGap)) {
                     group.forEach { (category, entries) ->
-                        val icon = when (category) {
-                            ToolCategory.IMAGE_TOOLS -> Icons.Default.Image
-                            ToolCategory.PDF_TOOLS -> Icons.Default.PictureAsPdf
-                            ToolCategory.QR_SCANNER -> Icons.Default.QrCode
-                            ToolCategory.FINANCE_BUSINESS -> Icons.Default.AccountBalance
-                            ToolCategory.DAILY_UTILITIES -> Icons.Default.Build
-                            ToolCategory.MATH_EDUCATION -> Icons.Default.School
-                            else -> Icons.Default.Category
+                        val accents = MaterialTheme.colorScheme.toolAccents
+                        val (icon, accent) = when (category) {
+                            ToolCategory.IMAGE_TOOLS -> Icons.Default.Image to accents.purple
+                            ToolCategory.PDF_TOOLS -> Icons.Default.PictureAsPdf to accents.rose
+                            ToolCategory.QR_SCANNER -> Icons.Default.QrCode to accents.teal
+                            ToolCategory.FINANCE_BUSINESS -> Icons.Default.AccountBalance to accents.green
+                            ToolCategory.DAILY_UTILITIES -> Icons.Default.Build to accents.orange
+                            ToolCategory.MATH_EDUCATION -> Icons.Default.School to accents.blue
+                            else -> Icons.Default.Category to accents.slate
                         }
                         Card(
                             onClick = { onOpen(category) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                            border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
                         ) {
                             Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                                Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
+                                    .background(accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                                    Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
+                                }
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(category.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp,
-                                        minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        minLines = 2)
                                     Spacer(Modifier.height(4.dp))
                                     Text(if (entries.size == 1) "1 tool" else "${entries.size} tools",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
+                                        color = accent, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp)
                                 }
                             }
                         }

@@ -1524,7 +1524,7 @@ private fun HomeTabContent(
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(tool.title, fontWeight = FontWeight.Bold)
-                                Text(tool.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(tool.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 val lastUsed = recentTimes[tool.screen.name]?.takeIf { it > 0L }?.let { time ->
                                     val date = java.util.Date(time)
                                     android.text.format.DateFormat.getDateFormat(context).format(date) + " • " +
@@ -1572,6 +1572,17 @@ private fun HomeTabContent(
                     contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(ToolGap)
                 ) {
+                    if (query.isEmpty()) {
+                        item(key = "trending") { TrendingTools(allTools, openResult) }
+                    }
+                    item(key = "results") {
+                        Text(if (query.isEmpty()) "All Tools (${results.size})" else "RESULTS (${results.size})",
+                            fontWeight = FontWeight.Bold)
+                    }
+                    if (results.isEmpty()) item { Text("No matching tools found") }
+                    items(results.chunked(columns), key = { "result/${it.first().screen.name}" }) { row ->
+                        SearchToolRow(row, columns, favoriteScreens, onToggleFavorite, openResult)
+                    }
                     if (query.isEmpty() && recentSearches.isNotEmpty()) {
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1582,20 +1593,6 @@ private fun HomeTabContent(
                                 items(recentSearches) { term -> TextButton(onClick = { searchQuery = term }) { Text(term) } }
                             }
                         }
-                    }
-                    if (query.isEmpty()) {
-                        item(key = "featured") { Text("Featured Tools", fontWeight = FontWeight.Bold) }
-                        items(allTools.take(8).chunked(columns), key = { "featured/${it.first().screen.name}" }) { row ->
-                            SearchToolRow(row, columns, favoriteScreens, onToggleFavorite, openResult)
-                        }
-                    }
-                    item(key = "results") {
-                        Text(if (query.isEmpty()) "ALL TOOLS (${results.size})" else "RESULTS (${results.size})",
-                            fontWeight = FontWeight.Bold)
-                    }
-                    if (results.isEmpty()) item { Text("No matching tools found") }
-                    items(results.chunked(columns), key = { "result/${it.first().screen.name}" }) { row ->
-                        SearchToolRow(row, columns, favoriteScreens, onToggleFavorite, openResult)
                     }
                 }
             }
@@ -1657,8 +1654,7 @@ private fun HomeTabContent(
             }
         }
         item(key = "categories") {
-            Text("CATEGORIES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Categories", fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             HomeCategories(allTools, onExploreCategories)
         }
