@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +63,19 @@ internal fun ToolFavouriteButton(tool: ToolDefinition, selected: Boolean, onTogg
     }
 }
 
+private fun toolLabel(tool: ToolDefinition, titleColor: Color) = buildAnnotatedString {
+    withStyle(SpanStyle(color = titleColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)) {
+        append(tool.title)
+    }
+    append("\n")
+    append(tool.description)
+}
+
+@Composable
+private fun toolLabelStyle() = MaterialTheme.typography.bodySmall.copy(
+    fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+)
+
 @Composable
 private fun ToolTile(
     tool: ToolDefinition,
@@ -68,7 +83,7 @@ private fun ToolTile(
     onToggleFavourite: (String) -> Unit,
     onOpen: (AppScreen) -> Unit,
     modifier: Modifier,
-    showDescription: Boolean = false,
+    labelHeight: Dp? = null,
     lastUsed: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
@@ -93,18 +108,11 @@ private fun ToolTile(
             ToolFavouriteButton(tool, selected) { onToggleFavourite(tool.screen.name) }
         }
         Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)) {
-            // Reserve the time line independently so a wrapped name cannot push it off the card.
-            val lines = if (lastUsed == null) 5 else 4
-            val label = buildAnnotatedString {
-                withStyle(SpanStyle(color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)) {
-                    append(tool.title)
-                }
-                append("\n")
-                append(if (showDescription) tool.description else tool.summary)
-            }
             Text(
-                label, color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp,
-                minLines = lines, maxLines = if (showDescription) Int.MAX_VALUE else lines, overflow = TextOverflow.Ellipsis
+                text = toolLabel(tool, colors.onSurface),
+                style = toolLabelStyle(),
+                modifier = if (labelHeight == null) Modifier else Modifier.heightIn(min = labelHeight),
+                minLines = if (labelHeight == null) 5 else 1
             )
             if (lastUsed != null) {
                 Text(lastUsed, color = tool.accentColor, fontWeight = FontWeight.SemiBold,
@@ -127,13 +135,31 @@ internal fun ToolShelf(
         val columns = toolColumns(maxWidth)
         val cellWidth = (maxWidth - ToolGap * (columns - 1)) / columns
         val now = if (recentTimes != null) recentClock() else 0L
+        // Measure all six recent labels, including off-screen cards, before laying out the row.
+        // Use the same rounded padding as ToolTile so wraps match even on fractional densities.
+        val labelHeight = if (recentTimes != null) {
+            val measurer = rememberTextMeasurer()
+            val style = toolLabelStyle()
+            val titleColor = MaterialTheme.colorScheme.onSurface
+            with(LocalDensity.current) {
+                val widthPx = (cellWidth.roundToPx() - 2 * 10.dp.roundToPx()).coerceAtLeast(1)
+                val tallest = tools.maxOfOrNull { tool ->
+                    measurer.measure(
+                        text = toolLabel(tool, titleColor),
+                        style = style,
+                        constraints = Constraints(maxWidth = widthPx)
+                    ).size.height
+                } ?: 0
+                tallest.toDp()
+            }
+        } else null
         // Recently Used is intentionally anchored by position when the opened tool moves to the front.
         val screenKey: (ToolDefinition) -> Any = { it.screen.name }
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(ToolGap)) {
             items(tools, key = if (recentTimes == null) screenKey else null) { tool ->
                 ToolTile(
                     tool, tool.screen.name in favourites, onToggleFavourite, onOpen, Modifier.width(cellWidth),
-                    showDescription = true,
+                    labelHeight = labelHeight,
                     lastUsed = recentTimes?.let { recentLabel(it[tool.screen.name], now) }
                 )
             }
@@ -149,9 +175,9 @@ internal fun SearchToolRow(
     onToggleFavourite: (String) -> Unit,
     onOpen: (AppScreen) -> Unit
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ToolGap)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(ToolGap)) {
         tools.forEach { tool ->
-            ToolTile(tool, tool.screen.name in favourites, onToggleFavourite, onOpen, Modifier.weight(1f))
+            ToolTile(tool, tool.screen.name in favourites, onToggleFavourite, onOpen, Modifier.weight(1f).fillMaxHeight())
         }
         repeat(columns - tools.size) { Spacer(Modifier.weight(1f)) }
     }
