@@ -1,2 +1,3 @@
 # APS TOOLS - Google AdMob authorized seller
 google.com, pub-3063864969990896, DIRECT, f08c47fec0942fa0
+google.com, pub-2957342086142017, DIRECT, f08c47fec0942fa0
