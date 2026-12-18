@@ -75,26 +75,10 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
             finally { busy = false }
         }
     }
-    val mime = when (format) { "JPG" -> "image/jpeg"; "WEBP" -> "image/webp"; else -> "image/png" }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
-        val source = preview
-        if (uri != null && source != null) {
-            busy = true
-            scope.launch {
-                try {
-                    val selectedFormat = format
-                    val selectedQuality = quality.toInt()
-                    withContext(Dispatchers.IO) {
-                        val bytes = ImageEditUtils.encode(source, selectedFormat, selectedQuality)
-                        requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
-                    }
-                    message = "Image saved"
-                    onToolFinished()
-                } catch (e: Exception) { message = e.message ?: "Save failed" }
-                finally { busy = false }
-            }
-        }
-    }
+    val saveImage = rememberGallerySave(
+        preview, format, quality.toInt(), busy,
+        setBusy = { busy = it }, setMessage = { message = it }, onSaved = onToolFinished
+    )
     Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = "Back", resetLabel = "Reset", title = title, busy = busy, onBack = onBack, onReset = { original = null; preview = null; format = "PNG"; quality = 90f; x = "0"; y = "0"; width = ""; height = ""; message = "" }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -202,7 +186,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
                     Text("Quality" + " · ${quality.toInt()}%")
                     Slider(value = quality, onValueChange = { quality = it; message = "" }, valueRange = 1f..100f, enabled = !busy)
                 }
-                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && !needsCrop, onClick = { save.launch("APS_${System.currentTimeMillis()}.${format.lowercase()}") }) { Text("Save image") }
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && !needsCrop, onClick = saveImage) { Text("Save to Gallery") }
                 OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy && !needsCrop, onClick = {
                     val image = preview ?: return@OutlinedButton
                     val selectedFormat = format

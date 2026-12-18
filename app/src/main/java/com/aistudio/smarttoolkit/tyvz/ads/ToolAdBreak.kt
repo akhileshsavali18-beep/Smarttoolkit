@@ -75,7 +75,11 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
     var offerPending by rememberSaveable { mutableStateOf(false) }
     var showProDialog by rememberSaveable { mutableStateOf(false) }
     var continueWithAd by remember { mutableStateOf(false) }
-    val consumeOffer: () -> Unit = { offerPending = false }
+    var manualAd by remember { mutableStateOf(false) }
+    val consumeOffer: () -> Unit = {
+        offerPending = false
+        AdManager.previewOffer = false
+    }
     val canPrompt = !isPremium && !showProDialog
 
     // Wait briefly for the document picker to release focus. A stale request
@@ -104,15 +108,20 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
     }
     LaunchedEffect(isPremium) {
         if (isPremium) {
-            offerPending = false
+            consumeOffer()
             continueWithAd = false
+            manualAd = false
         }
     }
-    if (offerPending && canPrompt) {
+    if ((offerPending || AdManager.previewOffer) && canPrompt) {
         ProOfferPopup(
             onDismiss = consumeOffer,
             onBuy = { consumeOffer(); showProDialog = true },
-            onContinue = { consumeOffer(); continueWithAd = true }
+            onContinue = {
+                manualAd = AdManager.previewOffer
+                consumeOffer()
+                continueWithAd = true
+            }
         )
     }
 
@@ -122,10 +131,15 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
         if (host != null && canPrompt) {
             kotlinx.coroutines.withTimeoutOrNull(500L) {
                 while (!host.hasWindowFocus()) kotlinx.coroutines.delay(16L)
-                if (AdManager.canOffer(host)) AdManager.presentInterstitial(host)
+                if (manualAd && AdManager.available || AdManager.canOffer(host)) {
+                    AdManager.presentInterstitial(host)
+                } else {
+                    AdManager.preload(host)
+                }
             }
         }
         continueWithAd = false
+        manualAd = false
     }
 
     if (showProDialog) {

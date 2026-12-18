@@ -200,42 +200,32 @@ object ImageUtils {
             }
         }
 
-        var savedUri: Uri? = null
-        try {
+        var pending: Uri? = null
+        val result = try {
+            require(imageBytes.isNotEmpty())
             val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
             } else {
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI
             }
-
-            savedUri = resolver.insert(collection, contentValues)
-            if (savedUri != null) {
-                resolver.openOutputStream(savedUri)?.use { outputStream ->
-                    outputStream.write(imageBytes)
-                    outputStream.flush()
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    contentValues.clear()
-                    contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                    resolver.update(savedUri, contentValues, null, null)
-                }
-
-                if (showToast) {
-                    Toast.makeText(context, "Image saved successfully to Gallery!", Toast.LENGTH_SHORT).show()
-                }
-            } else {
-                if (showToast) {
-                    Toast.makeText(context, "Failed to save image to Gallery", Toast.LENGTH_SHORT).show()
-                }
+            val uri = checkNotNull(resolver.insert(collection, contentValues))
+            pending = uri
+            checkNotNull(resolver.openOutputStream(uri)).use { it.write(imageBytes) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                contentValues.clear()
+                contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                check(resolver.update(uri, contentValues, null, null) > 0)
             }
+            uri
         } catch (e: Exception) {
-            e.printStackTrace()
-            if (showToast) {
-                Toast.makeText(context, "Error saving image: ${e.localizedMessage ?: "Unknown error"}", Toast.LENGTH_SHORT).show()
-            }
+            pending?.let { uri -> runCatching { resolver.delete(uri, null, null) } }
+            null
         }
-        return savedUri
+        if (showToast) {
+            val message = if (result != null) "Image saved to Gallery" else "Could not save image to Gallery"
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+        return result
     }
 
     /**

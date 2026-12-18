@@ -47,6 +47,11 @@ object AdManager {
     private var interstitial: InterstitialAd? = null
     private var loadedAt = 0L
     private var lastShown: Long? = null
+    internal var previewOffer by mutableStateOf(false)
+    internal fun cooldownSeconds(): Long {
+        val elapsed = SystemClock.elapsedRealtime() - (lastShown ?: return 0L)
+        return ((90_000L - elapsed).coerceAtLeast(0L) + 999L) / 1000L
+    }
     internal var loading by mutableStateOf(false)
         private set
     internal var available by mutableStateOf(false)
@@ -104,7 +109,11 @@ object AdManager {
             })
     }
 
-    private fun callbacks(onClosed: () -> Unit) = object : FullScreenContentCallback() {
+    private fun callbacks(onShown: () -> Unit = {}, onClosed: () -> Unit) = object : FullScreenContentCallback() {
+        override fun onAdShowedFullScreenContent() {
+            lastShown = SystemClock.elapsedRealtime()
+            onShown()
+        }
         override fun onAdDismissedFullScreenContent() {
             busy = false
             onClosed()
@@ -119,22 +128,20 @@ object AdManager {
     internal fun canOffer(context: Context): Boolean {
         if (!ready || busy || !allowed(context)) return false
         val now = SystemClock.elapsedRealtime()
-        if (lastShown?.let { now - it < 90_000L } == true) return false
+        if (cooldownSeconds() > 0L) return false
         return interstitial != null && now - loadedAt < 55 * 60_000L
     }
 
-    internal fun presentInterstitial(activity: Activity, done: () -> Unit = {}) {
+    internal fun presentInterstitial(activity: Activity, onShown: () -> Unit = {}) {
         if (busy || !canShow(activity)) return
         preload(activity)
         val ad = interstitial ?: return
         interstitial = null
         available = false
         busy = true
-        lastShown = SystemClock.elapsedRealtime()
         val app = activity.applicationContext
-        ad.fullScreenContentCallback = callbacks {
+        ad.fullScreenContentCallback = callbacks(onShown) {
             status = "Interstitial dismissed"
-            done()
             preload(app)
         }
         try {
@@ -167,7 +174,6 @@ object AdManager {
                     ad.fullScreenContentCallback = callbacks {
                         status = if (earned) "Test reward earned" else "Closed without a reward"
                     }
-                    lastShown = SystemClock.elapsedRealtime()
                     ad.show(activity) { earned = true }
                 }
             })
@@ -246,6 +252,26 @@ internal fun AdMobTestPanel() {
             Text("AdMob test ads", style = MaterialTheme.typography.titleMedium)
             Text("Banner: ${AdManager.bannerStatus}", style = MaterialTheme.typography.bodySmall)
             Text(AdManager.status, style = MaterialTheme.typography.bodySmall)
+            val prefs = remember(activity) {
+                activity.getSharedPreferences("aps_ad_rotation", Context.MODE_PRIVATE)
+            }
+            var remaining by remember { mutableStateOf(AdManager.cooldownSeconds()) }
+            LaunchedEffect(AdManager.busy) {
+                do {
+                    remaining = AdManager.cooldownSeconds()
+                    if (remaining > 0L) kotlinx.coroutines.delay(1000L)
+                } while (remaining > 0L)
+            }
+            val count = prefs.getInt("direct", 0)
+            Text(if (count >= 3) "Next eligible tool break: PRO popup" else "Automatic ads shown: $count / 3",
+                style = MaterialTheme.typography.bodySmall)
+            if (remaining > 0) Text("Next automatic break in ${remaining}s or later",
+                style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(
+                onClick = { AdManager.previewOffer = true },
+                enabled = !AdManager.busy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Preview PRO popup") }
             if (!allowed || !AdManager.ready) {
                 TextButton(onClick = {
                     if (allowed) AdManager.initialize(activity)

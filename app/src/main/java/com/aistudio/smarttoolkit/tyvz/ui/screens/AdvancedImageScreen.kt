@@ -67,23 +67,10 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     }
     val single = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let { load(listOf(it)) } }
     val multiple = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { load(it) }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        val image = preview
-        if (uri != null && image != null) {
-            busy = true
-            scope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        val bytes = ImageEditUtils.removeMetadata(image)
-                        requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
-                    }
-                    message = "Image saved"
-                    onToolFinished()
-                } catch (e: Exception) { message = e.message ?: "Save failed" }
-                finally { busy = false }
-            }
-        }
-    }
+    val saveImage = rememberGallerySave(
+        preview, "PNG", 100, busy,
+        setBusy = { busy = it }, setMessage = { message = it }, onSaved = onToolFinished
+    )
     Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = "Back", resetLabel = "Reset", title = title, busy = busy, onBack = onBack, onReset = { reset() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -129,7 +116,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                 Image(it.asImageBitmap(), "Image preview", Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
                 Text("${it.width} × ${it.height} px")
                 if (title == "Image Metadata Remover") Text("Save a new PNG without copying original metadata.")
-                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && preview != null, onClick = { save.launch("APS_${System.currentTimeMillis()}.png") }) { Text("Save PNG") }
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && preview != null, onClick = saveImage) { Text("Save to Gallery") }
                 OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !busy && preview != null, onClick = {
                     val image = preview ?: return@OutlinedButton
                     val selectedFormat = "PNG"
