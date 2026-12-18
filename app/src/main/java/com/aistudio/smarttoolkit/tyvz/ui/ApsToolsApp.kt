@@ -1,6 +1,6 @@
 package com.aistudio.smarttoolkit.tyvz.ui
 
-import android.app.Activity
+import com.aistudio.smarttoolkit.tyvz.ads.AdManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -86,7 +86,6 @@ import com.aistudio.smarttoolkit.tyvz.ui.screens.WhiteboardScreen
 @Composable
 fun ApsToolsApp(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val activity = context as? Activity
 
     // Initialize Billing and Ads asynchronously so UI thread is never blocked
     val billingManager = remember { BillingManager.getInstance(context) }
@@ -107,6 +106,9 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     }
 
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.SPLASH) }
+    // Count one completed visit per return, including system Back, across all tabs.
+    var visitsLeft by rememberSaveable { mutableStateOf((3..5).random()) }
+    var offerPending by rememberSaveable { mutableStateOf(false) }
     val saveableStateHolder = rememberSaveableStateHolder()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -120,14 +122,28 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     val openTool: (AppScreen) -> Unit = { tool ->
         if (currentScreen == AppScreen.DASHBOARD) {
             clearInput()
+            offerPending = false
+            if (!billingManager.isPremium.value) AdManager.preload(context)
             currentScreen = tool
             AppAnalytics.logToolOpened(context, tool.name)
             com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context).recordRecentTool(tool.name)
         }
     }
     val backToDashboard: () -> Unit = {
-        clearInput()
-        currentScreen = AppScreen.DASHBOARD
+        if (currentScreen != AppScreen.DASHBOARD && currentScreen != AppScreen.SPLASH) {
+            clearInput()
+            currentScreen = AppScreen.DASHBOARD
+            if (billingManager.isPremium.value) {
+                visitsLeft = (3..5).random()
+                offerPending = false
+            } else {
+                visitsLeft = (visitsLeft - 1).coerceAtLeast(0)
+                if (visitsLeft == 0 && AdManager.canOffer(context)) {
+                    visitsLeft = (3..5).random()
+                    offerPending = true
+                }
+            }
+        }
     }
     BackHandler(
         enabled = currentScreen != AppScreen.DASHBOARD && currentScreen != AppScreen.SPLASH,
@@ -162,18 +178,14 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                 AppScreen.DASHBOARD -> DashboardScreen(
                     billingManager = billingManager,
                     onNavigateToTool = openTool,
-                    isActive = currentScreen == AppScreen.DASHBOARD
+                    isActive = currentScreen == AppScreen.DASHBOARD,
+                    offerPending = offerPending,
+                    consumeOffer = { offerPending = false }
                 )
 
                 // Image & Doc Tools
-                AppScreen.PHOTO_COMPRESSOR -> PhotoCompressorScreen(
-                    onBack = backToDashboard,
-                    billingManager = billingManager
-                )
-                AppScreen.IMAGE_RESIZER -> ImageResizerScreen(
-                    onBack = backToDashboard,
-                    billingManager = billingManager
-                )
+                AppScreen.PHOTO_COMPRESSOR -> PhotoCompressorScreen(onBack = backToDashboard)
+                AppScreen.IMAGE_RESIZER -> ImageResizerScreen(onBack = backToDashboard)
                 AppScreen.IMAGE_CROPPER -> ImageEditorScreen(title = "Image Cropper", onBack = backToDashboard)
                 AppScreen.IMAGE_CONVERTER -> ImageEditorScreen(title = "Image Converter", onBack = backToDashboard)
                 AppScreen.IMAGE_ROTATE -> ImageEditorScreen(title = "Image Rotate", onBack = backToDashboard)
@@ -192,10 +204,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                 AppScreen.PDF_TO_IMAGE -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfToImageScreen(onBack = backToDashboard)
                 AppScreen.PDF_SPLITTER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfSplitScreen(onBack = backToDashboard)
                 AppScreen.PDF_MERGER -> com.aistudio.smarttoolkit.tyvz.ui.screens.PdfMergeScreen(onBack = backToDashboard)
-                AppScreen.IMAGE_TO_PDF -> ImageToPdfScreen(
-                    onBack = backToDashboard,
-                    billingManager = billingManager
-                )
+                AppScreen.IMAGE_TO_PDF -> ImageToPdfScreen(onBack = backToDashboard)
 
                 // Financial & Utility Tools
                 AppScreen.GST_CALCULATOR -> GstCalculatorScreen(
@@ -222,14 +231,8 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
                 AppScreen.WIFI_QR_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.WifiQrScreen(onBack = backToDashboard)
                 AppScreen.BARCODE_SCANNER -> com.aistudio.smarttoolkit.tyvz.ui.screens.BarcodeScannerScreen(onBack = backToDashboard)
                 AppScreen.BARCODE_GENERATOR -> com.aistudio.smarttoolkit.tyvz.ui.screens.BarcodeGeneratorScreen(onBack = backToDashboard)
-                AppScreen.QR_CODE_TOOL -> QrToolScreen(
-                    onBack = backToDashboard,
-                    billingManager = billingManager
-                )
-                AppScreen.NOTES_COUNTER -> NotesCounterScreen(
-                    onBack = backToDashboard,
-                    billingManager = billingManager
-                )
+                AppScreen.QR_CODE_TOOL -> QrToolScreen(onBack = backToDashboard)
+                AppScreen.NOTES_COUNTER -> NotesCounterScreen(onBack = backToDashboard)
                 AppScreen.BMI_CALCULATOR -> BmiCalculatorScreen(
                     onBack = backToDashboard
                 )

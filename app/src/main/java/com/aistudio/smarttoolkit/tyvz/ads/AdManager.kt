@@ -115,11 +115,12 @@ object AdManager {
         }
     }
 
-    // Existing tool actions never wait for a download or a retry.
-    fun showInterstitialAd(activity: Activity, isPremium: Boolean, onAdDismissed: () -> Unit = {}) {
-        if (isPremium || !ready || !canShow(activity) || busy) return
-        if (lastShown?.let { SystemClock.elapsedRealtime() - it < 90_000L } == true) return
-        presentInterstitial(activity, onAdDismissed)
+    // Never queue an ad for later if it is missing at the navigation break.
+    internal fun canOffer(context: Context): Boolean {
+        if (!ready || busy || !allowed(context)) return false
+        val now = SystemClock.elapsedRealtime()
+        if (lastShown?.let { now - it < 90_000L } == true) return false
+        return interstitial != null && now - loadedAt < 55 * 60_000L
     }
 
     internal fun presentInterstitial(activity: Activity, done: () -> Unit = {}) {
@@ -136,7 +137,13 @@ object AdManager {
             done()
             preload(app)
         }
-        ad.show(activity)
+        try {
+            ad.show(activity)
+        } catch (e: RuntimeException) {
+            busy = false
+            status = "Could not open test ad."
+            preload(app)
+        }
     }
 
     // Load only on an explicit tap. A late response must not open over another screen.

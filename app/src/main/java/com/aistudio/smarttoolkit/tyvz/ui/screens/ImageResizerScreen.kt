@@ -1,6 +1,5 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
-import android.app.Activity
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,8 +70,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aistudio.smarttoolkit.tyvz.ads.AdManager
-import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
@@ -88,11 +85,9 @@ import java.io.File
 @Composable
 fun ImageResizerScreen(
     onBack: () -> Unit,
-    billingManager: BillingManager,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
     val scope = rememberCoroutineScope()
 
     var originalBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -438,9 +433,6 @@ fun ImageResizerScreen(
                                 if (widthInput != requestedWidth || heightInput != requestedHeight) return@launch
                                 resizedBitmap = scaled
                                 savedFile = file
-                                if (activity != null) {
-                                    AdManager.showInterstitialAd(activity, billingManager.isPremium.value) {}
-                                }
                             } catch (_: OutOfMemoryError) {
                                 Toast.makeText(context, "Not enough memory. Use smaller dimensions.", Toast.LENGTH_LONG).show()
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {

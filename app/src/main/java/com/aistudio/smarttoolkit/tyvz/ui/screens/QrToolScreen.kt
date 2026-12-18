@@ -1,6 +1,5 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
-import android.app.Activity
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Matrix
@@ -85,8 +84,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aistudio.smarttoolkit.tyvz.ads.AdManager
-import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.ui.components.AppInputField
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
 import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
@@ -102,11 +99,9 @@ import java.io.ByteArrayOutputStream
 @Composable
 fun QrToolScreen(
     onBack: () -> Unit,
-    billingManager: BillingManager,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
     val scope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Generate, 1: Scan
@@ -333,12 +328,6 @@ fun QrToolScreen(
                                             quality = 100,
                                             showToast = true
                                         )
-                                        if (activity != null) {
-                                            AdManager.showInterstitialAd(
-                                                activity,
-                                                billingManager.isPremium.value
-                                            )
-                                        }
                                     },
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier

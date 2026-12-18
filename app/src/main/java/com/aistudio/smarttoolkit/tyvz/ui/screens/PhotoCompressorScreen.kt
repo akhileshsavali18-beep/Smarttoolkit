@@ -1,6 +1,5 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
-import android.app.Activity
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,8 +72,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aistudio.smarttoolkit.tyvz.ads.AdManager
-import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.utils.HapticUtils
 import com.aistudio.smarttoolkit.tyvz.ui.components.QuickPercentChip
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
@@ -89,11 +86,9 @@ import java.io.File
 @Composable
 fun PhotoCompressorScreen(
     onBack: () -> Unit,
-    billingManager: BillingManager,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
     val scope = rememberCoroutineScope()
 
     var originalBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -419,9 +414,6 @@ fun PhotoCompressorScreen(
                                 compressedBitmap = decoded
                                 HapticUtils.performSuccess(context)
                                 savedFile = file
-                                if (activity != null) {
-                                    AdManager.showInterstitialAd(activity, billingManager.isPremium.value) {}
-                                }
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {

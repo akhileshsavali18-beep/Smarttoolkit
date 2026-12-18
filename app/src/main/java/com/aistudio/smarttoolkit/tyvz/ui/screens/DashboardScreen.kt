@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import com.aistudio.smarttoolkit.tyvz.ads.AdManager
 import com.aistudio.smarttoolkit.tyvz.ads.AdMobTestPanel
 import com.aistudio.smarttoolkit.tyvz.BuildConfig
 import com.aistudio.smarttoolkit.tyvz.ads.ConsentManager
@@ -292,7 +293,9 @@ fun DashboardScreen(
     billingManager: BillingManager,
     onNavigateToTool: (AppScreen) -> Unit,
     modifier: Modifier = Modifier,
-    isActive: Boolean = true
+    isActive: Boolean = true,
+    offerPending: Boolean = false,
+    consumeOffer: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val isPremium by billingManager.isPremium.collectAsState()
@@ -301,7 +304,8 @@ fun DashboardScreen(
     val recentScreenNames by preferencesManager.recentTools.collectAsState()
     val themeMode by preferencesManager.themeMode.collectAsState()
     val isCurrentlyDark = themeMode == ThemeMode.DARK
-    var showProDialog by remember { mutableStateOf(false) }
+    var showProDialog by rememberSaveable { mutableStateOf(false) }
+    var continueWithAd by remember { mutableStateOf(false) }
 
     var navigation by rememberSaveable(stateSaver = DashboardNavigation.Saver) {
         mutableStateOf(DashboardNavigation())
@@ -1401,6 +1405,50 @@ fun DashboardScreen(
             }
         }
     }
+    val canPrompt = isActive && !isPremium && !showProDialog && updateInfo == null &&
+        !isDownloadingUpdate && !confirmHistoryClear
+    LaunchedEffect(offerPending, canPrompt) {
+        if (offerPending && !canPrompt && isActive) consumeOffer()
+    }
+    if (offerPending && canPrompt) {
+        AlertDialog(
+            onDismissRequest = consumeOffer,
+            properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
+            icon = { Icon(Icons.Default.WorkspacePremium, contentDescription = null) },
+            title = { Text("APS TOOLS PRO", fontWeight = FontWeight.Bold) },
+            text = { Text("Remove ads with PRO, or continue for free with a short test ad.") },
+            confirmButton = {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { consumeOffer(); showProDialog = true },
+                        modifier = Modifier.fillMaxWidth().testTag("offer_buy_pro"),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800)
+                        )
+                    ) { Text("Buy PRO", fontWeight = FontWeight.Bold) }
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { consumeOffer(); continueWithAd = true },
+                        modifier = Modifier.fillMaxWidth().testTag("offer_continue_ads")
+                    ) { Text("Continue with Ads") }
+                }
+            }
+        )
+    }
+
+    // The dialog owns window focus until it is disposed. Only show the preloaded
+    // ad on this same return, never when the user comes back from another screen.
+    LaunchedEffect(continueWithAd, canPrompt) {
+        if (!continueWithAd) return@LaunchedEffect
+        val host = context as? Activity
+        if (host != null && canPrompt) {
+            kotlinx.coroutines.withTimeoutOrNull(500L) {
+                while (!host.hasWindowFocus()) kotlinx.coroutines.delay(16L)
+                if (AdManager.canOffer(host)) AdManager.presentInterstitial(host)
+            }
+        }
+        continueWithAd = false
+    }
+
     if (showProDialog) {
         ProUpgradeDialog(
             billingManager = billingManager,

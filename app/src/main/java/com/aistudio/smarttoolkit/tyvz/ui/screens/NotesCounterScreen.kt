@@ -1,6 +1,5 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
-import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -51,8 +50,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aistudio.smarttoolkit.tyvz.ads.AdManager
-import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.model.Calculators
 import com.aistudio.smarttoolkit.tyvz.ui.components.ResultValueRow
 import com.aistudio.smarttoolkit.tyvz.ui.components.SummaryOutputCard
@@ -62,12 +59,10 @@ import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 @Composable
 fun NotesCounterScreen(
     onBack: () -> Unit,
-    billingManager: BillingManager,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val accent = MaterialTheme.colorScheme.toolAccents.slate
-    val activity = context as? Activity
     val clipboardManager = LocalClipboardManager.current
 
     var noteText by remember { mutableStateOf("APS TOOLS provides simple, fast, and offline multi-utilities for your daily workflow.") }
@@ -219,12 +214,6 @@ fun NotesCounterScreen(
                     Button(
                         onClick = {
                             clipboardManager.setText(AnnotatedString(noteText))
-                            if (activity != null) {
-                                AdManager.showInterstitialAd(
-                                    activity,
-                                    billingManager.isPremium.value
-                                ) {}
-                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         shape = RoundedCornerShape(12.dp),
