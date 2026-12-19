@@ -58,6 +58,9 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
     // Unknown entitlement must not briefly show ads to a returning subscriber.
     private val _adsEligible = MutableStateFlow(false)
     val adsEligible: StateFlow<Boolean> = _adsEligible.asStateFlow()
+    private val _membership = MutableStateFlow(Membership())
+    internal val membership = _membership.asStateFlow()
+    private var expiryTask: kotlinx.coroutines.Job? = null
     private val _isPremium = MutableStateFlow(false)
     private var entitlementListener: ListenerRegistration? = null
     private var authStateListener: AuthStateListener? = null
@@ -87,6 +90,8 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         if (authStateListener != null) return
         val auth = FirebaseAuth.getInstance()
         authStateListener = AuthStateListener { firebaseAuth ->
+            expiryTask?.cancel()
+            _membership.value = Membership()
             entitlementListener?.remove()
             entitlementListener = null
             _adsEligible.value = false
@@ -120,9 +125,33 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                         _adsEligible.value = false
                         return@addSnapshotListener
                     }
-                    val premium = status == "active" && expiresAt != null && expiresAt > System.currentTimeMillis()
-                    _isPremium.value = premium
-                    _adsEligible.value = !premium && !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
+                    val confirmed = !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
+                    val remaining = (expiresAt ?: 0L) - System.currentTimeMillis()
+                    val state = when {
+                        status == "pending" -> MemberState.PENDING
+                        status == "on_hold" -> MemberState.HOLD
+                        status == "grace" && remaining > 0 -> MemberState.GRACE
+                        status in setOf("active", "canceled") && remaining > 0 -> MemberState.ACTIVE
+                        status == "expired" || (status in setOf("active", "canceled") && remaining <= 0) -> MemberState.EXPIRED
+                        else -> MemberState.FREE
+                    }
+                    if (!confirmed && state != MemberState.ACTIVE && state != MemberState.GRACE) return@addSnapshotListener
+                    val member = Membership(state, snapshot.getString("plan"), expiresAt,
+                        if (status == "canceled") false else snapshot.getBoolean("autoRenewing"),
+                        snapshot.getString("source"), snapshot.getString("formattedPrice"))
+                    expiryTask?.cancel()
+                    _membership.value = member
+                    _isPremium.value = member.active
+                    _adsEligible.value = !member.active && confirmed
+                    if (member.active) {
+                        expiryTask = scope.launch(Dispatchers.Main.immediate) {
+                            kotlinx.coroutines.delay(remaining)
+                            if (_membership.value != member || auth.currentUser?.uid != uid) return@launch
+                            _membership.value = member.copy(state = MemberState.EXPIRED)
+                            _isPremium.value = false
+                            _adsEligible.value = confirmed
+                        }
+                    }
                 }
         }
         auth.addAuthStateListener(authStateListener!!)
@@ -200,14 +229,7 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
             ?.filter { it.basePlanId == basePlanId }
             .orEmpty()
 
-        // For monthly, prefer an eligible introductory offer when Play returns one.
-        return when (plan) {
-            SubscriptionPlan.MONTHLY -> offers.firstOrNull {
-                it.pricingPhases.pricingPhaseList.size > 1
-            } ?: offers.firstOrNull()
-            SubscriptionPlan.YEARLY -> offers.firstOrNull { it.offerId == null }
-                ?: offers.firstOrNull()
-        }
+        return offers.firstOrNull { it.offerId == null && it.pricingPhases.pricingPhaseList.size == 1 }
     }
 
     fun getPlanPriceText(plan: SubscriptionPlan): String? {

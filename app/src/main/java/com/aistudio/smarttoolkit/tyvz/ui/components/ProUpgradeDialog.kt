@@ -35,12 +35,19 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.aistudio.smarttoolkit.tyvz.BuildConfig
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
-import com.aistudio.smarttoolkit.tyvz.billing.RazorpayPaymentApi
+import com.aistudio.smarttoolkit.tyvz.billing.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import com.aistudio.smarttoolkit.tyvz.ui.theme.toolAccents
 
 private val Gold = Color(0xFFFFD364)
 private val Navy = Color(0xFF0D2048)
-private val Ocean = Brush.linearGradient(listOf(Color(0xFF1A499D), Navy))
+private val Ocean = Brush.linearGradient(listOf(Color(0xFF174EBA), Color(0xFF10377C), Navy))
 
 @Composable
 internal fun ProBadge() {
@@ -48,7 +55,7 @@ internal fun ProBadge() {
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.WorkspacePremium, null, Modifier.size(18.dp), tint = Gold)
         Spacer(Modifier.width(6.dp))
-        Text("APS Tools ", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("APS TOOLS ", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("PRO", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
     }
 }
@@ -73,22 +80,36 @@ internal fun ProAction(label: String, onClick: () -> Unit, tag: String) {
 internal fun ProBenefits(compact: Boolean) {
     val colors = MaterialTheme.colorScheme
     val accents = colors.toolAccents
-    val benefits = listOf(
-        Triple(Icons.Default.Block, accents.blue, "No banner ads"),
-        Triple(Icons.Default.Layers, accents.purple, "No full-screen ads"),
-        Triple(Icons.Default.CheckCircle, accents.teal, "No upgrade prompts between tools")
+    val benefits = if (compact) listOf(
+        Triple(Icons.Default.Block, accents.blue, "100% ad-free experience"),
+        Triple(Icons.Default.Bolt, accents.purple, "Work without interruptions"),
+        Triple(Icons.Default.Layers, accents.teal, "All 51 tools without ads"),
+        Triple(Icons.Default.WorkspacePremium, Gold, "No upgrade prompts between tools")
+    ) else listOf(
+        Triple(Icons.Default.Block, accents.blue, "Remove all ads"),
+        Triple(Icons.Default.Bolt, accents.purple, "Uninterrupted workflow"),
+        Triple(Icons.Default.Photo, accents.teal, "Ad-free image processing"),
+        Triple(Icons.Default.PictureAsPdf, accents.purple, "Ad-free PDF processing"),
+        Triple(Icons.Default.Calculate, accents.blue, "Ad-free calculations"),
+        Triple(Icons.Default.CheckCircle, accents.teal, "No separate login required")
     )
-    Column(Modifier.fillMaxWidth().background(colors.primary.copy(alpha = 0.06f), RoundedCornerShape(18.dp))
-        .padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        benefits.forEach { (icon, tint, title) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(if (compact) 26.dp else 32.dp)
-                    .background(tint.copy(alpha = 0.11f), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(icon, null, Modifier.size(17.dp), tint = tint)
+    val columns = if (compact || LocalConfiguration.current.screenWidthDp < 360 ||
+        LocalDensity.current.fontScale > 1.15f) 1 else 2
+    Column(Modifier.fillMaxWidth().background(colors.primary.copy(alpha = 0.065f), RoundedCornerShape(18.dp))
+        .padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        benefits.chunked(columns).forEach { group ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                group.forEach { (icon, tint, title) ->
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(28.dp).background(tint.copy(alpha = 0.12f), CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            Icon(icon, null, Modifier.size(17.dp), tint = tint)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(title, color = colors.onSurface, fontSize = 13.sp, lineHeight = 17.sp,
+                            fontWeight = FontWeight.Medium)
+                    }
                 }
-                Spacer(Modifier.width(11.dp))
-                Text(title, color = colors.onBackground, fontSize = 14.sp, lineHeight = 18.sp,
-                    fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -98,7 +119,7 @@ internal fun ProBenefits(compact: Boolean) {
 private fun ProPlanOption(annual: Boolean, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val stacked = LocalDensity.current.fontScale > 1.25f || LocalConfiguration.current.screenWidthDp < 340
-    val price = if (annual) "₹799 / year" else "₹99 / month"
+    val price = if (annual) ProPrices.YEARLY else ProPrices.MONTHLY
     Surface(
         modifier = Modifier.fillMaxWidth().testTag(if (annual) "plan_yearly" else "plan_monthly"),
         shape = RoundedCornerShape(18.dp),
@@ -111,13 +132,13 @@ private fun ProPlanOption(annual: Boolean, selected: Boolean, onClick: () -> Uni
             RadioButton(selected = selected, onClick = null)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(if (annual) "Annual" else "Monthly", fontWeight = FontWeight.Bold, color = colors.onBackground)
+                Text(if (annual) "Yearly" else "Monthly", fontWeight = FontWeight.Bold, color = colors.onBackground)
                 if (stacked) Text(price, color = colors.onBackground, fontWeight = FontWeight.Bold)
-                Text(if (annual) "₹66.58 per month" else "One month of PRO",
+                Text(if (annual) "${ProPrices.EQUIVALENT} billed yearly" else "Billed monthly",
                     fontSize = 12.sp, lineHeight = 17.sp, color = colors.onSurfaceVariant)
                 if (annual) {
                     Spacer(Modifier.height(5.dp))
-                    Text("SAVE ₹389 / YEAR", color = Navy, fontWeight = FontWeight.Bold,
+                    Text("BEST VALUE  •  SAVE 58%", color = Navy, fontWeight = FontWeight.Bold,
                         fontSize = 10.sp, lineHeight = 14.sp,
                         modifier = Modifier.background(Gold, RoundedCornerShape(6.dp))
                             .padding(horizontal = 6.dp, vertical = 3.dp))
@@ -128,132 +149,212 @@ private fun ProPlanOption(annual: Boolean, selected: Boolean, onClick: () -> Uni
     }
 }
 
+internal fun openProUrl(context: android.content.Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        .onFailure { Toast.makeText(context, "Could not open this link.", Toast.LENGTH_SHORT).show() }
+}
+
+internal const val PLAY_MANAGE = "https://play.google.com/store/account/subscriptions?sku=aps_tools_pro&package=com.a28technologies.apstools"
+
 @Composable
-fun ProUpgradeDialog(
-    billingManager: BillingManager,
-    onStartIntroPayment: () -> Unit,
-    onStartSubscriptionPayment: (String) -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val premium by billingManager.isPremium.collectAsState()
-    val billingMessage by billingManager.billingStatusMessage.collectAsState()
-    val preview = BuildConfig.PAYMENT_API_BASE_URL.isBlank()
-    var status by remember { mutableStateOf<RazorpayPaymentApi.SubscriptionStatus?>(null) }
-    var checked by remember { mutableStateOf(false) }
-    var attempt by remember { mutableIntStateOf(0) }
-    var annual by rememberSaveable { mutableStateOf(true) }
-    var review by rememberSaveable { mutableStateOf(false) }
-    var restoreInfo by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(attempt, premium) {
-        if (!preview && !premium) {
-            checked = false
-            status = runCatching { RazorpayPaymentApi.getSubscriptionStatus() }.getOrNull()
-            checked = true
-        }
+internal fun ProBanner(member: Membership, onOpen: () -> Unit) {
+    val free = member.state == MemberState.FREE
+    val active = member.active
+    val now = rememberProClock()
+    val days = member.daysLeft(now)
+    val action = when {
+        member.state == MemberState.GRACE || member.state == MemberState.HOLD -> "Fix payment"
+        member.state == MemberState.PENDING -> "Check status"
+        member.state == MemberState.EXPIRED || (days != null && days <= 7) -> "Renew PRO"
+        active -> "Manage membership"
+        else -> "Explore PRO"
     }
-    val intro = status?.let { !it.hasSubscription && !it.introExpired } == true
-    val active = premium
-    val existing = status?.let { it.hasSubscription && !it.introExpired } == true
-    val price = if (annual) "₹799 / year" else "₹99 / month"
-    val plan = if (annual) "Annual" else "Monthly"
-    val shortScreen = LocalConfiguration.current.screenHeightDp < 540 || LocalDensity.current.fontScale > 1.45f
-    val footer: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            when {
-                active -> ProAction("Back to tools", onDismissRequest, "pro_done")
-                preview -> {
-                    if (review) {
-                        Text(if (annual) "Annual PRO · ₹799 for 12 months" else "Monthly PRO · ₹99 for one month",
-                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        Text("Plan preview only. Checkout is not enabled and you won’t be charged.",
-                            color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp,
-                            textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
-                        ProAction("Back to plans", { review = false }, "pro_back_to_plans")
-                    } else {
-                        ProAction("Review $plan PRO · $price", { review = true }, "buy_pro_button")
-                        Text("Preview only · Purchases are unavailable", fontSize = 12.sp,
-                            color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 6.dp))
+    Box(Modifier.fillMaxWidth().background(Ocean, RoundedCornerShape(22.dp))
+        .clickable(onClick = onOpen).testTag("pro_banner")) {
+        Canvas(Modifier.matchParentSize()) {
+            val center = androidx.compose.ui.geometry.Offset(size.width * .93f, size.height * .15f)
+            for (r in listOf(42f, 62f, 84f)) drawCircle(Color.White.copy(alpha = .06f),
+                r.dp.toPx(), center, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = if (free) 16.dp else 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.WorkspacePremium, null, Modifier.size(23.dp), tint = Gold)
+                Spacer(Modifier.width(6.dp))
+                Text("APS TOOLS PRO", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.weight(1f))
+                if (free || active) Text(if (free) "SAVE 58%" else "ACTIVE",
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Navy,
+                    modifier = Modifier.background(if (free) Gold else Color(0xFF80F1C3), CircleShape)
+                        .padding(horizontal = 9.dp, vertical = 3.dp))
+            }
+            Spacer(Modifier.height(if (free) 10.dp else 5.dp))
+            Text(member.headline(now), color = Color.White, fontWeight = FontWeight.ExtraBold,
+                fontSize = if (free) 21.sp else 16.sp, lineHeight = 25.sp)
+            if (free) {
+                Text("Enjoy all your tools without interruptions.", color = Color(0xFFD7E6FF),
+                    fontSize = 13.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("From ${ProPrices.EQUIVALENT}", color = Color.White, fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp, lineHeight = 18.sp)
+                        Text("₹499 billed yearly", color = Color(0xFFD7E6FF), fontSize = 12.sp)
                     }
+                    Text("$action →", fontWeight = FontWeight.Bold, color = Navy, fontSize = 13.sp,
+                        modifier = Modifier.background(Gold, CircleShape).padding(horizontal = 12.dp, vertical = 10.dp))
                 }
-                !checked -> Text("Checking your subscription…")
-                status == null -> {
-                    Text("Could not verify your plan.", color = colors.error)
-                    TextButton(onClick = { attempt++ }) { Text("Try again") }
-                }
-                existing -> Text("Your current plan is on file. Check your account for access.", textAlign = TextAlign.Center)
-                intro -> {
-                    ProAction("Start 30 days for ₹9", onStartIntroPayment, "buy_pro_button")
-                    Text("One introductory payment. No automatic renewal.", fontSize = 12.sp,
-                        textAlign = TextAlign.Center, color = colors.onSurfaceVariant)
-                }
-                else -> ProAction("Get $plan PRO · $price", {
-                    onStartSubscriptionPayment(if (annual) "yearly" else "monthly")
-                }, "buy_pro_button")
+            } else {
+                val detail = listOfNotNull(member.term, member.date?.let {
+                    when {
+                        member.state == MemberState.EXPIRED -> "Expired $it"
+                        member.renews == true && member.state == MemberState.ACTIVE -> "Renews on $it"
+                        active -> "Valid until $it"
+                        else -> null
+                    }
+                }).joinToString(" • ")
+                if (detail.isNotEmpty()) Text(detail, color = Color(0xFFD7E6FF), fontSize = 13.sp)
+                Text("$action →", fontSize = 13.sp, color = Gold, fontWeight = FontWeight.Bold)
             }
         }
     }
+}
 
+@Composable
+internal fun rememberProClock(): Long {
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
+@Composable
+internal fun MembershipDetails(member: Membership, manage: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val fields = listOfNotNull(
+        "Status" to when (member.state) {
+            MemberState.GRACE -> "Payment due • PRO active"
+            MemberState.HOLD -> "On hold"
+            else -> member.state.name.lowercase().replaceFirstChar { it.uppercase() }
+        },
+        member.term?.let { "Current plan" to it },
+        member.price?.let { "Plan price" to it },
+        member.date?.let { (if (member.renews == true && member.state == MemberState.ACTIVE) "Next renewal"
+            else if (member.state == MemberState.EXPIRED) "Expired on" else "Valid until") to it },
+        member.renews?.let { "Auto-renewal" to if (it) "ON" else "OFF" },
+        member.provider?.let { "Payment via" to it }
+    )
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        fields.forEach { (key, value) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(key, color = colors.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(value, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1.25f))
+            }
+        }
+        if (member.state == MemberState.GRACE || member.state == MemberState.HOLD)
+            Text("Update your payment method in Google Play.", color = colors.error)
+        if (member.state == MemberState.PENDING) Text("Access starts after Google Play confirms payment.")
+        if (member.provider == "Google Play") {
+            ProAction(if (member.renews == false) "Renew PRO" else "Manage Subscription", manage, "pro_manage")
+            if (member.active) TextButton(onClick = manage) { Text("Change Plan") }
+        }
+    }
+}
+
+@Composable
+internal fun RestoreInfo(close: () -> Unit) {
+    AlertDialog(onDismissRequest = close, title = { Text("Restore Purchase") },
+        text = { Text("Google Play purchase restoration is not connected in this build. No payment will be taken.") },
+        confirmButton = { TextButton(onClick = close) { Text("OK") } })
+}
+
+@Composable
+fun ProUpgradeDialog(billingManager: BillingManager, onDismissRequest: () -> Unit) {
+    val member by billingManager.membership.collectAsState()
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    var annual by rememberSaveable { mutableStateOf(true) }
+    var review by rememberSaveable { mutableStateOf(false) }
+    var restore by rememberSaveable { mutableStateOf(false) }
+    val available = member.state == MemberState.FREE || member.state == MemberState.EXPIRED
+    val plan = if (annual) "Yearly" else "Monthly"
+    val price = if (annual) ProPrices.YEARLY else ProPrices.MONTHLY
+    val short = LocalConfiguration.current.screenHeightDp < 590 || LocalDensity.current.fontScale > 1.25f
+    val footer: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            if (available) {
+                ProAction("Get $plan PRO • $price", { review = true }, "buy_pro_button")
+                Text("Auto-renews until cancelled. Cancel anytime in Google Play.",
+                    fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 6.dp), color = colors.onSurfaceVariant)
+                Text("Plan preview • Checkout unavailable", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            } else ProAction("Back to tools", onDismissRequest, "pro_done")
+            Row {
+                TextButton(onClick = { openProUrl(context, "https://apstools.akhisave.online/terms.html") }) {
+                    Text("Terms of Service", fontSize = 12.sp)
+                }
+                TextButton(onClick = { openProUrl(context, "https://apstools.akhisave.online/privacy-policy.html") }) {
+                    Text("Privacy Policy", fontSize = 12.sp)
+                }
+            }
+        }
+    }
     Dialog(onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
             Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(Modifier.widthIn(max = 540.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                Row(Modifier.widthIn(max = 540.dp).fillMaxWidth().padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismissRequest, modifier = Modifier.testTag("close_pro_dialog")) {
-                        Box(Modifier.size(38.dp).background(colors.onSurface.copy(alpha = 0.07f), CircleShape),
-                            contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", Modifier.size(22.dp))
-                        }
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                     }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { restoreInfo = !restoreInfo }) { Text("Restore Purchase") }
+                    TextButton(onClick = { restore = true }) { Text("Restore Purchase") }
                 }
-                    if (restoreInfo) {
-                        Text("Purchase restoration will be available when Google Play Billing is enabled.",
-                            textAlign = TextAlign.Center, color = colors.onSurfaceVariant,
-                            modifier = Modifier.widthIn(max = 540.dp).padding(horizontal = 18.dp, vertical = 6.dp))
-                    }
                 Column(Modifier.weight(1f).widthIn(max = 540.dp).fillMaxWidth()
                     .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(100.dp).background(Brush.radialGradient(
-                        listOf(Gold.copy(alpha = 0.42f), Color.Transparent))), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(74.dp).background(Ocean, RoundedCornerShape(23.dp)),
+                    Box(Modifier.size(90.dp).background(Brush.radialGradient(
+                        listOf(Gold.copy(alpha = .52f), Color.Transparent))), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(64.dp).background(Ocean, RoundedCornerShape(21.dp)),
                             contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.WorkspacePremium, null, Modifier.size(44.dp), tint = Gold)
+                            Icon(Icons.Default.WorkspacePremium, null, Modifier.size(40.dp), tint = Gold)
                         }
                     }
-                    Text("APS Tools PRO", fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold,
+                    Text(if (available) "Unlock APS TOOLS PRO" else "Your membership",
+                        fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center)
-                    Text(if (active) "Your PRO plan is active" else "All your tools, without ad breaks.",
-                        modifier = Modifier.padding(top = 5.dp, bottom = 18.dp), color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center, fontSize = 15.sp)
-                    ProBenefits(compact = false)
-                    if (!active) {
-                        Text(if (intro) "Plans after your first 30 days" else "Choose your plan",
-                            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp),
+                    Text(if (available) "More productivity. Zero interruptions." else member.headline(rememberProClock()),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 14.dp), color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center, fontSize = 14.sp)
+                    if (available) {
+                        ProBenefits(compact = false)
+                        Text("Choose your plan", modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 9.dp),
                             fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ProPlanOption(false, !annual) { annual = false; review = false }
-                            ProPlanOption(true, annual) { annual = true; review = false }
+                            ProPlanOption(false, !annual) { annual = false }
+                            ProPlanOption(true, annual) { annual = true }
                         }
-                        Text("Annual savings compared with 12 monthly payments.",
+                        Text("Save ₹689 compared with 12 monthly payments.",
                             color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp,
-                            textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
-                    }
-                    if (!preview && !billingMessage.isNullOrBlank()) {
-                        Text(billingMessage.orEmpty(), color = colors.error, textAlign = TextAlign.Center)
-                    }
-                    if (shortScreen) footer()
+                            textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
+                    } else MembershipDetails(member) { openProUrl(context, PLAY_MANAGE) }
+                    if (short) footer()
                 }
-                if (!shortScreen) {
-                    HorizontalDivider(color = colors.onSurface.copy(alpha = 0.1f))
-                    Box(Modifier.widthIn(max = 540.dp).fillMaxWidth().padding(horizontal = 18.dp)) { footer() }
+                if (!short) {
+                    HorizontalDivider()
+                    Box(Modifier.widthIn(max = 540.dp)) { footer() }
                 }
             }
         }
     }
+    if (restore) RestoreInfo { restore = false }
+    if (review && available) AlertDialog(onDismissRequest = { review = false },
+        title = { Text("$plan PRO • $price") },
+        text = { Text("Google Play checkout is not enabled yet. This preview won’t charge you or activate PRO.") },
+        confirmButton = { TextButton(onClick = { review = false }) { Text("Back to plans") } })
 }

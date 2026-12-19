@@ -146,10 +146,6 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
     if (showProDialog) {
         ProUpgradeDialog(
             billingManager = billingManager,
-            onStartIntroPayment = { (context as? android.app.Activity)?.let { activity ->
-                (activity as? com.aistudio.smarttoolkit.tyvz.MainActivity)?.startIntroPayment()
-            } },
-            onStartSubscriptionPayment = { plan -> (context as? com.aistudio.smarttoolkit.tyvz.MainActivity)?.startSubscriptionPayment(plan) },
             onDismissRequest = { showProDialog = false }
         )
     }
@@ -184,20 +180,23 @@ private fun ProOfferPopup(onDismiss: () -> Unit, onBuy: () -> Unit, onContinue: 
             Spacer(Modifier.height(18.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) { ProBadge() }
             Spacer(Modifier.height(14.dp))
-            Text("Keep your tools ad-free", Modifier.fillMaxWidth(),
+            Text("Work faster. Enjoy zero ads.", Modifier.fillMaxWidth(),
                 fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(5.dp))
-            Text("Remove ads across APS Tools with one plan.", Modifier.fillMaxWidth(),
+            Text("Upgrade your everyday tools experience.", Modifier.fillMaxWidth(),
                 fontSize = 14.sp, lineHeight = 19.sp, color = colors.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             ProBenefits(compact = true)
             Spacer(Modifier.height(18.dp))
-            ProAction("Explore PRO plans", onBuy, "offer_buy_pro")
+            Text("Just ₹41.58/month • ₹499 billed yearly", fontWeight = FontWeight.Bold,
+                color = colors.onSurface, fontSize = 14.sp)
+            Spacer(Modifier.height(12.dp))
+            ProAction("Explore PRO • Save 58%", onBuy, "offer_buy_pro")
             TextButton(onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("offer_continue_ads")) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Watch an ad to continue", textAlign = TextAlign.Center,
+                Text("Continue with Ads", textAlign = TextAlign.Center,
                     fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
             Spacer(Modifier.height(6.dp))

@@ -195,7 +195,8 @@ import androidx.compose.ui.unit.sp
 import com.aistudio.smarttoolkit.tyvz.R
 import com.aistudio.smarttoolkit.tyvz.ads.StickyBannerAd
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
-import com.aistudio.smarttoolkit.tyvz.ui.components.ProUpgradeDialog
+import com.aistudio.smarttoolkit.tyvz.billing.MemberState
+import com.aistudio.smarttoolkit.tyvz.ui.components.*
 import com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager
 import com.aistudio.smarttoolkit.tyvz.model.AppScreen
 import com.aistudio.smarttoolkit.tyvz.model.ThemeMode
@@ -302,6 +303,7 @@ fun DashboardScreen(
     val themeMode by preferencesManager.themeMode.collectAsState()
     val isCurrentlyDark = themeMode == ThemeMode.DARK
     var showProDialog by rememberSaveable { mutableStateOf(false) }
+    val membership by billingManager.membership.collectAsState()
 
     var navigation by rememberSaveable(stateSaver = DashboardNavigation.Saver) {
         mutableStateOf(DashboardNavigation())
@@ -1326,7 +1328,7 @@ fun DashboardScreen(
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Unlock APS Tools PRO", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text("Ad-free experience • ₹99/month", fontSize = 12.sp)
+                                Text("₹99/month • ₹499/year", fontSize = 12.sp)
                             }
                             Button(onClick = { showProDialog = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC947), contentColor = Color(0xFF422800)), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("UPGRADE", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                         }
@@ -1387,7 +1389,7 @@ fun DashboardScreen(
                                 onShareApp = { shareAppAction() },
                                 onPrivacyPolicy = {
                                     HapticUtils.performClick(context)
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://akhileshsavali18-beep.github.io/Smarttoolkit/privacy-policy.html"))) }
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://apstools.akhisave.online/privacy-policy.html"))) }
                                 },
                                 updateAvailable = availableVersion != null,
                                 onCheckForUpdate = {
@@ -1401,13 +1403,10 @@ fun DashboardScreen(
             }
         }
     }
+    if (isActive && !showProDialog && !homeSearchOpen) MembershipReminders(membership) { showProDialog = true }
     if (showProDialog) {
         ProUpgradeDialog(
             billingManager = billingManager,
-            onStartIntroPayment = { (context as? android.app.Activity)?.let { activity ->
-                (activity as? com.aistudio.smarttoolkit.tyvz.MainActivity)?.startIntroPayment()
-            } },
-            onStartSubscriptionPayment = { plan -> (context as? com.aistudio.smarttoolkit.tyvz.MainActivity)?.startSubscriptionPayment(plan) },
             onDismissRequest = { showProDialog = false }
         )
     }
@@ -1913,6 +1912,9 @@ private fun ProfileTabContent(
     onCheckForUpdate: () -> Unit
 ) {
     val context = LocalContext.current
+    val member by BillingManager.getInstance(context).membership.collectAsState()
+    var showRestore by rememberSaveable { mutableStateOf(false) }
+    if (showRestore) RestoreInfo { showRestore = false }
     var showFeedback by remember { mutableStateOf(false) }
     var feedbackBusy by remember { mutableStateOf(false) }
     var feedbackSent by remember { mutableStateOf(false) }
@@ -1927,7 +1929,8 @@ private fun ProfileTabContent(
         if (BuildConfig.DEBUG && !isPremium) {
             item(key = "admob_tests") { AdMobTestPanel() }
         }
-        item { HomeProCard(isPremium = isPremium, onOpen = onOpenPro) }
+        if (BuildConfig.DEBUG) item(key = "pro_preview") { MembershipPreview() }
+        if (!isPremium) item { ProBanner(member, onOpenPro) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -1938,13 +1941,14 @@ private fun ProfileTabContent(
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Text("SUBSCRIPTION", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
-                    if (!isPremium) SettingsActionRow(Icons.Default.WorkspacePremium, "Remove Ads", "Explore PRO", onClick = onOpenPro)
-                    else SettingsActionRow(Icons.Default.WorkspacePremium, "Manage Subscription", "Google Play subscriptions") {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions"))) }
-                    }
+                    if (member.state == MemberState.FREE || member.state == MemberState.EXPIRED) {
+                        SettingsActionRow(Icons.Default.WorkspacePremium,
+                            if (member.state == MemberState.EXPIRED) "Renew PRO" else "Remove Ads",
+                            "Compare monthly and yearly plans", onClick = onOpenPro)
+                    } else MembershipDetails(member) { openProUrl(context, PLAY_MANAGE) }
                     HorizontalDivider()
-                    SettingsActionRow(Icons.Default.SystemUpdate, "Restore Purchase", "Available after Play Billing setup") {
-                        Toast.makeText(context, "Restore purchase will be available after Play Billing setup.", Toast.LENGTH_SHORT).show()
+                    SettingsActionRow(Icons.Default.SystemUpdate, "Restore Purchase", "Google Play account") {
+                        showRestore = true
                     }
                 }
             }
@@ -2089,32 +2093,8 @@ private fun SettingsActionRow(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.4f
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)
-    ) {
-        Column(
-            Modifier.fillMaxWidth().background(Brush.linearGradient(if (dark) listOf(Color(0xFF173B75), Color(0xFF2359A8)) else listOf(Color(0xFF1E40AF), Color(0xFF1D4ED8)))).padding(18.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = Color.White)
-                Spacer(Modifier.width(8.dp))
-                Text("APS TOOLS PRO", color = Color.White, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(if (isPremium) "PRO membership" else "Unlock PRO Tools.", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(if (isPremium) "View membership details" else "Enjoy an Ad-Free Experience.", color = if (isPremium) Color.White else Color(0xFFFDE047), fontSize = 15.sp)
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!isPremium) { Text("₹99/month", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)) }
-                Text(if (isPremium) "View PRO" else "Explore PRO", color = Color.White, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-            }
-        }
-    }
+    val member by BillingManager.getInstance(LocalContext.current).membership.collectAsState()
+    if (isPremium == member.active) ProBanner(member, onOpen)
 }
 
 @Composable
