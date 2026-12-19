@@ -53,3 +53,20 @@ test("rate limit runs before Google access",async()=>{
 test("missing limiter fails closed",async()=>{
   assert.equal((await worker.fetch(post(),{PLAY_SERVICE_ACCOUNT_JSON:"invalid"})).status,503);
 });
+
+test("Worker never follows redirects on OAuth or purchase verification",async t=>{
+  const {generateKeyPairSync}=await import("node:crypto");
+  const {privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
+  const env={PLAY_LIMIT:{limit:async()=>({success:true})},PLAY_SERVICE_ACCOUNT_JSON:JSON.stringify({
+    client_email:"mock@example.invalid",private_key_id:"test-only",
+    private_key:privateKey.export({format:"pem",type:"pkcs8"})
+  })};
+  const modes=[];
+  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    modes.push(opts.redirect);
+    if(modes.length===2)return Response.json({access_token:"fixture",expires_in:3600});
+    return new Response(null,{status:302,headers:{Location:"https://example.invalid/"}});
+  });
+  for(let i=0;i<2;i++)assert.equal((await worker.fetch(post(),env)).status,503);
+  assert.deepEqual(modes,["manual","manual","manual"]);
+});

@@ -19,7 +19,7 @@ async function accessToken(json) {
     segment({iss:sa.client_email,scope:"https://www.googleapis.com/auth/androidpublisher",
       aud:oauth,iat:now,exp:now+600});
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, encoder.encode(assertion));
-  const result = await fetch(oauth, {method:"POST", redirect:"error", body:new URLSearchParams({
+  const result = await fetch(oauth, {method:"POST", redirect:"manual", body:new URLSearchParams({
     grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",
     assertion:assertion+"."+base64url(new Uint8Array(sig))
   })});
@@ -76,7 +76,7 @@ export default {
       const bearer = await accessToken(env.PLAY_SERVICE_ACCOUNT_JSON);
       const res = await fetch("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" +
         app + "/purchases/subscriptionsv2/tokens/" + encodeURIComponent(token),
-        {headers:{Authorization:"Bearer "+bearer},redirect:"error"});
+        {headers:{Authorization:"Bearer "+bearer},redirect:"manual"});
       if (res.status === 401) cached = undefined;
       if (!res.ok) return reply({}, [404,410].includes(res.status) ? 404 : 503);
       const member = entitlement(await res.json());
