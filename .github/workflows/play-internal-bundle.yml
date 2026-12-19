@@ -1,0 +1,94 @@
+name: APS Tools - Internal Play bundle
+on:
+  push:
+    branches: [development/aps-tools-play]
+    paths: [".github/workflows/play-internal-bundle.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  internal:
+    if: github.ref == 'refs/heads/development/aps-tools-play'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Play development branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "9.7.1"
+
+      - name: Apply original launcher logo
+        run: |
+          test -f ic_launcher.png
+          rm -f app/src/main/res/drawable/ic_launcher.xml
+          cp ic_launcher.png app/src/main/res/drawable/ic_launcher.png
+
+      - name: Use demo ad units in the temporary release build
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          file = Path("app/build.gradle.kts")
+          src = file.read_text()
+          pattern = r"ca-app-pub-\d+[~/]\d+"
+          demo = re.findall(pattern,src.split("    debug {")[1])
+          assert len(demo)==5 and all(x.startswith("ca-app-pub-3940256099942544") for x in demo)
+          assert len(re.findall(pattern,src))==10
+          src = re.sub(pattern,lambda m:demo.pop(0),src,count=5)
+          assert "2957342086142017" not in src
+          file.write_text(src)
+          PY
+      - name: Build and verify signed internal bundle
+        env:
+          KEYSTORE_B64: ${{ secrets.APS_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.APS_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.APS_KEY_PASSWORD }}
+          APS_PLAY_CHECKOUT: "false"
+        run: |
+          set -eu
+          umask 077
+          export KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          unset KEYSTORE_B64
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASSWORD -alias upload >/dev/null
+          export APS_PREVIEW_VERSION_CODE=$((11000 + GITHUB_RUN_NUMBER))
+          export APS_PREVIEW_VERSION_NAME="2.8-internal.$GITHUB_RUN_NUMBER"
+          gradle --no-daemon :app:bundleRelease
+          cp app/build/outputs/bundle/release/*.aab APS-Tools-Internal.aab
+          jarsigner -verify APS-Tools-Internal.aab | grep 'jar verified'
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('APS-Tools-Internal.aab') as z:
+              m=z.read('base/manifest/AndroidManifest.xml')
+              for item in (b'com.a28technologies.apstools', b'com.android.vending.BILLING', b'ca-app-pub-3940256099942544~3347511713'):
+                  assert item in m, item
+              assert b'android.permission.REQUEST_INSTALL_PACKAGES' not in m
+              assert not any(b'2957342086142017' in z.read(n) for n in z.namelist() if n.endswith('.dex'))
+          PY
+          sha256sum APS-Tools-Internal.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: APS-Tools-Internal
+          path: APS-Tools-Internal.aab
+          retention-days: 7
+          if-no-files-found: error
