@@ -85,6 +85,7 @@ jobs:
               assert b'android.permission.REQUEST_INSTALL_PACKAGES' not in m
               assert not any(b'2957342086142017' in z.read(n) for n in z.namelist() if n.endswith('.dex'))
           PY
+          echo 'Internal bundle verified'
           sha256sum APS-Tools-Internal.aab
       - uses: actions/upload-artifact@v4
         with:

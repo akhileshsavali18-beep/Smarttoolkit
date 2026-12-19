@@ -31,7 +31,7 @@ object UpdateManager {
 
     // A failed check cannot tell us whether the installed build is up to date.
     suspend fun checkForUpdateResult(): Result<UpdateInfo?> = try {
-        Result.success(fetchUpdate())
+        Result.success(if (BuildConfig.DEBUG) fetchUpdate() else null)
     } catch (cancelled: kotlinx.coroutines.CancellationException) {
         throw cancelled
     } catch (error: Exception) {
@@ -101,6 +101,7 @@ object UpdateManager {
         updateInfo: UpdateInfo,
         onProgress: (Int) -> Unit = {}
     ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!BuildConfig.DEBUG) return@withContext Result.failure<Unit>(IllegalStateException("Use Google Play for updates"))
         val apkFile = File(context.cacheDir, if (BuildConfig.DEBUG) "APS-Preview-${updateInfo.versionCode}.apk" else "APSTool-${updateInfo.versionName}.apk")
         try {
             cleanupInstalledUpdates(context)

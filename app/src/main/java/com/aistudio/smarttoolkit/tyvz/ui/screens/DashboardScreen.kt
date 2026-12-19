@@ -328,6 +328,14 @@ fun DashboardScreen(
     val updateScope = rememberCoroutineScope()
 
     fun checkForUpdate(manual: Boolean = false) {
+        if (!BuildConfig.DEBUG) {
+            if (manual) {
+                val store = android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + context.packageName)
+                runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, store)) }
+                    .onFailure { Toast.makeText(context, "Could not open Google Play.", Toast.LENGTH_SHORT).show() }
+            }
+            return
+        }
         if (manual) manualCheck = true
         if (checkingForUpdate) return
         checkingForUpdate = true
@@ -1980,7 +1988,7 @@ private fun ProfileTabContent(
                     HorizontalDivider()
                     SettingsActionRow(
                         Icons.Default.SystemUpdate, "Check for Updates",
-                        if (updateAvailable) "A new version is available" else "Check for a new version",
+                        if (!BuildConfig.DEBUG) "Open Google Play" else if (updateAvailable) "A new version is available" else "Check for a new version",
                         showNewBadge = updateAvailable, onClick = onCheckForUpdate
                     )
                     HorizontalDivider()
