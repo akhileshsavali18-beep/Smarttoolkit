@@ -111,8 +111,16 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                         return@addSnapshotListener
                     }
                     val status = snapshot.getString("status")
-                    val expiresAt = snapshot?.getLong("expiresAt") ?: snapshot?.getTimestamp("expiresAt")?.toDate()?.time ?: 0L
-                    val premium = status == "active" && expiresAt > System.currentTimeMillis()
+                    val expiresAt = when (val expiry = snapshot.get("expiresAt")) {
+                        is Number -> expiry.toLong()
+                        is com.google.firebase.Timestamp -> expiry.toDate().time
+                        else -> null
+                    }
+                    if (status == "active" && expiresAt == null) {
+                        _adsEligible.value = false
+                        return@addSnapshotListener
+                    }
+                    val premium = status == "active" && expiresAt != null && expiresAt > System.currentTimeMillis()
                     _isPremium.value = premium
                     _adsEligible.value = !premium && !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
                 }
