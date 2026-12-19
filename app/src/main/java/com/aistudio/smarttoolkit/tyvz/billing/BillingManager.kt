@@ -185,6 +185,15 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
     private var restoreRequested = false
     private var buying = false
     private var generation = 0
+    private var retryCount = 0
+    private fun retryCheck(id: Int) {
+        if (retryCount >= 3) return
+        val wait = listOf(5_000L, 30_000L, 120_000L)[retryCount++]
+        scope.launch {
+            kotlinx.coroutines.delay(wait)
+            if (generation == id) refreshSubscriptionEntitlement()
+        }
+    }
     private val prefs = context.getSharedPreferences("aps_play_status", Context.MODE_PRIVATE)
     internal val celebration = MutableStateFlow<String?>(null)
     internal val plans = MutableStateFlow(PlayPrices())
@@ -250,7 +259,7 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         }
     }
 
-    fun buy(activity: Activity, annual: Boolean, displayed: PlayPrices) {
+    internal fun buy(activity: Activity, annual: Boolean, displayed: PlayPrices) {
         if (buying || activity.isFinishing || activity.isDestroyed) return
         if (!PlayVerifier.configured || BuildConfig.DEBUG) {
             message("Checkout is off in this build. No payment was taken.")
@@ -330,9 +339,11 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
             val restoring = restoreRequested
             restoreRequested = false
             if (verified == null) {
+                if (PlayVerifier.configured) retryCheck(id)
                 if (restoring || fromCheckout) message("Could not verify your subscription. Please retry Restore Purchase.")
                 return@launch
             }
+            if (purchase.isAcknowledged) retryCount = 0
             play = verified
             playKnown = true
             publish()
@@ -349,8 +360,10 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                 if (!purchase.isAcknowledged) {
                     billingClient.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder()
                         .setPurchaseToken(purchase.purchaseToken).build()) { ack ->
-                        if (ack.responseCode != BillingClient.BillingResponseCode.OK)
+                        if (ack.responseCode != BillingClient.BillingResponseCode.OK) {
                             message("Confirmation pending. Reopen APS Tools to retry.")
+                            retryCheck(id)
+                        } else retryCount = 0
                     }
                 }
                 playExpiry = scope.launch {
