@@ -62,7 +62,7 @@ jobs:
           KEYSTORE_B64: ${{ secrets.APS_KEYSTORE_B64 }}
           STORE_PASSWORD: ${{ secrets.APS_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.APS_KEY_PASSWORD }}
-          APS_PLAY_CHECKOUT: "false"
+          APS_PLAY_CHECKOUT: "true"
         run: |
           set -eu
           umask 077
@@ -74,6 +74,7 @@ jobs:
           export APS_PREVIEW_VERSION_CODE=$((11000 + GITHUB_RUN_NUMBER))
           export APS_PREVIEW_VERSION_NAME="2.8-internal.$GITHUB_RUN_NUMBER"
           gradle --no-daemon :app:bundleRelease
+          grep -REq 'boolean PLAY_CHECKOUT = true;' app/build/generated/source/buildConfig/release
           cp app/build/outputs/bundle/release/*.aab APS-Tools-Internal.aab
           jarsigner -verify APS-Tools-Internal.aab | grep 'jar verified'
           python3 - <<'PY'
@@ -83,7 +84,12 @@ jobs:
               for item in (b'com.a28technologies.apstools', b'com.android.vending.BILLING', b'ca-app-pub-3940256099942544~3347511713'):
                   assert item in m, item
               assert b'android.permission.REQUEST_INSTALL_PACKAGES' not in m
-              assert not any(b'2957342086142017' in z.read(n) for n in z.namelist() if n.endswith('.dex'))
+              dex = b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
+              assert b'2957342086142017' not in dex
+              for item in (b'aps_tools_pro', b'https://billing.akhisave.online/v1/play', b'Test purchase only'):
+                  assert item in dex, item
+              for unit in (b'6300978111',b'1033173712',b'5224354917',b'5354046379'):
+                  assert b'ca-app-pub-3940256099942544/'+unit in dex, unit
           PY
           echo 'Internal bundle verified'
           sha256sum APS-Tools-Internal.aab

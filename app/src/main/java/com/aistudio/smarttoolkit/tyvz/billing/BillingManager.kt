@@ -260,6 +260,20 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
     }
 
     internal fun buy(activity: Activity, annual: Boolean, displayed: PlayPrices) {
+        if (BuildConfig.VERSION_NAME.contains("-internal.") && PlayVerifier.configured) {
+            if (buying || activity.isFinishing || activity.isDestroyed) return
+            android.app.AlertDialog.Builder(activity)
+                .setTitle("Test purchase only")
+                .setMessage("Use the registered license tester account. In Google Play, select a test card. If you see only real payment methods, close checkout to avoid a charge.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Open Google Play") { _, _ -> startCheckout(activity, annual, displayed) }
+                .show()
+            return
+        }
+        startCheckout(activity, annual, displayed)
+    }
+
+    private fun startCheckout(activity: Activity, annual: Boolean, displayed: PlayPrices) {
         if (buying || activity.isFinishing || activity.isDestroyed) return
         if (!PlayVerifier.configured || BuildConfig.DEBUG) {
             message("Checkout is off in this build. No payment was taken.")
