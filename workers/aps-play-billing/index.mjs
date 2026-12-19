@@ -61,12 +61,18 @@ const reply = (body, status=200) => Response.json(body, {status,headers:{"Cache-
 export default {
   async fetch(request, env) {
     if (new URL(request.url).pathname !== "/v1/play" || request.method !== "POST") return reply({},404);
-    if (!request.headers.get("content-type")?.startsWith("application/json")) return reply({},415);
+    if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") return reply({},415);
     if (Number(request.headers.get("content-length") ?? Infinity) > 8192) return reply({},413);
     const {token} = (await request.json().catch(()=>null)) ?? {};
     if (typeof token !== "string" || !/^[a-zA-Z0-9._~-]{12,4096}$/.test(token)) return reply({},400);
     if (!env.PLAY_SERVICE_ACCOUNT_JSON) return reply({},503);
     try {
+      // Do not use purchase tokens as counter keys. Bound external API usage
+      // even when callers send a different token on every request.
+      const ip = request.headers.get("CF-Connecting-IP");
+      if (!ip || !env.PLAY_LIMIT) return reply({},503);
+      const decision = await env.PLAY_LIMIT.limit({key:ip});
+      if (!decision.success) return reply({},429);
       const bearer = await accessToken(env.PLAY_SERVICE_ACCOUNT_JSON);
       const res = await fetch("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" +
         app + "/purchases/subscriptionsv2/tokens/" + encodeURIComponent(token),
@@ -78,3 +84,4 @@ export default {
     } catch { return reply({},503); }
   }
 };
+

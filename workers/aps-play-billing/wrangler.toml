@@ -4,3 +4,8 @@ compatibility_date = "2026-01-01"
 workers_dev = false
 preview_urls = false
 routes = [{ pattern = "billing.akhisave.online", custom_domain = true }]
+
+[[ratelimits]]
+name = "PLAY_LIMIT"
+namespace_id = "280514"
+simple = { limit = 60, period = 60 }

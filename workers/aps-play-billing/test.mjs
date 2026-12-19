@@ -22,3 +22,34 @@ test("unconfigured endpoint cannot grant access",async()=>{
     headers:{"Content-Type":"application/json","Content-Length":"31"},body:JSON.stringify({token:"test.purchase.sample"})}),{});
   assert.equal(response.status,503);
 });
+
+
+const sample = JSON.stringify({token:"test.purchase.sample"});
+const post = (body=sample, type="application/json") => new Request("https://example.com/v1/play", {
+  method:"POST",headers:{"content-type":type, "content-length":String(body.length),
+    "CF-Connecting-IP":"192.0.2.1"},body});
+for (const [name,request,status] of [
+  ["wrong method",new Request("https://example.com/v1/play"),404],
+  ["wrong path",new Request("https://example.com/test",{method:"POST"}),404],
+  ["invalid media type",post(sample,"application/jsonx"),415],
+  ["broken JSON",post("{"),400],
+  ["bad token",post('{"token":"bad"}'),400],
+  ["large payload",post("x".repeat(8193)),413]
+]) test(name, async()=>{
+  const res=await worker.fetch(request,{});
+  assert.equal(res.status,status);
+  assert.equal(res.headers.get("Cache-Control"),"no-store");
+  assert.deepEqual(await res.json(),{});
+});
+test("rate limit runs before Google access",async()=>{
+  let seen;
+  const res=await worker.fetch(post(),{PLAY_SERVICE_ACCOUNT_JSON:"invalid",PLAY_LIMIT:{
+    async limit({key}) { seen=key; return {success:false}; }
+  }});
+  assert.equal(seen,"192.0.2.1");
+  assert.equal(res.status,429);
+  assert.deepEqual(await res.json(),{});
+});
+test("missing limiter fails closed",async()=>{
+  assert.equal((await worker.fetch(post(),{PLAY_SERVICE_ACCOUNT_JSON:"invalid"})).status,503);
+});
