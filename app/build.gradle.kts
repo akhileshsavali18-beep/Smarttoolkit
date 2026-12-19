@@ -42,6 +42,8 @@ android {
 
   buildTypes {
     release {
+      // Enable only on Play builds once the verifier and base plans are provisioned.
+      buildConfigField("boolean", "PLAY_CHECKOUT", (System.getenv("APS_PLAY_CHECKOUT") == "true").toString())
       manifestPlaceholders["adMobAppId"] = "ca-app-pub-2957342086142017~1463223381"
       buildConfigField("String", "BANNER_AD_ID", "\"ca-app-pub-2957342086142017/1371210697\"")
       buildConfigField("String", "INTERSTITIAL_AD_ID", "\"ca-app-pub-2957342086142017/6523978372\"")
@@ -53,6 +55,7 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      buildConfigField("boolean", "PLAY_CHECKOUT", "false")
       manifestPlaceholders["adMobAppId"] = "ca-app-pub-3940256099942544~3347511713"
       buildConfigField("String", "BANNER_AD_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
       buildConfigField("String", "INTERSTITIAL_AD_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
@@ -116,7 +119,7 @@ dependencies {
   implementation(libs.google.mobile.ads)
   implementation(libs.user.messaging.platform)
   implementation(libs.billing)
-  implementation("com.razorpay:checkout:1.6.41")
+
   implementation("com.tom-roush:pdfbox-android:2.0.27.0")
   implementation("androidx.documentfile:documentfile:1.0.1")
   implementation(libs.zxing.core)

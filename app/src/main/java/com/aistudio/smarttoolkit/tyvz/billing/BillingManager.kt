@@ -3,6 +3,9 @@ package com.aistudio.smarttoolkit.tyvz.billing
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import com.aistudio.smarttoolkit.tyvz.BuildConfig
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -51,11 +54,26 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         }
     }
 
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    // PRO access is granted only by the server-written Firestore entitlement.
-    // Google Play purchase callbacks must never grant access in this Razorpay flow.
-    // Unknown entitlement must not briefly show ads to a returning subscriber.
+    // Play purchases and pre-existing server memberships are checked independently.
+    private var legacy = Membership()
+    private var legacyKnown = false
+    private var play = Membership()
+    private var playKnown = !PlayVerifier.configured
+    private var playExpiry: kotlinx.coroutines.Job? = null
+    private fun publish() {
+        val current = when {
+            play.active -> play
+            legacy.active -> legacy
+            play.state != MemberState.FREE -> play
+            else -> legacy
+        }
+        _membership.value = current
+        _isPremium.value = current.active
+        _adsEligible.value = legacyKnown && playKnown && !current.active
+    }
+
     private val _adsEligible = MutableStateFlow(false)
     val adsEligible: StateFlow<Boolean> = _adsEligible.asStateFlow()
     private val _membership = MutableStateFlow(Membership())
@@ -74,6 +92,7 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
 
     private var billingClient: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
+        .enableAutoServiceReconnection()
         .enablePendingPurchases(
             PendingPurchasesParams.newBuilder()
                 .enableOneTimeProducts()
@@ -82,7 +101,7 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         .build()
 
     init {
-        startConnection()
+        startServerEntitlementSync()
     }
 
     /** Observe the server-owned subscriptions/{uid} record. Client writes are denied by Firestore rules. */
@@ -91,14 +110,15 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         val auth = FirebaseAuth.getInstance()
         authStateListener = AuthStateListener { firebaseAuth ->
             expiryTask?.cancel()
-            _membership.value = Membership()
+            legacy = Membership()
             entitlementListener?.remove()
             entitlementListener = null
-            _adsEligible.value = false
-            _isPremium.value = false
+            legacyKnown = false
+            publish()
             val uid = firebaseAuth.currentUser?.uid
             if (uid == null) {
-                _adsEligible.value = true
+                legacyKnown = true
+                publish()
                 return@AuthStateListener
             }
             entitlementListener = FirebaseFirestore.getInstance()
@@ -108,11 +128,13 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                     if (auth.currentUser?.uid != uid) return@addSnapshotListener
                     if (error != null) {
                         Log.w(TAG, "Unable to read server subscription entitlement", error)
-                        _adsEligible.value = false
+                        legacyKnown = false
+                        publish()
                         return@addSnapshotListener
                     }
                     if (snapshot == null) {
-                        _adsEligible.value = false
+                        legacyKnown = false
+                        publish()
                         return@addSnapshotListener
                     }
                     val status = snapshot.getString("status")
@@ -122,7 +144,8 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                         else -> null
                     }
                     if (status == "active" && expiresAt == null) {
-                        _adsEligible.value = false
+                        legacyKnown = false
+                        publish()
                         return@addSnapshotListener
                     }
                     val confirmed = !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
@@ -140,16 +163,17 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                         if (status == "canceled") false else snapshot.getBoolean("autoRenewing"),
                         snapshot.getString("source"), snapshot.getString("formattedPrice"))
                     expiryTask?.cancel()
-                    _membership.value = member
-                    _isPremium.value = member.active
-                    _adsEligible.value = !member.active && confirmed
+                    legacy = member
+
+                    legacyKnown = confirmed
+                    publish()
                     if (member.active) {
                         expiryTask = scope.launch(Dispatchers.Main.immediate) {
                             kotlinx.coroutines.delay(remaining)
-                            if (_membership.value != member || auth.currentUser?.uid != uid) return@launch
-                            _membership.value = member.copy(state = MemberState.EXPIRED)
-                            _isPremium.value = false
-                            _adsEligible.value = confirmed
+                            if (legacy != member || auth.currentUser?.uid != uid) return@launch
+                            legacy = member.copy(state = MemberState.EXPIRED)
+                            legacyKnown = confirmed
+                            publish()
                         }
                     }
                 }
@@ -157,245 +181,188 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         auth.addAuthStateListener(authStateListener!!)
     }
 
-    fun startConnection() {
-        scope.launch {
-            try {
-                if (billingClient.isReady) {
-                    queryPurchases()
-                    queryProductDetails()
-                    return@launch
-                }
-
-                billingClient.startConnection(object : BillingClientStateListener {
-                    override fun onBillingSetupFinished(billingResult: BillingResult) {
-                        if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                            Log.d(TAG, "BillingClient connected successfully")
-                            queryPurchases()
-                            queryProductDetails()
-                        } else {
-                            Log.w(TAG, "BillingClient setup failed: ${billingResult.debugMessage}")
-                            _billingStatusMessage.value =
-                                "Google Play Billing unavailable: ${billingResult.debugMessage}"
-                        }
-                    }
-
-                    override fun onBillingServiceDisconnected() {
-                        Log.w(TAG, "Billing service disconnected.")
-                    }
-                })
-            } catch (e: Throwable) {
-                Log.w(TAG, "Error starting billing client connection", e)
-            }
-        }
+    private var connecting = false
+    private var restoreRequested = false
+    private var buying = false
+    private var generation = 0
+    private val prefs = context.getSharedPreferences("aps_play_status", Context.MODE_PRIVATE)
+    internal val celebration = MutableStateFlow<String?>(null)
+    internal val plans = MutableStateFlow(PlayPrices())
+    private fun message(text: String) {
+        _billingStatusMessage.value = text
     }
+    fun clearStatusMessage() { _billingStatusMessage.value = null }
 
-    private fun queryProductDetails() {
-        val productList = listOf(
-            QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(PRODUCT_PRO)
-                .setProductType(BillingClient.ProductType.SUBS)
-                .build()
-        )
-
-        val params = QueryProductDetailsParams.newBuilder()
-            .setProductList(productList)
-            .build()
-
-        billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsList ->
-            if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                val details = queryProductDetailsList.firstOrNull {
-                    it.productId == PRODUCT_PRO
-                }
-                _premiumProductDetails.value = details
-
-                Log.d(
-                    TAG,
-                    "Subscription ProductDetails loaded: ${details?.title}, " +
-                            "offers=${details?.subscriptionOfferDetails?.size ?: 0}"
-                )
-            } else {
-                Log.w(TAG, "Failed to query subscription details: ${billingResult.debugMessage}")
-            }
-        }
-    }
-
-    fun getSubscriptionOffer(plan: SubscriptionPlan): ProductDetails.SubscriptionOfferDetails? {
-        val details = _premiumProductDetails.value ?: return null
-        val basePlanId = when (plan) {
-            SubscriptionPlan.MONTHLY -> BASE_PLAN_MONTHLY
-            SubscriptionPlan.YEARLY -> BASE_PLAN_YEARLY
-        }
-        val offers = details.subscriptionOfferDetails
-            ?.filter { it.basePlanId == basePlanId }
-            .orEmpty()
-
-        return offers.firstOrNull { it.offerId == null && it.pricingPhases.pricingPhaseList.size == 1 }
-    }
-
-    fun getPlanPriceText(plan: SubscriptionPlan): String? {
-        val offer = getSubscriptionOffer(plan) ?: return null
-        return offer.pricingPhases.pricingPhaseList.lastOrNull()?.formattedPrice
-    }
-
-    fun getMonthlyIntroPriceText(): String? {
-        val offer = getSubscriptionOffer(SubscriptionPlan.MONTHLY) ?: return null
-        val phases = offer.pricingPhases.pricingPhaseList
-        return if (phases.size > 1) phases.firstOrNull()?.formattedPrice else null
-    }
-
-    /**
-     * Re-check the user's current subscription with Google Play.
-     * This should be called when the app returns to the foreground as well as
-     * after BillingClient connects, so expiry/cancellation is reflected without
-     * relying on a locally persisted premium flag.
-     */
     fun refreshSubscriptionEntitlement() {
         if (billingClient.isReady) {
             queryPurchases()
-        } else {
-            startConnection()
-        }
-    }
-
-    fun queryPurchases() {
-        if (!billingClient.isReady) {
-            Log.d(TAG, "Skipping subscription query: BillingClient is not ready")
+            queryProductDetails()
             return
         }
-
-        val params = QueryPurchasesParams.newBuilder()
-            .setProductType(BillingClient.ProductType.SUBS)
-            .build()
-
-        billingClient.queryPurchasesAsync(params) { billingResult, purchases ->
-            if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                // queryPurchasesAsync returns currently owned Play subscriptions.
-                // A cancelled subscription remains PURCHASED until its expiry, so
-                // it correctly stays premium until Play stops returning it.
-                val activePremium = purchases.any { purchase ->
-                    purchase.products.contains(PRODUCT_PRO) &&
-                            purchase.purchaseState == Purchase.PurchaseState.PURCHASED
+        if (connecting) return
+        connecting = true
+        billingClient.startConnection(object : BillingClientStateListener {
+            override fun onBillingServiceDisconnected() { connecting = false }
+            override fun onBillingSetupFinished(result: BillingResult) {
+                connecting = false
+                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    queryPurchases()
+                    queryProductDetails()
+                } else if (restoreRequested) {
+                    restoreRequested = false
+                    message("Google Play is unavailable. Check your Play account and try again.")
                 }
-
-                // Acknowledge any purchased subscription that has not been acknowledged.
-                purchases
-                    .filter {
-                        it.products.contains(PRODUCT_PRO) &&
-                                it.purchaseState == Purchase.PurchaseState.PURCHASED
-                    }
-                    .forEach(::acknowledgeIfNeeded)
-
-                Log.d(TAG, "Subscription entitlement refreshed. premium=$activePremium")
-            } else {
-                // Do not manufacture an entitlement when Play cannot be queried.
-                // Keep the current in-memory state and retry on the next foreground
-                // refresh/reconnection rather than treating a transient error as expiry.
-                Log.w(TAG, "Failed to query subscriptions: ${billingResult.debugMessage}")
             }
+        })
+    }
+
+    fun restore() {
+        restoreRequested = true
+        message("Checking purchases with Google Play…")
+        refreshSubscriptionEntitlement()
+    }
+
+    private fun offer(details: ProductDetails, annual: Boolean) =
+        details.subscriptionOfferDetails?.firstOrNull {
+            it.basePlanId == (if (annual) BASE_PLAN_YEARLY else BASE_PLAN_MONTHLY) &&
+                it.offerId == null && it.pricingPhases.pricingPhaseList.singleOrNull()?.let { phase ->
+                    phase.billingPeriod == (if (annual) "P1Y" else "P1M") &&
+                        phase.recurrenceMode == ProductDetails.RecurrenceMode.INFINITE_RECURRING &&
+                        phase.priceAmountMicros > 0
+                } == true
+        }
+
+    private fun queryProductDetails() {
+        val spec = QueryProductDetailsParams.Product.newBuilder()
+            .setProductType(BillingClient.ProductType.SUBS).setProductId(PRODUCT_PRO).build()
+        billingClient.queryProductDetailsAsync(
+            QueryProductDetailsParams.newBuilder().setProductList(listOf(spec)).build()
+        ) { result, data ->
+            val details = data.productDetailsList.firstOrNull { it.productId == PRODUCT_PRO }
+                ?.takeIf { result.responseCode == BillingClient.BillingResponseCode.OK }
+            _premiumProductDetails.value = details
+            val month = details?.let { offer(it, false) }?.pricingPhases?.pricingPhaseList?.singleOrNull()
+            val year = details?.let { offer(it, true) }?.pricingPhases?.pricingPhaseList?.singleOrNull()
+            plans.value = if (month != null && year != null && month.priceCurrencyCode == year.priceCurrencyCode)
+                PlayPrices(month.formattedPrice, year.formattedPrice, month.priceAmountMicros,
+                    year.priceAmountMicros, year.priceCurrencyCode, true)
+            else PlayPrices()
         }
     }
 
-    /**
-     * Backward-compatible entry point for the existing UI.
-     * Step 12 will call the explicit MONTHLY/YEARLY overload.
-     */
-    fun launchBillingFlow(activity: Activity): Boolean {
-        return launchBillingFlow(activity, SubscriptionPlan.MONTHLY)
-    }
-
-    fun launchBillingFlow(
-        activity: Activity,
-        plan: SubscriptionPlan
-    ): Boolean {
-        val details = _premiumProductDetails.value
-        if (details == null) {
-            _billingStatusMessage.value = "Connecting to Google Play..."
-            startConnection()
-            return false
+    fun buy(activity: Activity, annual: Boolean, displayed: PlayPrices) {
+        if (buying || activity.isFinishing || activity.isDestroyed) return
+        if (!PlayVerifier.configured || BuildConfig.DEBUG) {
+            message("Checkout is off in this build. No payment was taken.")
+            return
         }
-
-        val basePlanId = when (plan) {
-            SubscriptionPlan.MONTHLY -> BASE_PLAN_MONTHLY
-            SubscriptionPlan.YEARLY -> BASE_PLAN_YEARLY
+        if (!playKnown || !legacyKnown || _isPremium.value || play.state == MemberState.PENDING ||
+            play.state == MemberState.HOLD || displayed != plans.value || !displayed.loaded) {
+            message("Check your membership and current prices before subscribing.")
+            refreshSubscriptionEntitlement()
+            return
         }
-
-        val selectedOffer = getSubscriptionOffer(plan)
-        if (selectedOffer == null) {
-            _billingStatusMessage.value =
-                "Selected subscription plan is not available yet."
-            Log.w(TAG, "No offer found for base plan: $basePlanId")
-            return false
-        }
-
-        val offerToken = selectedOffer.offerToken
-        if (offerToken.isBlank()) {
-            _billingStatusMessage.value = "Subscription offer is unavailable."
-            return false
-        }
-
-        val productDetailsParams = BillingFlowParams.ProductDetailsParams.newBuilder()
-            .setProductDetails(details)
-            .setOfferToken(offerToken)
-            .build()
-
-        val billingFlowParams = BillingFlowParams.newBuilder()
-            .setProductDetailsParamsList(listOf(productDetailsParams))
-            .build()
-
-        val result = billingClient.launchBillingFlow(activity, billingFlowParams)
+        val details = _premiumProductDetails.value ?: return
+        val choice = offer(details, annual) ?: return
+        val item = BillingFlowParams.ProductDetailsParams.newBuilder()
+            .setProductDetails(details).setOfferToken(choice.offerToken).build()
+        buying = true
+        val result = billingClient.launchBillingFlow(activity,
+            BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(item)).build())
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-            _billingStatusMessage.value = "Purchase error: ${result.debugMessage}"
+            buying = false
+            message("Google Play could not open checkout. Refreshing membership.")
+            refreshSubscriptionEntitlement()
         }
-        return result.responseCode == BillingClient.BillingResponseCode.OK
     }
 
-    override fun onPurchasesUpdated(
-        billingResult: BillingResult,
-        purchases: MutableList<Purchase>?
-    ) {
-        if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
-            for (purchase in purchases) {
-                handlePurchase(purchase)
+    override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
+        buying = false
+        when (result.responseCode) {
+            BillingClient.BillingResponseCode.OK -> {
+                val owned = purchases?.filter { PRODUCT_PRO in it.products }.orEmpty()
+                if (owned.isEmpty()) queryPurchases() else reconcile(owned, ++generation, true)
             }
-        } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
-            _billingStatusMessage.value = "Purchase cancelled"
-        } else {
-            _billingStatusMessage.value = "Purchase error: ${billingResult.debugMessage}"
+            BillingClient.BillingResponseCode.USER_CANCELED -> message("Purchase cancelled.")
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> restore()
+            else -> message("Purchase could not be confirmed. Use Restore Purchase to check.")
         }
     }
 
-    private fun handlePurchase(purchase: Purchase) {
-        if (!purchase.products.contains(PRODUCT_PRO)) return
-
-        if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
-            // Retain the Play Billing acknowledgement implementation for a future Play release.
-            // Entitlement is not granted here; the server-owned Firestore record is authoritative.
-            acknowledgeIfNeeded(purchase)
+    private fun queryPurchases() {
+        val id = ++generation
+        billingClient.queryPurchasesAsync(QueryPurchasesParams.newBuilder()
+            .setProductType(BillingClient.ProductType.SUBS).build()) { result, purchases ->
+            if (id != generation) return@queryPurchasesAsync
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                if (restoreRequested) message("Could not check Google Play. Try again.")
+                restoreRequested = false
+                return@queryPurchasesAsync
+            }
+            reconcile(purchases.filter { PRODUCT_PRO in it.products }, id, false)
         }
     }
 
-    private fun acknowledgeIfNeeded(purchase: Purchase) {
-        if (purchase.isAcknowledged) return
-
-        val acknowledgePurchaseParams = AcknowledgePurchaseParams.newBuilder()
-            .setPurchaseToken(purchase.purchaseToken)
-            .build()
-
+    private fun reconcile(owned: List<Purchase>, id: Int, fromCheckout: Boolean) {
+        val purchase = owned.firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+        if (purchase == null) {
+            val pending = owned.any { it.purchaseState == Purchase.PurchaseState.PENDING }
+            playExpiry?.cancel()
+            play = when {
+                pending -> Membership(MemberState.PENDING, provider = "Google Play")
+                play.until?.let { it <= System.currentTimeMillis() } == true -> play.copy(state = MemberState.EXPIRED)
+                else -> Membership()
+            }
+            playKnown = true
+            publish()
+            if (pending) message("Payment pending. PRO starts after confirmation.")
+            else if (restoreRequested) message(if (legacy.active) "PRO is active." else "No current subscription found on this Play account.")
+            restoreRequested = false
+            return
+        }
+        playKnown = false
+        publish()
         scope.launch {
-            billingClient.acknowledgePurchase(acknowledgePurchaseParams) { ackResult ->
-                if (ackResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    Log.d(TAG, "Subscription purchase acknowledged.")
-                } else {
-                    Log.w(
-                        TAG,
-                        "Subscription acknowledgement failed: ${ackResult.debugMessage}"
-                    )
-                }
+            val verified = runCatching {
+                withContext(Dispatchers.IO) { PlayVerifier.check(purchase.purchaseToken) }
+            }.getOrNull()
+            if (id != generation) return@launch
+            val restoring = restoreRequested
+            restoreRequested = false
+            if (verified == null) {
+                if (restoring || fromCheckout) message("Could not verify your subscription. Please retry Restore Purchase.")
+                return@launch
             }
+            play = verified
+            playKnown = true
+            publish()
+            playExpiry?.cancel()
+            val until = verified.until
+            if (verified.active && until != null) {
+                val previous = prefs.getLong("verified_until", 0L)
+                prefs.edit().putLong("verified_until", until).apply()
+                if (restoring) message("PRO restored successfully.")
+                else if (previous != until && !purchase.isAcknowledged) {
+                    celebration.value = if (previous == 0L) "first" else "back"
+                } else if (previous > 0 && until > previous && verified.state == MemberState.ACTIVE)
+                    message("PRO membership renewed.")
+                if (!purchase.isAcknowledged) {
+                    billingClient.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder()
+                        .setPurchaseToken(purchase.purchaseToken).build()) { ack ->
+                        if (ack.responseCode != BillingClient.BillingResponseCode.OK)
+                            message("Confirmation pending. Reopen APS Tools to retry.")
+                    }
+                }
+                playExpiry = scope.launch {
+                    kotlinx.coroutines.delay((until - System.currentTimeMillis()).coerceAtLeast(1000L))
+                    if (play == verified) {
+                        play = verified.copy(state = MemberState.EXPIRED)
+                        playKnown = false
+                        publish()
+                        refreshSubscriptionEntitlement()
+                    }
+                }
+            } else if (restoring || fromCheckout) message(verified.headline(System.currentTimeMillis()))
         }
-    }
-
-    fun clearStatusMessage() {
-        _billingStatusMessage.value = null
     }
 }

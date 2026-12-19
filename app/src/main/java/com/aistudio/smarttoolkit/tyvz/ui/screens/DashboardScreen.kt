@@ -1328,7 +1328,7 @@ fun DashboardScreen(
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Unlock APS Tools PRO", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text("₹99/month • ₹499/year", fontSize = 12.sp)
+                                Text("Compare monthly and yearly plans", fontSize = 12.sp)
                             }
                             Button(onClick = { showProDialog = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC947), contentColor = Color(0xFF422800)), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("UPGRADE", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                         }
@@ -1913,8 +1913,6 @@ private fun ProfileTabContent(
 ) {
     val context = LocalContext.current
     val member by BillingManager.getInstance(context).membership.collectAsState()
-    var showRestore by rememberSaveable { mutableStateOf(false) }
-    if (showRestore) RestoreInfo { showRestore = false }
     var showFeedback by remember { mutableStateOf(false) }
     var feedbackBusy by remember { mutableStateOf(false) }
     var feedbackSent by remember { mutableStateOf(false) }
@@ -1948,7 +1946,7 @@ private fun ProfileTabContent(
                     } else MembershipDetails(member) { openProUrl(context, PLAY_MANAGE) }
                     HorizontalDivider()
                     SettingsActionRow(Icons.Default.SystemUpdate, "Restore Purchase", "Google Play account") {
-                        showRestore = true
+                        BillingManager.getInstance(context).restore()
                     }
                 }
             }

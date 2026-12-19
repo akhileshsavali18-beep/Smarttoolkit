@@ -152,3 +152,21 @@ internal fun MembershipPreview() {
         }, confirmButton = { TextButton(onClick = { showing = false }) { Text("Close preview") } })
     notice?.let { NoticeDialog(it, sample, { notice = null }) { notice = null } }
 }
+
+@Composable
+internal fun PlayFeedback(manager: BillingManager) {
+    val context = LocalContext.current
+    val status by manager.billingStatusMessage.collectAsState()
+    val event by manager.celebration.collectAsState()
+    val member by manager.membership.collectAsState()
+    LaunchedEffect(status) {
+        status?.let {
+            android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show()
+            manager.clearStatusMessage()
+        }
+    }
+    if (event != null && member.active) {
+        val close = { manager.celebration.value = null }
+        NoticeDialog(if (event == "first") ProNotice.FIRST else ProNotice.BACK, member, close, close)
+    }
+}

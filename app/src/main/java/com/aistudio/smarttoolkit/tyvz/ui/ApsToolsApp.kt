@@ -90,7 +90,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.screens.WhiteboardScreen
 fun ApsToolsApp(modifier: Modifier = Modifier) {
     val context = LocalContext.current
 
-    // Initialize Billing and Ads asynchronously so UI thread is never blocked
+
     val billingManager = remember { BillingManager.getInstance(context) }
 
     LaunchedEffect(Unit) {
@@ -102,8 +102,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
             } catch (e: Throwable) {
                 // Background analytics init
             }
-            // PRO/subscription billing is intentionally dormant in Version 1.
-            // BillingManager source remains in the repository for a future version.
+
 
         }
     }
@@ -379,6 +378,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
             }
         }
     }
+    com.aistudio.smarttoolkit.tyvz.ui.components.PlayFeedback(billingManager)
 }
 
 // Backward compatibility alias

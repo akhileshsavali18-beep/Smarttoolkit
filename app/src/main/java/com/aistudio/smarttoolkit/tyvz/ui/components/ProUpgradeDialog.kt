@@ -114,10 +114,10 @@ internal fun ProBenefits(compact: Boolean) {
 }
 
 @Composable
-private fun ProPlanOption(annual: Boolean, selected: Boolean, onClick: () -> Unit) {
+private fun ProPlanOption(prices: PlayPrices, annual: Boolean, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val stacked = LocalDensity.current.fontScale > 1.25f || LocalConfiguration.current.screenWidthDp < 340
-    val price = if (annual) ProPrices.YEARLY else ProPrices.MONTHLY
+    val price = prices.label(annual)
     Surface(
         modifier = Modifier.fillMaxWidth().testTag(if (annual) "plan_yearly" else "plan_monthly"),
         shape = RoundedCornerShape(18.dp),
@@ -132,11 +132,11 @@ private fun ProPlanOption(annual: Boolean, selected: Boolean, onClick: () -> Uni
             Column(Modifier.weight(1f)) {
                 Text(if (annual) "Yearly" else "Monthly", fontWeight = FontWeight.Bold, color = colors.onBackground)
                 if (stacked) Text(price, color = colors.onBackground, fontWeight = FontWeight.Bold)
-                Text(if (annual) "${ProPrices.EQUIVALENT} billed yearly" else "Billed monthly",
+                Text(if (annual && prices.visible) "${prices.equivalent} billed yearly" else if (annual) "Billed yearly" else "Billed monthly",
                     fontSize = 12.sp, lineHeight = 17.sp, color = colors.onSurfaceVariant)
-                if (annual) {
+                if (annual && prices.saving > 0) {
                     Spacer(Modifier.height(5.dp))
-                    Text("BEST VALUE  •  SAVE 58%", color = Navy, fontWeight = FontWeight.Bold,
+                    Text("BEST VALUE  •  SAVE ${prices.saving}%", color = Navy, fontWeight = FontWeight.Bold,
                         fontSize = 10.sp, lineHeight = 14.sp,
                         modifier = Modifier.background(Gold, RoundedCornerShape(6.dp))
                             .padding(horizontal = 6.dp, vertical = 3.dp))
@@ -156,6 +156,7 @@ internal const val PLAY_MANAGE = "https://play.google.com/store/account/subscrip
 
 @Composable
 internal fun ProBanner(member: Membership, onOpen: () -> Unit) {
+    val prices by BillingManager.getInstance(LocalContext.current).plans.collectAsState()
     val free = member.state == MemberState.FREE
     val active = member.active
     val now = rememberProClock()
@@ -180,7 +181,7 @@ internal fun ProBanner(member: Membership, onOpen: () -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Text("APS TOOLS PRO", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.weight(1f))
-                if (free || active) Text(if (free) "SAVE 58%" else "ACTIVE",
+                if ((free && prices.saving > 0) || active) Text(if (free) "SAVE ${prices.saving}%" else "ACTIVE",
                     fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Navy,
                     modifier = Modifier.background(if (free) Gold else Color(0xFF80F1C3), CircleShape)
                         .padding(horizontal = 9.dp, vertical = 3.dp))
@@ -194,9 +195,9 @@ internal fun ProBanner(member: Membership, onOpen: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("From ${ProPrices.EQUIVALENT}", color = Color.White, fontWeight = FontWeight.Bold,
+                        Text(if (prices.visible) "From ${prices.equivalent}" else "Explore plans", color = Color.White, fontWeight = FontWeight.Bold,
                             fontSize = 14.sp, lineHeight = 18.sp)
-                        Text("₹499 billed yearly", color = Color(0xFFD7E6FF), fontSize = 12.sp)
+                        if (prices.visible) Text("${prices.yearly} billed yearly", color = Color(0xFFD7E6FF), fontSize = 12.sp)
                     }
                     Text("$action →", fontWeight = FontWeight.Bold, color = Navy, fontSize = 13.sp,
                         modifier = Modifier.background(Gold, CircleShape).padding(horizontal = 12.dp, vertical = 10.dp))
@@ -263,33 +264,30 @@ internal fun MembershipDetails(member: Membership, manage: () -> Unit) {
 }
 
 @Composable
-internal fun RestoreInfo(close: () -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text("Restore Purchase") },
-        text = { Text("Google Play purchase restoration is not connected in this build. No payment will be taken.") },
-        confirmButton = { TextButton(onClick = close) { Text("OK") } })
-}
-
-@Composable
 fun ProUpgradeDialog(billingManager: BillingManager, onDismissRequest: () -> Unit) {
     val member by billingManager.membership.collectAsState()
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     var annual by rememberSaveable { mutableStateOf(true) }
-    var review by rememberSaveable { mutableStateOf(false) }
-    var restore by rememberSaveable { mutableStateOf(false) }
+    val prices by billingManager.plans.collectAsState()
+    val checkout = PlayVerifier.configured && prices.loaded
     val available = member.state == MemberState.FREE || member.state == MemberState.EXPIRED
     val plan = if (annual) "Yearly" else "Monthly"
-    val price = if (annual) ProPrices.YEARLY else ProPrices.MONTHLY
+    val price = prices.label(annual)
     val short = LocalConfiguration.current.screenHeightDp < 590 || LocalDensity.current.fontScale > 1.25f
     val footer: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             if (available) {
-                ProAction("Get $plan PRO • $price", { review = true }, "buy_pro_button")
+                ProAction(if (checkout) "Get $plan PRO • $price" else if (PlayVerifier.configured) "Refresh plans" else "Back to tools", {
+                    if (!PlayVerifier.configured) onDismissRequest()
+                    else if (!prices.loaded) billingManager.refreshSubscriptionEntitlement()
+                    else (context as? android.app.Activity)?.let { billingManager.buy(it, annual, prices) }
+                }, "buy_pro_button")
                 Text("Auto-renews until cancelled. Cancel anytime in Google Play.",
                     fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 6.dp), color = colors.onSurfaceVariant)
-                Text("Plan preview • Google Play checkout unavailable", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(if (checkout) "Secure checkout via Google Play" else "Google Play checkout unavailable", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             } else ProAction("Back to tools", onDismissRequest, "pro_done")
             Row {
                 TextButton(onClick = { openProUrl(context, "https://apstools.akhisave.online/terms.html") }) {
@@ -311,7 +309,7 @@ fun ProUpgradeDialog(billingManager: BillingManager, onDismissRequest: () -> Uni
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                     }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { restore = true }) { Text("Restore Purchase") }
+                    TextButton(onClick = { billingManager.restore() }) { Text("Restore Purchase") }
                 }
                 Column(Modifier.weight(1f).widthIn(max = 540.dp).fillMaxWidth()
                     .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
@@ -334,10 +332,10 @@ fun ProUpgradeDialog(billingManager: BillingManager, onDismissRequest: () -> Uni
                         Text("Choose your plan", modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 9.dp),
                             fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ProPlanOption(false, !annual) { annual = false }
-                            ProPlanOption(true, annual) { annual = true }
+                            ProPlanOption(prices, false, !annual) { annual = false }
+                            ProPlanOption(prices, true, annual) { annual = true }
                         }
-                        Text("Save ₹689 compared with 12 monthly payments.",
+                        if (prices.saving > 0) Text("Save ${prices.saving}% compared with 12 monthly payments.",
                             color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp,
                             textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
                     } else MembershipDetails(member) { openProUrl(context, PLAY_MANAGE) }
@@ -350,9 +348,4 @@ fun ProUpgradeDialog(billingManager: BillingManager, onDismissRequest: () -> Uni
             }
         }
     }
-    if (restore) RestoreInfo { restore = false }
-    if (review && available) AlertDialog(onDismissRequest = { review = false },
-        title = { Text("$plan PRO • $price") },
-        text = { Text("Google Play checkout is not enabled yet. This preview won’t charge you or activate PRO.") },
-        confirmButton = { TextButton(onClick = { review = false }) { Text("Back to plans") } })
 }
