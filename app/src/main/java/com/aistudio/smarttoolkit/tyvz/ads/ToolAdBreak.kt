@@ -80,7 +80,8 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
         offerPending = false
         AdManager.previewOffer = false
     }
-    val canPrompt = !isPremium && !showProDialog
+    val eligible by billingManager.adsEligible.collectAsState()
+    val canPrompt = eligible && !isPremium && !showProDialog
 
     // Wait briefly for the document picker to release focus. A stale request
     // must not follow the user to a different tool or wait for a download.
@@ -106,8 +107,8 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
         }
         requested = null
     }
-    LaunchedEffect(isPremium) {
-        if (isPremium) {
+    LaunchedEffect(isPremium, eligible) {
+        if (isPremium || !eligible) {
             consumeOffer()
             continueWithAd = false
             manualAd = false

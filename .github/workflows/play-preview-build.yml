@@ -78,7 +78,30 @@ jobs:
           APS_PREVIEW_KEY_PASSWORD: ${{ secrets.APS_PREVIEW_KEY_PASSWORD }}
         run: |
           test -n "$APS_PREVIEW_KEY_PASSWORD"
-          gradle --no-daemon assembleDebug
+          gradle --no-daemon assembleDebug :app:compileReleaseKotlin :app:processReleaseMainManifest
+
+      - name: Verify AdMob variant isolation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import xml.etree.ElementTree as ET
+          root = Path('app/build')
+          android = '{http://schemas.android.com/apk/res/android}'
+          for variant, expected in [('debug', '3940256099942544~3347511713'), ('release', '2957342086142017~1463223381')]:
+              manifests = list(root.glob(f'intermediates/merged_manifest*/{variant}/process*MainManifest/AndroidManifest.xml'))
+              assert manifests, f'Missing {variant} manifest'
+              for path in manifests:
+                  ids = [n.get(android+'value') for n in ET.parse(path).iter('meta-data')
+                         if n.get(android+'name') == 'com.google.android.gms.ads.APPLICATION_ID']
+                  assert ids == ['ca-app-pub-' + expected], (variant, ids)
+              print(variant, 'AdMob manifest OK')
+          with ZipFile(root / 'outputs/apk/debug/app-debug.apk') as apk:
+              dex = b''.join(apk.read(p) for p in apk.namelist() if p.endswith('.dex'))
+              assert b'ca-app-pub-2957342086142017' not in dex, 'Production ID in preview'
+              for unit in ('6300978111', '1033173712', '5224354917', '5354046379'):
+                  assert ('ca-app-pub-3940256099942544/' + unit).encode() in dex, unit
+          PY
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v6

@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
       }
     }
 
-    // Refresh privacy/consent information before initializing AdMob test ads.
+    // Refresh privacy/consent information before initializing AdMob.
     ConsentManager.requestConsent(this) {
       runOnUiThread {
         if (ConsentManager.canRequestAdsNow()) {

@@ -42,12 +42,24 @@ android {
 
   buildTypes {
     release {
+      manifestPlaceholders["adMobAppId"] = "ca-app-pub-2957342086142017~1463223381"
+      buildConfigField("String", "BANNER_AD_ID", "\"ca-app-pub-2957342086142017/1371210697\"")
+      buildConfigField("String", "INTERSTITIAL_AD_ID", "\"ca-app-pub-2957342086142017/6523978372\"")
+      buildConfigField("String", "REWARDED_AD_ID", "\"ca-app-pub-2957342086142017/3470439625\"")
+      buildConfigField("String", "REWARDED_INTERSTITIAL_AD_ID", "\"ca-app-pub-2957342086142017/8866557335\"")
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
     }
-    debug { signingConfig = signingConfigs.getByName("debugConfig") }
+    debug {
+      manifestPlaceholders["adMobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+      buildConfigField("String", "BANNER_AD_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
+      buildConfigField("String", "INTERSTITIAL_AD_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+      buildConfigField("String", "REWARDED_AD_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
+      buildConfigField("String", "REWARDED_INTERSTITIAL_AD_ID", "\"ca-app-pub-3940256099942544/5354046379\"")
+      signingConfig = signingConfigs.getByName("debugConfig")
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11

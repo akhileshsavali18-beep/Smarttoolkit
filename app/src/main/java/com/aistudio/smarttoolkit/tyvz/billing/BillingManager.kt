@@ -55,6 +55,9 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
 
     // PRO access is granted only by the server-written Firestore entitlement.
     // Google Play purchase callbacks must never grant access in this Razorpay flow.
+    // Unknown entitlement must not briefly show ads to a returning subscriber.
+    private val _adsEligible = MutableStateFlow(false)
+    val adsEligible: StateFlow<Boolean> = _adsEligible.asStateFlow()
     private val _isPremium = MutableStateFlow(false)
     private var entitlementListener: ListenerRegistration? = null
     private var authStateListener: AuthStateListener? = null
@@ -86,20 +89,32 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         authStateListener = AuthStateListener { firebaseAuth ->
             entitlementListener?.remove()
             entitlementListener = null
+            _adsEligible.value = false
             _isPremium.value = false
-            val uid = firebaseAuth.currentUser?.uid ?: return@AuthStateListener
+            val uid = firebaseAuth.currentUser?.uid
+            if (uid == null) {
+                _adsEligible.value = true
+                return@AuthStateListener
+            }
             entitlementListener = FirebaseFirestore.getInstance()
                 .collection("subscriptions")
                 .document(uid)
-                .addSnapshotListener { snapshot, error ->
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
+                    if (auth.currentUser?.uid != uid) return@addSnapshotListener
                     if (error != null) {
                         Log.w(TAG, "Unable to read server subscription entitlement", error)
-                        _isPremium.value = false
+                        _adsEligible.value = false
                         return@addSnapshotListener
                     }
-                    val status = snapshot?.getString("status")
+                    if (snapshot == null) {
+                        _adsEligible.value = false
+                        return@addSnapshotListener
+                    }
+                    val status = snapshot.getString("status")
                     val expiresAt = snapshot?.getLong("expiresAt") ?: snapshot?.getTimestamp("expiresAt")?.toDate()?.time ?: 0L
-                    _isPremium.value = status == "active" && expiresAt > System.currentTimeMillis()
+                    val premium = status == "active" && expiresAt > System.currentTimeMillis()
+                    _isPremium.value = premium
+                    _adsEligible.value = !premium && !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
                 }
         }
         auth.addAuthStateListener(authStateListener!!)

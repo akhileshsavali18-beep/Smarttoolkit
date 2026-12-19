@@ -33,7 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-// The preview never requests production inventory. Release builds are disabled.
+// AdConfig uses the same build type as the manifest's AdMob application ID.
 object AdManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var initializing = false
@@ -57,8 +57,9 @@ object AdManager {
     internal var available by mutableStateOf(false)
         private set
 
-    private fun allowed(context: Context) = BuildConfig.DEBUG &&
+    private fun allowed(context: Context) =
         ConsentManager.canRequestAdsNow() &&
+        BillingManager.getInstance(context.applicationContext).adsEligible.value &&
         !BillingManager.getInstance(context.applicationContext).isPremium.value
 
     private fun canShow(activity: Activity) = !activity.isFinishing && !activity.isDestroyed &&
@@ -75,7 +76,7 @@ object AdManager {
                     scope.launch {
                         initializing = false
                         ready = true
-                        status = "Test mode ready"
+                        status = if (BuildConfig.DEBUG) "Test mode ready" else "Ready"
                         preload(app)
                     }
                 }
@@ -94,9 +95,14 @@ object AdManager {
         interstitial = null
         available = false
         loading = true
-        InterstitialAd.load(context.applicationContext, AdConfig.INTERSTITIAL_AD_ID,
+        val app = context.applicationContext
+        InterstitialAd.load(app, AdConfig.INTERSTITIAL_AD_ID,
             AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
+                    if (!allowed(app)) {
+                        loading = false
+                        return
+                    }
                     interstitial = ad
                     loadedAt = SystemClock.elapsedRealtime()
                     loading = false
@@ -120,7 +126,7 @@ object AdManager {
         }
         override fun onAdFailedToShowFullScreenContent(error: AdError) {
             busy = false
-            status = "Could not show test ad (${error.code})."
+            status = "Could not show ad (${error.code})."
         }
     }
 
@@ -148,14 +154,14 @@ object AdManager {
             ad.show(activity)
         } catch (e: RuntimeException) {
             busy = false
-            status = "Could not open test ad."
+            status = "Could not open ad."
             preload(app)
         }
     }
 
     // Load only on an explicit tap. A late response must not open over another screen.
     internal fun testReward(activity: Activity, stillHere: () -> Boolean) {
-        if (!ready || busy || !canShow(activity)) return
+        if (!BuildConfig.DEBUG || !ready || busy || !canShow(activity)) return
         busy = true
         status = "Loading rewarded test ad…"
         RewardedAd.load(activity.applicationContext, AdConfig.REWARDED_AD_ID,
@@ -182,7 +188,10 @@ object AdManager {
 
 @Composable
 fun StickyBannerAd(isPremium: Boolean, modifier: Modifier = Modifier) {
-    if (!BuildConfig.DEBUG || isPremium) return
+    if (isPremium) return
+    val billing = BillingManager.getInstance(LocalContext.current.applicationContext)
+    val eligible by billing.adsEligible.collectAsState()
+    if (!eligible) return
     val allowed by ConsentManager.canRequestAds.collectAsState()
     val context = LocalContext.current
     LaunchedEffect(allowed) {
@@ -240,6 +249,7 @@ fun StickyBannerAd(isPremium: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun AdMobTestPanel() {
+    if (!BuildConfig.DEBUG) return
     val activity = LocalContext.current as? Activity ?: return
     val allowed by ConsentManager.canRequestAds.collectAsState()
     var present by remember { mutableStateOf(true) }
