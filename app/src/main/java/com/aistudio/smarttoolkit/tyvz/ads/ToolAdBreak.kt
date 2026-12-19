@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
+import com.aistudio.smarttoolkit.tyvz.billing.ProPrices
 import com.aistudio.smarttoolkit.tyvz.model.AppScreen
 import com.aistudio.smarttoolkit.tyvz.ui.components.ProUpgradeDialog
 import kotlinx.coroutines.delay
@@ -188,10 +189,10 @@ private fun ProOfferPopup(onDismiss: () -> Unit, onBuy: () -> Unit, onContinue: 
             Spacer(Modifier.height(16.dp))
             ProBenefits(compact = true)
             Spacer(Modifier.height(18.dp))
-            Text("Just ₹41.58/month • ₹499 billed yearly", fontWeight = FontWeight.Bold,
+            Text("Just ${ProPrices.EQUIVALENT} • ₹499 billed yearly", fontWeight = FontWeight.Bold,
                 color = colors.onSurface, fontSize = 14.sp)
             Spacer(Modifier.height(12.dp))
-            ProAction("Explore PRO • Save 58%", onBuy, "offer_buy_pro")
+            ProAction("Explore PRO • ${ProPrices.SAVING}", onBuy, "offer_buy_pro")
             TextButton(onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("offer_continue_ads")) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))

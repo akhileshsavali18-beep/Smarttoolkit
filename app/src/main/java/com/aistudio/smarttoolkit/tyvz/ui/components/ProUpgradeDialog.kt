@@ -33,8 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.aistudio.smarttoolkit.tyvz.BuildConfig
-import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.billing.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.filled.*
@@ -244,7 +242,7 @@ internal fun MembershipDetails(member: Membership, manage: () -> Unit) {
         member.date?.let { (if (member.renews == true && member.state == MemberState.ACTIVE) "Next renewal"
             else if (member.state == MemberState.EXPIRED) "Expired on" else "Valid until") to it },
         member.renews?.let { "Auto-renewal" to if (it) "ON" else "OFF" },
-        member.provider?.let { "Payment via" to it }
+        member.provider?.let { "Payment via" to if (it == "google_play") "Google Play" else it }
     )
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         fields.forEach { (key, value) ->
@@ -257,7 +255,7 @@ internal fun MembershipDetails(member: Membership, manage: () -> Unit) {
         if (member.state == MemberState.GRACE || member.state == MemberState.HOLD)
             Text("Update your payment method in Google Play.", color = colors.error)
         if (member.state == MemberState.PENDING) Text("Access starts after Google Play confirms payment.")
-        if (member.provider == "Google Play") {
+        if (member.provider == "Google Play" || member.provider == "google_play") {
             ProAction(if (member.renews == false) "Renew PRO" else "Manage Subscription", manage, "pro_manage")
             if (member.active) TextButton(onClick = manage) { Text("Change Plan") }
         }
@@ -291,7 +289,7 @@ fun ProUpgradeDialog(billingManager: BillingManager, onDismissRequest: () -> Uni
                 Text("Auto-renews until cancelled. Cancel anytime in Google Play.",
                     fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 6.dp), color = colors.onSurfaceVariant)
-                Text("Plan preview • Checkout unavailable", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Plan preview • Google Play checkout unavailable", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             } else ProAction("Back to tools", onDismissRequest, "pro_done")
             Row {
                 TextButton(onClick = { openProUrl(context, "https://apstools.akhisave.online/terms.html") }) {

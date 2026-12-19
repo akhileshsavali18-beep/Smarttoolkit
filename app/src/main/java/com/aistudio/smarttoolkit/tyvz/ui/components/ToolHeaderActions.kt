@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.aistudio.smarttoolkit.tyvz.MainActivity
+import androidx.compose.material.icons.filled.WorkspacePremium
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.model.AppScreen
 import com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager
@@ -25,8 +25,11 @@ fun ToolHeaderActions(inactiveTint: Color = MaterialTheme.colorScheme.onSurface)
     val context = LocalContext.current
     val prefs = remember(context) { AppPreferencesManager.getInstance(context) }
     val favourites by prefs.favoriteTools.collectAsState()
+    val billingManager = remember(context) { BillingManager.getInstance(context) }
+    val premium by billingManager.isPremium.collectAsState()
     var showPro by remember { mutableStateOf(false) }
     Button(onClick = { showPro = true }, modifier = Modifier.widthIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800))) {
+        if (premium) Icon(Icons.Default.WorkspacePremium, "PRO active", Modifier.size(16.dp))
         Text("PRO", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium)
     }
     if (screen != AppScreen.DASHBOARD && screen != AppScreen.SPLASH) {
@@ -39,12 +42,8 @@ fun ToolHeaderActions(inactiveTint: Color = MaterialTheme.colorScheme.onSurface)
         }
     }
     if (showPro) {
-        val activity = context as? MainActivity
-        val billingManager = remember(context) { BillingManager.getInstance(context) }
         ProUpgradeDialog(
             billingManager = billingManager,
-            onStartIntroPayment = { activity?.startIntroPayment() },
-            onStartSubscriptionPayment = { plan -> activity?.startSubscriptionPayment(plan) },
             onDismissRequest = { showPro = false }
         )
     }
