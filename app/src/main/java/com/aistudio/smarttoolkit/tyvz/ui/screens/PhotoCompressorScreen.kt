@@ -189,6 +189,7 @@ fun PhotoCompressorScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            PhotoBatch(resize = false, busy = loading || isCompressing)
             if (loading) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             // Select Photo Card / Preview
             Card(

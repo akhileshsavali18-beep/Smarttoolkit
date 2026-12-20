@@ -187,6 +187,7 @@ fun ImageResizerScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            PhotoBatch(resize = true, busy = loading || isResizing)
             if (loading) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             // Photo Selection / Preview Card
             Card(

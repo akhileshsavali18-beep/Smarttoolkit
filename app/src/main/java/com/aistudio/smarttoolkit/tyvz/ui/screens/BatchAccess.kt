@@ -14,6 +14,8 @@ import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.ui.components.ProUpgradeDialog
 
 internal enum class BatchTool(val free: Int, val benefit: String) {
+    Compression(1, "Compress up to 50 photos"),
+    Resize(1, "Resize up to 50 photos"),
     ImagePdf(5, "More than 5 images per PDF"),
     Documents(3, "Merge up to 20 PDFs"),
     Images(3, "Merge up to 8 images")
@@ -45,7 +47,7 @@ internal fun BatchOffer(access: BatchAccess, busy: Boolean) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Free • Up to ${access.tool.free} per batch", style = MaterialTheme.typography.bodySmall,
+                Text(if (access.tool.free == 1) "Single photo free" else "Free • Up to ${access.tool.free} per batch", style = MaterialTheme.typography.bodySmall,
                     color = colors.primary, fontWeight = FontWeight.Bold)
                 Text(access.tool.benefit, style = MaterialTheme.typography.titleSmall)
             }
