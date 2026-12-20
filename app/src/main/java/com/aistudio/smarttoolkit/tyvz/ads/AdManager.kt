@@ -270,6 +270,10 @@ internal fun AdMobTestPanel() {
                 else -> AdManager.bannerStatus
             }
             Text("Banner: $bannerLabel", style = MaterialTheme.typography.bodySmall)
+            if (!config.fullScreenAds) {
+                Text("Full-screen ads: Off (Remote Config)", style = MaterialTheme.typography.bodySmall)
+                return@Column
+            }
             Text(AdManager.status, style = MaterialTheme.typography.bodySmall)
             val prefs = remember(activity) {
                 activity.getSharedPreferences("aps_ad_rotation", Context.MODE_PRIVATE)

@@ -344,6 +344,7 @@ fun DashboardScreen(
         updateScope.launch {
             try {
                 val result = UpdateManager.checkForUpdateResult()
+                if (!manualCheck && !RemoteSettings.state.value.autoCheckPreview) return@launch
                 if (result.isFailure) {
                     if (manualCheck) Toast.makeText(context, "Could not check for updates. Try again.", Toast.LENGTH_SHORT).show()
                     return@launch
@@ -1906,6 +1907,13 @@ private fun ProfileTabContent(
                 Column(Modifier.padding(16.dp)) {
                     Text("Preview settings", fontWeight = FontWeight.Bold)
                     Text("$status • Revision ${settingsFlags.revision}", fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Preview build ${BuildConfig.VERSION_CODE}", fontSize = 13.sp)
+                    Text(if (settingsFlags.autoCheckPreview) "Automatic update checks on" else "Manual updates only",
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    if (!settingsFlags.autoCheckPreview) {
+                        Text("Use Check for Updates below to look for a new preview.", fontSize = 13.sp)
+                    }
                     TextButton(onClick = { RemoteSettings.refresh(context.applicationContext) }) { Text("Refresh configuration") }
                 }
             }
