@@ -1218,7 +1218,7 @@ fun DashboardScreen(
             .fillMaxSize()
             .statusBarsPadding(),
         topBar = {
-            if (!homeSearchOpen) TopAppBar(
+            if (!homeSearchOpen && !(activeTab == NavTab.HOME && navigation.homePage == HomePage.RECENT)) TopAppBar(
                 modifier = Modifier.fillMaxWidth(),
                 title = {
                     if (activeTab == NavTab.HOME) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1506,43 +1506,9 @@ private fun HomeTabContent(
     val recentTimes by preferencesManager.recentTimes.collectAsState()
 
     if (page == HomePage.RECENT) {
-        var recentQuery by rememberSaveable { mutableStateOf("") }
-        // Opening a tool moves it to the front. Preserve the scroll offset in
-        // the reordered list instead of following the clicked tool to the top.
-        val recentPageListState = rememberSaveable(recentQuery, saver = LazyListState.Saver) { LazyListState() }
-        var confirmRecentClear by remember { mutableStateOf(false) }
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onPageChange(HomePage.MAIN) }) { Text("Back") }
-                Text("Recently Used", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton(onClick = { confirmRecentClear = true }, enabled = recentTools.isNotEmpty()) { Icon(Icons.Default.DeleteSweep, "Clear recently used") }
-            }
-            OutlinedTextField(value = recentQuery, onValueChange = { recentQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search recently used") })
-            LazyColumn(modifier = Modifier.weight(1f), state = recentPageListState, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                val matches = recentTools.filter { it.title.contains(recentQuery, true) }
-                if (matches.isEmpty()) item { Text("No recently used tools") }
-                items(matches) { tool ->
-                    Card(Modifier.fillMaxWidth().clickable { onNavigateToTool(tool.screen) }, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(tool.icon, null, tint = tool.accentColor)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(tool.title, fontWeight = FontWeight.Bold)
-                                Text(tool.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                val lastUsed = recentTimes[tool.screen.name]?.takeIf { it > 0L }?.let { time ->
-                                    val date = java.util.Date(time)
-                                    android.text.format.DateFormat.getDateFormat(context).format(date) + " • " +
-                                        android.text.format.DateFormat.getTimeFormat(context).format(date)
-                                }
-                                Text(lastUsed ?: "Time unavailable", style = MaterialTheme.typography.labelSmall, color = tool.accentColor)
-                            }
-                            ToolFavouriteButton(tool, tool.screen.name in favoriteScreens) { onToggleFavorite(tool.screen.name) }
-                        }
-                    }
-                }
-            }
-        }
-        if (confirmRecentClear) ConfirmAction("Clear recently used?", "Your saved results and favourites will stay.", { confirmRecentClear = false }) { preferencesManager.clearRecentTools() }
+        RecentToolsPage(recentTools, recentTimes, favoriteScreens, onToggleFavorite,
+            onNavigateToTool, onBack = { onPageChange(HomePage.MAIN) },
+            onClear = { preferencesManager.clearRecentTools() })
         return
     }
     if (page == HomePage.SEARCH) {
@@ -2436,61 +2402,4 @@ private fun formatFileSize(bytes: Long): String {
 @Composable
 fun MainDashboardScreen(modifier: Modifier = Modifier) {
     com.aistudio.smarttoolkit.tyvz.ui.ApsToolsApp(modifier = modifier)
-}
-
-
-@Composable
-private fun ToolHistoryTab(
-    tools: List<ToolDefinition>,
-    preferences: AppPreferencesManager,
-    onOpen: (AppScreen) -> Unit
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val allHistory by preferences.history.collectAsState()
-    val history = allHistory.filter { it.result.isNotBlank() }
-    val enabled by preferences.historyEnabled.collectAsState()
-    var query by rememberSaveable { mutableStateOf("") }
-    var pendingId by remember { mutableStateOf<String?>(null) }
-    pendingId?.let { id ->
-        ConfirmAction("Delete this result?", "Only this saved result will be removed from your device. This cannot be undone.",
-            { pendingId = null }) { preferences.deleteHistory(id) }
-    }
-    val entries = history.mapNotNull { entry -> tools.firstOrNull { it.screen.name == entry.screen }?.let { entry to it } }
-        .filter { it.second.title.contains(query.trim(), ignoreCase = true) || it.first.result.contains(query.trim(), ignoreCase = true) }
-    val listState = rememberAnchoredListState(listOf("history_header") + entries.map { it.first.id }, query)
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item(key = "history_header") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(end = 12.dp, bottom = 10.dp)) {
-                    Text("Save tool results", fontWeight = FontWeight.Bold)
-                    Text("Show save options for results and scans. Files saved to Gallery or Documents are separate.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                androidx.compose.material3.Switch(checked = enabled, onCheckedChange = { preferences.setHistoryEnabled(it) })
-            }
-            OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
-                placeholder = { Text("Search history...") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth())
-        }
-        if (entries.isEmpty()) item { Text(if (query.isBlank()) "No saved results yet." else "No matching history.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(entries, key = { it.first.id }) { (entry, tool) ->
-            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable { onOpen(tool.screen) }) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(tool.icon, contentDescription = null, tint = tool.accentColor, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(tool.title, fontWeight = FontWeight.Bold)
-                        Text(entry.result, fontSize = 13.sp)
-                        TextButton(onClick = {
-                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Result", entry.result))
-                        }) { Text("Copy result") }
-                        Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(entry.time)), fontSize = 12.sp)
-                    }
-                    IconButton(onClick = { pendingId = entry.id }) { Icon(Icons.Default.Clear, contentDescription = "Delete history entry") }
-                }
-            }
-        }
-    }
 }
