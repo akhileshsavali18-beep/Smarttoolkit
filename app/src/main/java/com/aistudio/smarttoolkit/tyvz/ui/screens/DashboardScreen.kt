@@ -323,6 +323,7 @@ fun DashboardScreen(
     var availableVersion by rememberSaveable { mutableStateOf<String?>(null) }
     var checkedOnLaunch by rememberSaveable { mutableStateOf(false) }
     var checkingForUpdate by remember { mutableStateOf(false) }
+    var previewCheckStatus by remember { mutableStateOf("No update check this session") }
     var manualCheck by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
@@ -345,13 +346,17 @@ fun DashboardScreen(
             try {
                 val result = UpdateManager.checkForUpdateResult()
                 if (!manualCheck && !RemoteSettings.state.value.autoCheckPreview) return@launch
+                val source = if (manualCheck) "Manual" else "Automatic"
                 if (result.isFailure) {
+                    previewCheckStatus = "$source check failed. Try again."
                     if (manualCheck) Toast.makeText(context, "Could not check for updates. Try again.", Toast.LENGTH_SHORT).show()
                     return@launch
                 }
                 checkedOnLaunch = true
                 val info = result.getOrNull()
                 val newlyAvailable = info != null && availableVersion != info.versionName
+                previewCheckStatus = if (info == null) "$source check • Up to date"
+                    else "$source check • Build ${info.versionCode} available"
                 availableVersion = info?.versionName
                 if (info != null && (manualCheck || (newlyAvailable && navigation.activeTab != NavTab.PROFILE))) {
                     updateInfo = info
@@ -1415,6 +1420,7 @@ fun DashboardScreen(
                                     com.aistudio.smarttoolkit.tyvz.ui.components.openProUrl(context, "https://apstools.akhisave.online/privacy-policy.html")
                                 },
                                 updateAvailable = availableVersion != null,
+                                previewCheckStatus = if (checkingForUpdate) "Checking for updates…" else previewCheckStatus,
                                 onCheckForUpdate = {
                                     HapticUtils.performClick(context)
                                     checkForUpdate(manual = true)
@@ -1885,6 +1891,7 @@ private fun ProfileTabContent(
     onShareApp: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     updateAvailable: Boolean,
+    previewCheckStatus: String,
     onCheckForUpdate: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1911,6 +1918,7 @@ private fun ProfileTabContent(
                     Text("Preview build ${BuildConfig.VERSION_CODE}", fontSize = 13.sp)
                     Text(if (settingsFlags.autoCheckPreview) "Automatic update checks on" else "Manual updates only",
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text(previewCheckStatus, fontSize = 13.sp)
                     if (!settingsFlags.autoCheckPreview) {
                         Text("Use Check for Updates below to look for a new preview.", fontSize = 13.sp)
                     }
