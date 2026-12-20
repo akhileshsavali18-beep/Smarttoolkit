@@ -28,7 +28,8 @@ internal fun SaveScanResult(value: String, source: AppScreen) {
     if (enabled && value.isNotBlank()) {
         OutlinedButton(onClick = { confirm = true }, enabled = !saved, modifier = Modifier.fillMaxWidth()) { Text(if (saved) "Saved to history" else "Save to Scan History") }
     }
-    if (enabled && confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Save scan locally?") }, text = { Text("The full scan content may contain passwords or personal information. Save only if you want to keep it on this device.") }, confirmButton = { TextButton(onClick = { prefs.recordResult(source.name, value); saved = true; confirm = false }) { Text("Save") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } })
+    if (enabled && confirm) ConfirmAction("Save scan locally?", "This scan may contain passwords or personal details. Save it only if you want to keep it on this device.",
+        { confirm = false }, destructive = false) { prefs.recordResult(source.name, value); saved = true }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,6 +40,11 @@ fun ScanHistoryScreen(onBack: () -> Unit) {
     val history by prefs.history.collectAsState()
     val historyEnabled by prefs.historyEnabled.collectAsState()
     var query by remember { mutableStateOf("") }
+    var pendingId by remember { mutableStateOf<String?>(null) }
+    pendingId?.let { id ->
+        ConfirmAction("Delete this scan?", "Only this saved scan will be deleted. This cannot be undone.",
+            { pendingId = null }) { prefs.deleteHistory(id) }
+    }
     var clear by remember { mutableStateOf(false) }
     val scans = history.filter { it.screen in scanSources && it.result.isNotBlank() }
     val matches = scans.filter { it.result.contains(query.trim(), ignoreCase = true) }
@@ -55,11 +61,12 @@ fun ScanHistoryScreen(onBack: () -> Unit) {
                         Text(if (entry.screen == AppScreen.BARCODE_SCANNER.name) "Barcode" else "QR Code", fontWeight = FontWeight.Bold)
                         Text(android.text.format.DateFormat.format("dd MMM yyyy, HH:mm", entry.time).toString(), style = MaterialTheme.typography.bodySmall)
                         androidx.compose.foundation.text.selection.SelectionContainer { Text(entry.result) }
-                        Row { TextButton(onClick = { com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard(context, "Scan result", entry.result) }) { Text("Copy") }; TextButton(onClick = { prefs.deleteHistory(entry.id) }) { Text("Delete") } }
+                        Row { TextButton(onClick = { com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard(context, "Scan result", entry.result) }) { Text("Copy") }; TextButton(onClick = { pendingId = entry.id }) { Text("Delete") } }
                     }
                 }
             }
         }
     }
-    if (clear) AlertDialog(onDismissRequest = { clear = false }, title = { Text("Clear all saved scans?") }, text = { Text("All saved scans will be deleted, including scans outside this search. Other history will be kept.") }, confirmButton = { TextButton(onClick = { scans.forEach { prefs.deleteHistory(it.id) }; clear = false }) { Text("Clear") } }, dismissButton = { TextButton(onClick = { clear = false }) { Text("Cancel") } })
+    if (clear) ConfirmAction("Clear all saved scans?", "All saved scans will be deleted, including scans outside this search. Other results will stay.",
+        { clear = false }) { prefs.deleteScans(scans.map { it.id }.toSet()) }
 }

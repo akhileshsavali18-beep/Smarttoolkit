@@ -68,11 +68,12 @@ fun SleepCycleCalculatorScreen(
     var selectedMinute by remember { mutableIntStateOf(0) } // 0, 15, 30, 45
 
     // Average 14 minutes to fall asleep
-    val fallAsleepMinutes = 14
+    var sleepDelay by rememberToolOption("sleepDelay", "14 min")
+    val fallAsleepMinutes = sleepDelay.substringBefore(" ").toInt()
     val cycleMinutes = 90
 
     // Compute times for 3, 4, 5, 6 cycles
-    val cyclesList = remember(mode, selectedHour, selectedMinute) {
+    val cyclesList = remember(mode, selectedHour, selectedMinute, fallAsleepMinutes) {
         val baseTotalMinutes = selectedHour * 60 + selectedMinute
         (3..6).map { cycles ->
             val totalSleepTime = cycles * cycleMinutes
@@ -261,6 +262,8 @@ fun SleepCycleCalculatorScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            ToolOption("Time to fall asleep", sleepDelay, listOf("0 min", "5 min", "10 min", "14 min", "20 min", "30 min")) { sleepDelay = it }
+            ResultActions((if (mode == 0) "Bedtimes" else "Wake-up times") + cyclesList.reversed().joinToString(prefix = "\n", separator = "\n") { "${it.first} cycles · ${it.second}" })
             cyclesList.reversed().forEach { (cycles, time, hours) ->
                 val isOptimal = cycles in 5..6
                 Card(

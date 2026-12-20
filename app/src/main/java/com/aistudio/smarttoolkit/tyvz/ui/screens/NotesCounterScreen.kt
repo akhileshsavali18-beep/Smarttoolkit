@@ -231,6 +231,7 @@ fun NotesCounterScreen(
             // Detailed Breakdown
             SummaryOutputCard(
                 title = "Readability & Metrics",
+                copyText = if (noteText.isBlank()) null else "${stats.wordCount} words · ${stats.charCount} characters · ${stats.sentenceCount} sentences",
                 accentColor = accent
             ) {
                 ResultValueRow(

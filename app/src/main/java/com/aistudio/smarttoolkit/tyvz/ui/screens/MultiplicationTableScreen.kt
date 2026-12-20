@@ -216,6 +216,7 @@ fun MultiplicationTableScreen(
                     }
                 }
             }
+            item { ResultActions(tableTextCopy) }
             items(tableLines) { (n, i, res) ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),

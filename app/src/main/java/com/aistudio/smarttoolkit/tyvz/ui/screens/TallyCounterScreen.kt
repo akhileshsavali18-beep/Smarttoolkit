@@ -125,27 +125,10 @@ fun TallyCounterScreen(
     )
 
     if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            title = { Text("Reset Counter?") },
-            text = { Text("This will reset the current count ($count) back to 0. Recorded laps will remain.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        HapticUtils.performClick(context)
-                        count = 0
-                        showResetDialog = false
-                    }
-                ) {
-                    Text("Reset", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
+        ConfirmAction("Reset counter?", "Reset $count to zero? Recorded laps will stay.", { showResetDialog = false }) {
+            HapticUtils.performClick(context)
+            count = 0
+        }
     }
 
     Scaffold(
@@ -211,6 +194,7 @@ fun TallyCounterScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (count > 0) ResultActions("Count: $count · Target: $targetCount")
             // Target selector presets
             FlowRow(
                 verticalArrangement = Arrangement.spacedBy(6.dp),

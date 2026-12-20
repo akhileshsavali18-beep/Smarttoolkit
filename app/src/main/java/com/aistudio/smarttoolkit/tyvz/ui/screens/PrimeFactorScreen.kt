@@ -377,6 +377,7 @@ fun PrimeFactorScreen(
 
                 // Action Buttons
                 val shareSummary = "${r.number} is a $statusText. Prime factors: $factorizationStr. Divisors: ${r.allFactors.joinToString(", ")}"
+                ResultActions(shareSummary)
                 FlowRow(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth(),

@@ -80,8 +80,10 @@ fun InflationCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var currencyCode by rememberToolOption("currency", "INR")
+    val money = currencySymbols.getValue(currencyCode)
     val accent = MaterialTheme.colorScheme.toolAccents.rose
-    val currencyFormat = remember { DecimalFormat("₹#,##0.00") }
+    val currencyFormat = remember(money) { DecimalFormat("#,##0.00").apply { positivePrefix = money; negativePrefix = "-$money" } }
     val pctFormat = remember { DecimalFormat("#,##0.0'%'") }
 
     var currentAmountInput by remember { mutableStateOf("100000") }
@@ -164,6 +166,7 @@ fun InflationCalculatorScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            ToolOption("Currency", currencyCode, currencySymbols.keys.toList()) { currencyCode = it }
             // Header Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -211,7 +214,7 @@ fun InflationCalculatorScreen(
                 value = currentAmountInput,
                 onValueChange = { currentAmountInput = it },
                 label = "Current Amount / Price",
-                prefixText = "₹ ",
+                prefixText = "${money} ",
                 placeholder = "100000",
                 testTag = "input_inflation_current_amount"
             )
@@ -300,7 +303,7 @@ fun InflationCalculatorScreen(
                         )
 
                         ResultValueRow(
-                            label = "Future Purchasing Value of ₹${currentAmountInput}",
+                            label = "Future Purchasing Value of ${money}${currentAmountInput}",
                             value = currencyFormat.format(r.futurePurchasingPower)
                         )
 
@@ -346,6 +349,7 @@ fun InflationCalculatorScreen(
 
                 // Action Buttons
                 val shareSummary = "At ${r.inflationRate}% annual inflation, ${currencyFormat.format(r.presentValue)} today will cost ${currencyFormat.format(r.futureCost)} in ${r.years} years (+${pctFormat.format(r.cumulativeInflationPct)} increase). (Calculated via APS Tools)"
+                ResultActions(shareSummary)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)

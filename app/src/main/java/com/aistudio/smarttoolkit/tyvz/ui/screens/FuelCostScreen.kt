@@ -69,6 +69,8 @@ fun FuelCostScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var currencyCode by rememberToolOption("currency", "INR")
+    val money = currencySymbols.getValue(currencyCode)
     val accent = MaterialTheme.colorScheme.toolAccents.amber
     var distanceInput by remember { mutableStateOf("250") }
     var mileageInput by remember { mutableStateOf("18.0") }
@@ -79,6 +81,7 @@ fun FuelCostScreen(
     val df = remember { DecimalFormat("#,##0.00") }
     val literDf = remember { DecimalFormat("#,##0.1") }
 
+    var distanceUnit by remember { mutableStateOf("km") }
     val baseDistance = distanceInput.toDoubleOrNull() ?: 0.0
     val totalDistance = if (isRoundTrip) baseDistance * 2 else baseDistance
     val mileage = mileageInput.toDoubleOrNull()?.coerceAtLeast(0.1) ?: 1.0
@@ -105,6 +108,7 @@ fun FuelCostScreen(
                         HapticUtils.performClick(context)
                         distanceInput = "200"
                         mileageInput = "15.0"
+                        distanceUnit = "km"
                         fuelPriceInput = "96.5"
                         isRoundTrip = false
                         passengerCount = 1
@@ -129,6 +133,18 @@ fun FuelCostScreen(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            ToolOption("Distance & mileage", distanceUnit, listOf("km", "mi")) { unit ->
+                if (unit != distanceUnit) {
+                    val factor = if (unit == "mi") 1.0 / 1.609344 else 1.609344
+                    fun convert(input: String) = input.toDoubleOrNull()?.let {
+                        java.math.BigDecimal.valueOf(it * factor).setScale(5, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+                    } ?: input
+                    distanceInput = convert(distanceInput)
+                    mileageInput = convert(mileageInput)
+                    distanceUnit = unit
+                }
+            }
+            ToolOption("Currency", currencyCode, currencySymbols.keys.toList()) { currencyCode = it }
             // Input Fields Card
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -154,7 +170,7 @@ fun FuelCostScreen(
                         value = distanceInput,
                         onValueChange = { distanceInput = it },
                         label = "One-way Trip Distance",
-                        suffixText = "km",
+                        suffixText = "$distanceUnit",
                         placeholder = "e.g. 250",
                         testTag = "input_distance"
                     )
@@ -182,7 +198,7 @@ fun FuelCostScreen(
                         value = mileageInput,
                         onValueChange = { mileageInput = it },
                         label = "Vehicle Mileage / Fuel Economy",
-                        suffixText = "km/L",
+                        suffixText = "$distanceUnit/L",
                         placeholder = "e.g. 18.0",
                         testTag = "input_mileage"
                     )
@@ -191,7 +207,7 @@ fun FuelCostScreen(
                         value = fuelPriceInput,
                         onValueChange = { fuelPriceInput = it },
                         label = "Fuel Price per Liter",
-                        prefixText = "₹ ",
+                        prefixText = "${money} ",
                         placeholder = "e.g. 96.5",
                         testTag = "input_fuel_price"
                     )
@@ -271,7 +287,7 @@ fun FuelCostScreen(
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "${df.format(totalDistance)} km total",
+                                text = "${df.format(totalDistance)} $distanceUnit total",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = accent
@@ -280,7 +296,7 @@ fun FuelCostScreen(
                     }
 
                     Text(
-                        text = "₹${df.format(totalCost)}",
+                        text = "${money}${df.format(totalCost)}",
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         maxLines = 1,
                         softWrap = false,
@@ -298,7 +314,7 @@ fun FuelCostScreen(
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                text = "Cost per Person: ₹${df.format(costPerPerson)} (split among $passengerCount)",
+                                text = "Cost per Person: ${money}${df.format(costPerPerson)} (split among $passengerCount)",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -309,19 +325,21 @@ fun FuelCostScreen(
                     HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
                     ResultValueRow(label = "Total Fuel Required", value = "${literDf.format(totalLiters)} Liters")
-                    ResultValueRow(label = "Cost per Kilometer", value = "₹${df.format(costPerKm)} / km")
-                    ResultValueRow(label = "Fuel Unit Rate", value = "₹${df.format(fuelPrice)} / L")
+                    ResultValueRow(label = "Cost per $distanceUnit", value = "${money}${df.format(costPerKm)} / $distanceUnit")
+                    ResultValueRow(label = "Fuel Unit Rate", value = "${money}${df.format(fuelPrice)} / L")
 
                     HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
+                    val historySummary = "Trip Fuel Estimate:\nDistance: ${df.format(totalDistance)} $distanceUnit\nFuel: ${literDf.format(totalLiters)} L\nTotal Cost: ${money}${df.format(totalCost)}" +
+                                        if (passengerCount > 1) "\nShare ($passengerCount people): ${money}${df.format(costPerPerson)} each" else ""
+                    if (baseDistance > 0 && (mileageInput.toDoubleOrNull() ?: 0.0) > 0 && fuelPrice > 0) ResultActions(historySummary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
                             onClick = {
-                                val text = "Trip Fuel Estimate:\nDistance: ${df.format(totalDistance)} km\nFuel: ${literDf.format(totalLiters)} L\nTotal Cost: ₹${df.format(totalCost)}" +
-                                        if (passengerCount > 1) "\nShare ($passengerCount people): ₹${df.format(costPerPerson)} each" else ""
+                                val text = historySummary
                                 copyToClipboard(context, "Fuel Estimate", text)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
@@ -335,7 +353,7 @@ fun FuelCostScreen(
 
                         Button(
                             onClick = {
-                                val shareText = "Trip Fuel Planner:\nDistance: ${df.format(totalDistance)} km\nTotal Fuel: ${literDf.format(totalLiters)} L\nEstimated Cost: ₹${df.format(totalCost)}\nRate: ₹${df.format(costPerKm)}/km\n\nPlan with APS TOOLS"
+                                val shareText = "Trip Fuel Planner:\nDistance: ${df.format(totalDistance)} $distanceUnit\nTotal Fuel: ${literDf.format(totalLiters)} L\nEstimated Cost: ${money}${df.format(totalCost)}\nRate: ${money}${df.format(costPerKm)}/$distanceUnit\n\nPlan with APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share Fuel Trip")
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),

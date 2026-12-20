@@ -201,6 +201,7 @@ fun LeapYearScreen(
                 shape = RoundedCornerShape(12.dp)
             )
 
+            if (yearVal != null && yearVal > 0) ResultActions("$yearVal · ${leapResult.second}")
             // Result Display Card
             Card(
                 colors = CardDefaults.cardColors(

@@ -138,6 +138,9 @@ class AppPreferencesManager(context: Context) {
     fun deleteHistory(id: String) {
         saveHistory(_history.value.filterNot { it.id == id })
     }
+    fun deleteScans(ids: Set<String>) {
+        saveHistory(_history.value.filterNot { it.id in ids })
+    }
     fun clearHistory() {
         saveHistory(emptyList())
     }

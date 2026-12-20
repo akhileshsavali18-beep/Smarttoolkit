@@ -72,6 +72,8 @@ fun SplitBillScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var currencyCode by rememberToolOption("currency", "INR")
+    val money = currencySymbols.getValue(currencyCode)
     val accent = MaterialTheme.colorScheme.toolAccents.sky
     val activity = context as? Activity
 
@@ -92,11 +94,11 @@ fun SplitBillScreen(
 
     val copySummary = """
         Split Bill Summary
-        Total Bill: ₹${Calculators.formatNumber(billAmount)}
-        Tip (${tipPercent.toInt()}%): ₹${Calculators.formatNumber(result.tipAmount)}
-        Total Payable: ₹${Calculators.formatNumber(result.totalWithTip)}
+        Total Bill: ${money}${Calculators.formatNumber(billAmount)}
+        Tip (${tipPercent.toInt()}%): ${money}${Calculators.formatNumber(result.tipAmount)}
+        Total Payable: ${money}${Calculators.formatNumber(result.totalWithTip)}
         Split between: $numPeople people
-        Amount Per Person: ₹${Calculators.formatNumber(result.perPersonTotal)}
+        Amount Per Person: ${money}${Calculators.formatNumber(result.perPersonTotal)}
     """.trimIndent()
 
     Scaffold(
@@ -146,6 +148,7 @@ fun SplitBillScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            ToolOption("Currency", currencyCode, currencySymbols.keys.toList()) { currencyCode = it }
             // Per Person Amount Hero Card
             Card(
                 shape = RoundedCornerShape(24.dp),
@@ -168,7 +171,7 @@ fun SplitBillScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "₹${Calculators.formatNumber(result.perPersonTotal)}",
+                        text = "${money}${Calculators.formatNumber(result.perPersonTotal)}",
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         maxLines = 1,
                         softWrap = false,
@@ -180,7 +183,7 @@ fun SplitBillScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = "Includes ₹${Calculators.formatNumber(result.perPersonTip)} tip each",
+                        text = "Includes ${money}${Calculators.formatNumber(result.perPersonTip)} tip each",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -210,7 +213,7 @@ fun SplitBillScreen(
                         },
                         label = "Bill Amount",
                         placeholder = "e.g. 1500",
-                        prefixText = "₹",
+                        prefixText = "${money}",
                         testTag = "bill_amount_input",
                         keyboardType = KeyboardType.Decimal
                     )
@@ -303,7 +306,7 @@ fun SplitBillScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "${tipPercent.toInt()}% (₹${Calculators.formatNumber(result.tipAmount)})",
+                            text = "${tipPercent.toInt()}% (${money}${Calculators.formatNumber(result.tipAmount)})",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = accent
@@ -338,15 +341,15 @@ fun SplitBillScreen(
             ) {
                 ResultValueRow(
                     label = "Original Bill",
-                    value = "₹${Calculators.formatNumber(billAmount)}"
+                    value = "${money}${Calculators.formatNumber(billAmount)}"
                 )
                 ResultValueRow(
                     label = "Tip Amount (${tipPercent.toInt()}%)",
-                    value = "₹${Calculators.formatNumber(result.tipAmount)}"
+                    value = "${money}${Calculators.formatNumber(result.tipAmount)}"
                 )
                 ResultValueRow(
                     label = "Total Bill with Tip",
-                    value = "₹${Calculators.formatNumber(result.totalWithTip)}"
+                    value = "${money}${Calculators.formatNumber(result.totalWithTip)}"
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 8.dp),
@@ -358,10 +361,10 @@ fun SplitBillScreen(
                 )
                 ResultValueRow(
                     label = "Payable per Person",
-                    value = "₹${Calculators.formatNumber(result.perPersonTotal)}",
+                    value = "${money}${Calculators.formatNumber(result.perPersonTotal)}",
                     isHighlighted = true,
                     highlightColor = accent,
-                    subValue = "₹${Calculators.formatNumber(result.perPersonBill)} bill + ₹${Calculators.formatNumber(result.perPersonTip)} tip"
+                    subValue = "${money}${Calculators.formatNumber(result.perPersonBill)} bill + ${money}${Calculators.formatNumber(result.perPersonTip)} tip"
                 )
             }
 

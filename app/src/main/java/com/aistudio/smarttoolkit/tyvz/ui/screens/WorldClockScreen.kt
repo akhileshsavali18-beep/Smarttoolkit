@@ -106,8 +106,9 @@ fun WorldClockScreen(
     val baseTime = currentTimeMs + (hourOffsetSlider * 3600_000).toLong()
 
     val localZone = remember { TimeZone.getDefault() }
-    val localTimeFormat = remember {
-        SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).apply {
+    var clockMode by rememberToolOption("clock", "12-hour")
+    val localTimeFormat = remember(clockMode) {
+        SimpleDateFormat(if (clockMode == "24-hour") "HH:mm:ss" else "hh:mm:ss a", Locale.getDefault()).apply {
             timeZone = localZone
         }
     }
@@ -152,6 +153,7 @@ fun WorldClockScreen(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            ToolOption("Time format", clockMode, listOf("12-hour", "24-hour")) { clockMode = it }
             // Local Time Card
             Card(
                 shape = RoundedCornerShape(22.dp),
@@ -267,7 +269,7 @@ fun WorldClockScreen(
 
             timezones.forEach { tz ->
                 val tzObj = TimeZone.getTimeZone(tz.zoneId)
-                val timeFmt = SimpleDateFormat("hh:mm a", Locale.getDefault()).apply { timeZone = tzObj }
+                val timeFmt = SimpleDateFormat(if (clockMode == "24-hour") "HH:mm" else "hh:mm a", Locale.getDefault()).apply { timeZone = tzObj }
                 val dateFmt = SimpleDateFormat("EEE, dd MMM", Locale.getDefault()).apply { timeZone = tzObj }
                 val hour24Fmt = SimpleDateFormat("HH", Locale.getDefault()).apply { timeZone = tzObj }
 

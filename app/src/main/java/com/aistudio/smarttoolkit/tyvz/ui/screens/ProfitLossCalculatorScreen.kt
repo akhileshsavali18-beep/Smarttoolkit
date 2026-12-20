@@ -67,6 +67,8 @@ fun ProfitLossCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var currencyCode by rememberToolOption("currency", "INR")
+    val money = currencySymbols.getValue(currencyCode)
     var costPriceInput by remember { mutableStateOf("1200") }
     var sellingPriceInput by remember { mutableStateOf("1500") }
     var quantityInput by remember { mutableStateOf("1") }
@@ -141,6 +143,7 @@ fun ProfitLossCalculatorScreen(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            ToolOption("Currency", currencyCode, currencySymbols.keys.toList()) { currencyCode = it }
             // Input Fields Card
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -166,7 +169,7 @@ fun ProfitLossCalculatorScreen(
                         value = costPriceInput,
                         onValueChange = { costPriceInput = it },
                         label = "Cost Price per Unit (CP)",
-                        prefixText = "₹ ",
+                        prefixText = "${money} ",
                         placeholder = "e.g. 1000",
                         testTag = "input_cost_price"
                     )
@@ -175,7 +178,7 @@ fun ProfitLossCalculatorScreen(
                         value = sellingPriceInput,
                         onValueChange = { sellingPriceInput = it },
                         label = "Selling Price per Unit (SP)",
-                        prefixText = "₹ ",
+                        prefixText = "${money} ",
                         placeholder = "e.g. 1250",
                         testTag = "input_selling_price"
                     )
@@ -241,7 +244,7 @@ fun ProfitLossCalculatorScreen(
                     }
 
                     Text(
-                        text = "₹${df.format(Math.abs(netDifference))}",
+                        text = "${money}${df.format(Math.abs(netDifference))}",
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         maxLines = 1,
                         softWrap = false,
@@ -252,8 +255,8 @@ fun ProfitLossCalculatorScreen(
 
                     HorizontalDivider(color = statusColor.copy(alpha = 0.2f))
 
-                    ResultValueRow(label = "Total Cost (CP × Qty)", value = "₹${df.format(totalCost)}")
-                    ResultValueRow(label = "Total Revenue (SP × Qty)", value = "₹${df.format(totalRevenue)}")
+                    ResultValueRow(label = "Total Cost (CP × Qty)", value = "${money}${df.format(totalCost)}")
+                    ResultValueRow(label = "Total Revenue (SP × Qty)", value = "${money}${df.format(totalRevenue)}")
                     ResultValueRow(
                         label = if (isLoss) "Loss Percentage" else "Profit Percentage",
                         value = "${pctDf.format(percentageOnCost)}%"
@@ -265,13 +268,15 @@ fun ProfitLossCalculatorScreen(
 
                     HorizontalDivider(color = statusColor.copy(alpha = 0.2f))
 
+                    val historySummary = "P&L Summary:\nTotal Cost: ${money}${df.format(totalCost)}\nRevenue: ${money}${df.format(totalRevenue)}\nResult: $statusText of ${money}${df.format(Math.abs(netDifference))} (${pctDf.format(percentageOnCost)}%)"
+                    if (cp > 0 && (sellingPriceInput.toDoubleOrNull() ?: -1.0) >= 0 && (quantityInput.toDoubleOrNull() ?: 0.0) > 0) ResultActions(historySummary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
                             onClick = {
-                                val text = "P&L Summary:\nTotal Cost: ₹${df.format(totalCost)}\nRevenue: ₹${df.format(totalRevenue)}\nResult: $statusText of ₹${df.format(Math.abs(netDifference))} (${pctDf.format(percentageOnCost)}%)"
+                                val text = historySummary
                                 copyToClipboard(context, "P&L Result", text)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = statusColor, contentColor = MaterialTheme.colorScheme.onPrimary),
@@ -285,7 +290,7 @@ fun ProfitLossCalculatorScreen(
 
                         Button(
                             onClick = {
-                                val shareText = "Profit & Loss Calculation:\nCost: ₹${df.format(totalCost)}\nRevenue: ₹${df.format(totalRevenue)}\n$statusText: ₹${df.format(Math.abs(netDifference))} (${pctDf.format(percentageOnCost)}%)\n\nCalculated via APS TOOLS"
+                                val shareText = "Profit & Loss Calculation:\nCost: ${money}${df.format(totalCost)}\nRevenue: ${money}${df.format(totalRevenue)}\n$statusText: ${money}${df.format(Math.abs(netDifference))} (${pctDf.format(percentageOnCost)}%)\n\nCalculated via APS TOOLS"
                                 ImageUtils.shareText(context, shareText, "Share P&L")
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),

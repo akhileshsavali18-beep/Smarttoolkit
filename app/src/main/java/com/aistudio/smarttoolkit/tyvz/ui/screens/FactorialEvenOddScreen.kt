@@ -255,6 +255,7 @@ fun FactorialEvenOddScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (digitCount > 0) ResultActions("$intVal! = $factorialResult")
                     FlowRow(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),

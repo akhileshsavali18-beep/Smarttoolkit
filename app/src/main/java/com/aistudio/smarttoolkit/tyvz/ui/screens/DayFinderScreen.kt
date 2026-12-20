@@ -340,13 +340,15 @@ fun DayFinderScreen(
 
                     HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
+                    val historySummary = "$formattedDate was a $dayOfWeekName\nDay $dayOfYear of $totalDaysInYear (Week $weekOfYear)\nLeap Year: ${if (isLeapYear) "Yes" else "No"}\nZodiac: $zodiacSign"
+                    ResultActions(historySummary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
                             onClick = {
-                                val text = "$formattedDate was a $dayOfWeekName\nDay $dayOfYear of $totalDaysInYear (Week $weekOfYear)\nLeap Year: ${if (isLeapYear) "Yes" else "No"}\nZodiac: $zodiacSign"
+                                val text = historySummary
                                 copyToClipboard(context, "Day Information", text)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),

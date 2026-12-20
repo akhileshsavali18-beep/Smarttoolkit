@@ -278,6 +278,8 @@ fun CgpaCalculatorScreen(
 
                     HorizontalDivider(color = accent.copy(alpha = 0.2f))
 
+                    val historySummary = "CGPA to Percentage:\nCGPA: $cgpaInput (Scale ×$multiplierInput)\nPercentage: ${df.format(percentage)}%\nDivision: $gradeClassification"
+                    if (issue == null) ResultActions(historySummary)
                     FlowRow(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -285,7 +287,7 @@ fun CgpaCalculatorScreen(
                     ) {
                         Button(
                             onClick = {
-                                val text = "CGPA to Percentage:\nCGPA: $cgpaInput (Scale ×$multiplierInput)\nPercentage: ${df.format(percentage)}%\nDivision: $gradeClassification"
+                                val text = historySummary
                                 copyToClipboard(context, "CGPA Result", text)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),

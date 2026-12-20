@@ -46,24 +46,9 @@ fun ContactQrScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val valid = name.isNotBlank()
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        val image = bitmap
-        if (uri != null && image != null) {
-            busy = true
-            scope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-                    }
-                    savedPng = uri
-                    message = "Contact QR saved."
-                    onToolFinished()
-                } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { message = "Unable to save QR." }
-                finally { busy = false }
-            }
-        }
-    }
+    val save = rememberGallerySave(bitmap, "PNG", 100, busy,
+        setBusy = { busy = it }, setMessage = { message = it },
+        onSaved = onToolFinished, onUri = { savedPng = it })
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Contact QR Generator") },
             navigationIcon = { IconButton(modifier = Modifier.size(48.dp), onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
@@ -110,7 +95,7 @@ fun ContactQrScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Image(image.asImageBitmap(), "Contact QR code", Modifier.fillMaxWidth().background(Color.White).padding(8.dp))
                         Text("Anyone who scans this QR can read the included contact details.")
-                        Button(onClick = { save.launch("APS_Contact_QR.png") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save PNG") }
+                        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save PNG to Gallery") }
                         savedPng?.let { ShareSavedCode(it, !busy) }
                     }
                 }

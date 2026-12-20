@@ -321,6 +321,7 @@ fun EventCountdownScreen(
 
             // Action Buttons
             val shareSummary = if (isPast) "$eventTitle has arrived!" else "$eventTitle is in $days days, $hours hours, and $minutes minutes! (Tracked with APS Tools)"
+            ResultActions(shareSummary)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)

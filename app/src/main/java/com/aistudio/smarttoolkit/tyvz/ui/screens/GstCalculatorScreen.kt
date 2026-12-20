@@ -69,6 +69,8 @@ fun GstCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var currencyCode by rememberToolOption("currency", "INR")
+    val money = currencySymbols.getValue(currencyCode)
     val accent = MaterialTheme.colorScheme.toolAccents.blue
     var amountInput by remember { mutableStateOf("") }
     var customRateInput by remember { mutableStateOf("") }
@@ -94,12 +96,12 @@ fun GstCalculatorScreen(
 
     val copySummary = """
         GST Summary (${if (gstMode == GstMode.ADD_GST) "Add GST" else "Remove GST"})
-        Base Amount: ₹${Calculators.formatNumber(result.netAmount)}
+        Base Amount: ${money}${Calculators.formatNumber(result.netAmount)}
         GST Rate: $activeRate%
-        CGST (50%): ₹${Calculators.formatNumber(result.cgst)}
-        SGST (50%): ₹${Calculators.formatNumber(result.sgst)}
-        Total GST: ₹${Calculators.formatNumber(result.totalGst)}
-        Total Amount: ₹${Calculators.formatNumber(result.totalAmount)}
+        CGST (50%): ${money}${Calculators.formatNumber(result.cgst)}
+        SGST (50%): ${money}${Calculators.formatNumber(result.sgst)}
+        Total GST: ${money}${Calculators.formatNumber(result.totalGst)}
+        Total Amount: ${money}${Calculators.formatNumber(result.totalAmount)}
     """.trimIndent()
 
     Scaffold(
@@ -159,6 +161,7 @@ fun GstCalculatorScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            ToolOption("Currency", currencyCode, currencySymbols.keys.toList()) { currencyCode = it }
             // Mode Selector: "Add GST" vs "Remove GST"
             Row(
                 modifier = Modifier
@@ -258,7 +261,7 @@ fun GstCalculatorScreen(
                         },
                         label = "Amount",
                         placeholder = "e.g. 5000",
-                        prefixText = "₹",
+                        prefixText = "${money}",
                         testTag = "gst_amount_input",
                         keyboardType = KeyboardType.Decimal
                     )
@@ -339,7 +342,7 @@ fun GstCalculatorScreen(
             ) {
                 ResultValueRow(
                     label = "Net Amount",
-                    value = "₹${Calculators.formatNumber(result.netAmount)}",
+                    value = "${money}${Calculators.formatNumber(result.netAmount)}",
                     subValue = if (gstMode == GstMode.ADD_GST) "Original amount" else "Excluding GST"
                 )
                 HorizontalDivider(
@@ -348,17 +351,17 @@ fun GstCalculatorScreen(
                 )
                 ResultValueRow(
                     label = "CGST (${activeRate / 2.0}%)",
-                    value = "₹${Calculators.formatNumber(result.cgst)}",
+                    value = "${money}${Calculators.formatNumber(result.cgst)}",
                     subValue = "Central GST (Half rate)"
                 )
                 ResultValueRow(
                     label = "SGST (${activeRate / 2.0}%)",
-                    value = "₹${Calculators.formatNumber(result.sgst)}",
+                    value = "${money}${Calculators.formatNumber(result.sgst)}",
                     subValue = "State GST (Half rate)"
                 )
                 ResultValueRow(
                     label = "Total Tax (GST)",
-                    value = "₹${Calculators.formatNumber(result.totalGst)}",
+                    value = "${money}${Calculators.formatNumber(result.totalGst)}",
                     isHighlighted = true,
                     highlightColor = accent,
                     subValue = "CGST + SGST (${activeRate}%)"
@@ -369,7 +372,7 @@ fun GstCalculatorScreen(
                 )
                 ResultValueRow(
                     label = "Total Amount",
-                    value = "₹${Calculators.formatNumber(result.totalAmount)}",
+                    value = "${money}${Calculators.formatNumber(result.totalAmount)}",
                     isHighlighted = true,
                     highlightColor = MaterialTheme.colorScheme.primary,
                     subValue = "Final payable price"

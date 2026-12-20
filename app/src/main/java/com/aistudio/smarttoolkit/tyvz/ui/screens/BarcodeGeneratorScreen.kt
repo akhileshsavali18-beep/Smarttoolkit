@@ -42,24 +42,9 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
     var savedPng by remember { mutableStateOf<android.net.Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri: Uri? ->
-        val image = bitmap
-        if (uri != null && image != null) {
-            busy = true
-            scope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-                    }
-                    savedPng = uri
-                    message = "Barcode saved."
-                    onToolFinished()
-                } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { message = "Unable to save barcode." }
-                finally { busy = false }
-            }
-        }
-    }
+    val save = rememberGallerySave(bitmap, "PNG", 100, busy,
+        setBusy = { busy = it }, setMessage = { message = it },
+        onSaved = onToolFinished, onUri = { savedPng = it })
     LaunchedEffect(value, format) {
         bitmap = null; savedPng = null; error = ""; message = ""
         if (value.isNotBlank()) {
@@ -111,7 +96,7 @@ fun BarcodeGeneratorScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Image(image.asImageBitmap(), "Generated barcode", Modifier.fillMaxWidth().background(Color.White).padding(8.dp))
                         androidx.compose.foundation.text.selection.SelectionContainer { Text(value) }
-                        Button(onClick = { save.launch("APS_Barcode.png") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save PNG") }
+                        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save PNG to Gallery") }
                         savedPng?.let { ShareSavedCode(it, !busy) }
                     }
                 }

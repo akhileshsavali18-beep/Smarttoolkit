@@ -347,6 +347,7 @@ fun UnitConverterScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (inputValue.toDoubleOrNull() != null) ResultActions("$inputValue ${fromUnit.symbol} = $formattedResult ${toUnit.symbol}")
                     Text(
                         text = "Converted Result",
                         fontSize = 12.sp,

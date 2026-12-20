@@ -305,6 +305,8 @@ fun PercentageCalculatorScreen(
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
 
+                    val historySummary = "${selectedMode.title}: ${calculationResult.first} (${calculationResult.second})"
+                    if (inputX.toDoubleOrNull() != null && inputY.toDoubleOrNull() != null && calculationResult.first != "—") ResultActions(historySummary)
                     FlowRow(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -312,7 +314,7 @@ fun PercentageCalculatorScreen(
                     ) {
                         Button(
                             onClick = {
-                                val textToCopy = "${selectedMode.title}: ${calculationResult.first} (${calculationResult.second})"
+                                val textToCopy = historySummary
                                 copyToClipboard(context, "Percentage Result", textToCopy)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),

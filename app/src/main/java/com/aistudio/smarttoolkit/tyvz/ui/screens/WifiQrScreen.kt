@@ -51,24 +51,9 @@ fun WifiQrScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val valid = ssid.isNotEmpty() && ssid.toByteArray(Charsets.UTF_8).size <= 32 && (security == "nopass" || password.isNotEmpty())
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        val image = bitmap
-        if (uri != null && image != null) {
-            busy = true
-            scope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-                    }
-                    savedPng = uri
-                    message = "Wi-Fi QR saved. Keep it private."
-                    onToolFinished()
-                } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { message = "Unable to save QR." }
-                finally { busy = false }
-            }
-        }
-    }
+    val save = rememberGallerySave(bitmap, "PNG", 100, busy,
+        setBusy = { busy = it }, setMessage = { message = it },
+        onSaved = onToolFinished, onUri = { savedPng = it })
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Wi-Fi QR Generator") },
             navigationIcon = { IconButton(modifier = Modifier.size(48.dp), onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
@@ -114,7 +99,8 @@ fun WifiQrScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Image(image.asImageBitmap(), "Wi-Fi QR code", Modifier.fillMaxWidth().background(Color.White).padding(8.dp))
                         Text("Anyone who scans this QR may read your Wi-Fi credentials.")
-                        Button(onClick = { save.launch("APS_WiFi_QR.png") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save PNG") }
+                        Text("This image contains your Wi-Fi details. Keep it private.", style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save PNG to Gallery") }
                         savedPng?.let { ShareSavedCode(it, !busy) }
                     }
                 }

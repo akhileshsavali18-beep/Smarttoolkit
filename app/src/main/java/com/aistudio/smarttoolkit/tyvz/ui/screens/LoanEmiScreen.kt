@@ -71,6 +71,8 @@ fun LoanEmiScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var currencyCode by rememberToolOption("currency", "INR")
+    val money = currencySymbols.getValue(currencyCode)
     val accent = MaterialTheme.colorScheme.toolAccents.teal
     var loanAmountInput by remember { mutableStateOf("1000000") }
     var interestRateInput by remember { mutableStateOf("8.5") }
@@ -92,12 +94,12 @@ fun LoanEmiScreen(
 
     val copySummary = """
         Loan EMI Calculation Summary
-        Loan Amount (Principal): ₹${Calculators.formatNumber(principal)}
+        Loan Amount (Principal): ${money}${Calculators.formatNumber(principal)}
         Interest Rate: $interestRate% p.a.
         Tenure: $tenureValue ${if (tenureType == EmiTenureType.YEARS) "Years" else "Months"}
-        Monthly EMI: ₹${Calculators.formatNumber(result.monthlyEmi)}
-        Total Interest Payable: ₹${Calculators.formatNumber(result.totalInterest)}
-        Total Payment: ₹${Calculators.formatNumber(result.totalPayment)}
+        Monthly EMI: ${money}${Calculators.formatNumber(result.monthlyEmi)}
+        Total Interest Payable: ${money}${Calculators.formatNumber(result.totalInterest)}
+        Total Payment: ${money}${Calculators.formatNumber(result.totalPayment)}
     """.trimIndent()
 
     Scaffold(
@@ -156,6 +158,7 @@ fun LoanEmiScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            ToolOption("Currency", currencyCode, currencySymbols.keys.toList()) { currencyCode = it }
             // Featured Monthly EMI Highlight Banner Card
             Card(
                 shape = RoundedCornerShape(24.dp),
@@ -178,7 +181,7 @@ fun LoanEmiScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "₹${Calculators.formatNumber(result.monthlyEmi)}",
+                        text = "${money}${Calculators.formatNumber(result.monthlyEmi)}",
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         maxLines = 1,
                         softWrap = false,
@@ -218,7 +221,7 @@ fun LoanEmiScreen(
                         },
                         label = "Principal Amount",
                         placeholder = "e.g. 500000",
-                        prefixText = "₹",
+                        prefixText = "${money}",
                         testTag = "loan_amount_input",
                         keyboardType = KeyboardType.Number
                     )
@@ -442,7 +445,7 @@ fun LoanEmiScreen(
 
                 ResultValueRow(
                     label = "Monthly EMI",
-                    value = "₹${Calculators.formatNumber(result.monthlyEmi)}",
+                    value = "${money}${Calculators.formatNumber(result.monthlyEmi)}",
                     isHighlighted = true,
                     highlightColor = MaterialTheme.colorScheme.primary,
                     subValue = "Monthly installment"
@@ -453,13 +456,13 @@ fun LoanEmiScreen(
                 )
                 ResultValueRow(
                     label = "Total Interest Payable",
-                    value = "₹${Calculators.formatNumber(result.totalInterest)}",
+                    value = "${money}${Calculators.formatNumber(result.totalInterest)}",
                     highlightColor = accent,
                     subValue = "Interest over tenure"
                 )
                 ResultValueRow(
                     label = "Principal Loan Amount",
-                    value = "₹${Calculators.formatNumber(principal)}",
+                    value = "${money}${Calculators.formatNumber(principal)}",
                     subValue = "Borrowed capital"
                 )
                 HorizontalDivider(
@@ -468,7 +471,7 @@ fun LoanEmiScreen(
                 )
                 ResultValueRow(
                     label = "Total Payment (Principal + Interest)",
-                    value = "₹${Calculators.formatNumber(result.totalPayment)}",
+                    value = "${money}${Calculators.formatNumber(result.totalPayment)}",
                     isHighlighted = true,
                     highlightColor = MaterialTheme.colorScheme.primary,
                     subValue = "Total amount repaid"

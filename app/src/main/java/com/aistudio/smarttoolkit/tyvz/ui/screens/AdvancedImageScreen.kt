@@ -59,6 +59,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                 }
                 sources = images
                 metadata = info
+                if (viewer && info.isNotEmpty()) onToolFinished()
                 preview = if (merger || watermarkTool) null else images.firstOrNull()
                 message = ""
             } catch (e: Exception) { message = e.message ?: "Unable to open image" }

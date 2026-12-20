@@ -40,6 +40,8 @@ internal suspend fun decodeScanPhoto(context: Context, uri: Uri, formats: List<B
 
 @Composable
 internal fun ScanResultActions(value: String, source: AppScreen) {
+    val finish = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
+    androidx.compose.runtime.LaunchedEffect(value) { if (value.isNotBlank()) finish() }
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SelectionContainer { Text(value, color = MaterialTheme.colorScheme.onSurface) }

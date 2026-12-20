@@ -53,10 +53,10 @@ fun PdfToImageScreen(onBack: () -> Unit) {
             }
         }
     }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+    fun exportPages(folder: Uri?) {
         val source = input
         val selected = page.toIntOrNull()
-        if (folder != null && source != null && count > 0 && (allPages || (selected != null && selected in 1..count))) {
+        if (source != null && count > 0 && (allPages || (selected != null && selected in 1..count))) {
             val pages = if (allPages) 1..count else requireNotNull(selected).let { it..it }
             val format = if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
             val mime = if (png) "image/png" else "image/jpeg"
@@ -66,19 +66,26 @@ fun PdfToImageScreen(onBack: () -> Unit) {
                 var completed = 0
                 try {
                     val savedFolder = withContext(Dispatchers.IO) {
-                        val directory = requireNotNull(DocumentFile.fromTreeUri(context, folder))
-                        val batch = requireNotNull(directory.createDirectory("APS_PDF_Images_" + java.util.UUID.randomUUID().toString().take(8)))
-                        val folderName = batch.name ?: "the selected folder"
+                        val prefix = "APS_PDF_" + java.util.UUID.randomUUID().toString().take(8)
+                        val batch = folder?.let {
+                            requireNotNull(DocumentFile.fromTreeUri(context, it)?.createDirectory(prefix))
+                        }
+                        val folderName = batch?.name ?: "Gallery · Pictures/APSTools"
                         for (number in pages) {
                             kotlinx.coroutines.currentCoroutineContext().ensureActive()
                             val bitmap = PdfEditUtils.renderPage(context, source, number)
                             try {
-                                val file = requireNotNull(batch.createFile(mime, "Page_$number.$extension"))
-                                try {
-                                    requireNotNull(context.contentResolver.openOutputStream(file.uri, "wt")).use {
-                                        check(bitmap.compress(format, 92, it))
-                                    }
-                                } catch (e: Exception) { file.delete(); throw e }
+                                if (batch == null) {
+                                    checkNotNull(com.aistudio.smarttoolkit.tyvz.utils.ImageUtils.saveBitmapToGallery(
+                                        context, bitmap, "${prefix}_Page_$number.$extension", format, 92, false))
+                                } else {
+                                    val file = requireNotNull(batch.createFile(mime, "Page_$number.$extension"))
+                                    try {
+                                        requireNotNull(context.contentResolver.openOutputStream(file.uri, "wt")).use {
+                                            check(bitmap.compress(format, 92, it))
+                                        }
+                                    } catch (e: Exception) { file.delete(); throw e }
+                                }
                                 completed++
                                 withContext(Dispatchers.Main) { message = "Saved $completed of ${pages.count()}" }
                             } finally { bitmap.recycle() }
@@ -88,10 +95,14 @@ fun PdfToImageScreen(onBack: () -> Unit) {
                     message = "Saved $completed images in $savedFolder."
                     onToolFinished()
                 } catch (e: CancellationException) { throw e }
+                catch (_: OutOfMemoryError) { message = "Not enough memory. Saved $completed pages." }
                 catch (e: Exception) { message = "Conversion stopped. $completed completed images were saved." }
                 finally { busy = false }
             }
         }
+    }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+        if (folder != null) exportPages(folder)
     }
     val selected = page.toIntOrNull()
     val valid = count > 0 && (allPages || (selected != null && selected in 1..count))
@@ -120,7 +131,9 @@ fun PdfToImageScreen(onBack: () -> Unit) {
 
                     FilterChip(selected = png, onClick = { message = ""; png = true }, label = { Text("PNG") }, enabled = !busy) }
                 if (valid) Text("Output: ${if (allPages) count else 1} image(s)")
-                Button(onClick = { folderPicker.launch(null) }, enabled = !busy && valid, modifier = Modifier.fillMaxWidth()) { Text("Convert & Save Images") }
+                Button(onClick = {
+                    if (android.os.Build.VERSION.SDK_INT >= 29) exportPages(null) else folderPicker.launch(null)
+                }, enabled = !busy && valid, modifier = Modifier.fillMaxWidth()) { Text("Convert & Save Images") }
             }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)

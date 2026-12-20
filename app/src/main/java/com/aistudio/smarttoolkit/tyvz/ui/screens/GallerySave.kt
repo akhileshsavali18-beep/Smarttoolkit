@@ -18,7 +18,8 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun rememberGallerySave(
     preview: Bitmap?, format: String, quality: Int, busy: Boolean,
-    setBusy: (Boolean) -> Unit, setMessage: (String) -> Unit, onSaved: () -> Unit
+    setBusy: (Boolean) -> Unit, setMessage: (String) -> Unit, onSaved: () -> Unit,
+    onUri: (Uri) -> Unit = {}
 ): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -33,27 +34,28 @@ internal fun rememberGallerySave(
         setBusy(true)
         setMessage("Saving…")
         scope.launch {
-            val success = try {
+            val savedUri = try {
                 withContext(Dispatchers.IO) {
                     val bytes = ImageEditUtils.encode(image, format, quality)
                     if (destination == null) {
                         val name = "APS_${System.currentTimeMillis()}.${format.lowercase()}"
-                        ImageUtils.saveImageToGallery(context, bytes, name, mime, showToast = false) != null
+                        ImageUtils.saveImageToGallery(context, bytes, name, mime, showToast = false)
                     } else {
                         checkNotNull(context.contentResolver.openOutputStream(destination, "wt")).use { it.write(bytes) }
-                        true
+                        destination
                     }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: OutOfMemoryError) {
-                false
+                null
             } catch (_: Exception) {
-                false
+                null
             } finally {
                 setBusy(false)
             }
-            if (success) {
+            if (savedUri != null) {
+                onUri(savedUri)
                 val saved = if (destination == null) "Saved to Gallery · Pictures/APSTools" else "Image saved"
                 setMessage(saved)
                 android.widget.Toast.makeText(context, saved, android.widget.Toast.LENGTH_SHORT).show()

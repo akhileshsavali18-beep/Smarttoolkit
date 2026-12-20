@@ -139,6 +139,7 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -368,12 +369,14 @@ fun DashboardScreen(
 
     val savedHistory by preferencesManager.history.collectAsState()
     var confirmHistoryClear by remember { mutableStateOf(false) }
-    if (confirmHistoryClear) {
-        AlertDialog(onDismissRequest = { confirmHistoryClear = false },
-            title = { Text("Delete all history?") },
-            text = { Text("All saved results will be deleted from this device. Recently used tools will not be affected.") },
-            confirmButton = { TextButton(onClick = { preferencesManager.clearHistory(); confirmHistoryClear = false }) { Text("Delete All", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { confirmHistoryClear = false }) { Text("Cancel") } })
+    if (confirmHistoryClear) ConfirmAction("Delete all history?",
+        "All saved results and scans on this device will be deleted, including those outside your search. Recently used tools will stay.",
+        { confirmHistoryClear = false }) { preferencesManager.clearHistory() }
+
+    var chooseTheme by rememberSaveable { mutableStateOf(false) }
+    if (chooseTheme) ChooseOption("Choose theme", listOf("Light", "Dark"),
+        if (isCurrentlyDark) "Dark" else "Light", { chooseTheme = false }) {
+        preferencesManager.setThemeMode(if (it == "Dark") ThemeMode.DARK else ThemeMode.LIGHT)
     }
 
     val accents = MaterialTheme.colorScheme.toolAccents
@@ -1393,7 +1396,7 @@ fun DashboardScreen(
                                 isPremium = isPremium,
                                 isDark = isCurrentlyDark,
                                 onOpenPro = { showProDialog = true },
-                                onThemeChange = { preferencesManager.setThemeMode(if (isCurrentlyDark) ThemeMode.LIGHT else ThemeMode.DARK) },
+                                onThemeChange = { chooseTheme = true },
                                 onShareApp = { shareAppAction() },
                                 onPrivacyPolicy = {
                                     HapticUtils.performClick(context)
@@ -1455,7 +1458,9 @@ private fun HomeTabContent(
     if (editingQuick) {
         AlertDialog(
             onDismissRequest = { editingQuick = false },
-            title = { Text("Choose 4 tools (${draftQuick.size}/4)") },
+            shape = RoundedCornerShape(26.dp),
+            icon = { Icon(Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Quick Access · ${draftQuick.size}/4", fontWeight = FontWeight.Bold) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(allTools) { tool ->
@@ -1491,7 +1496,7 @@ private fun HomeTabContent(
     }
     val listState = rememberAnchoredListState(sections)
     val featuredRow = rememberLazyListState()
-    val favouritesRow = rememberAnchoredListState(favourites.map { it.screen.name })
+    val favouritesRow = rememberAnchoredListState(favourites.take(4).map { it.screen.name })
     val quickRow = rememberLazyListState()
     val recentRow = rememberLazyListState()
     val recentTimes by preferencesManager.recentTimes.collectAsState()
@@ -1533,7 +1538,7 @@ private fun HomeTabContent(
                 }
             }
         }
-        if (confirmRecentClear) AlertDialog(onDismissRequest = { confirmRecentClear = false }, title = { Text("Clear recently used?") }, text = { Text("Saved results will not be deleted.") }, confirmButton = { TextButton(onClick = { preferencesManager.clearRecentTools(); confirmRecentClear = false }) { Text("Clear") } }, dismissButton = { TextButton(onClick = { confirmRecentClear = false }) { Text("Cancel") } })
+        if (confirmRecentClear) ConfirmAction("Clear recently used?", "Your saved results and favourites will stay.", { confirmRecentClear = false }) { preferencesManager.clearRecentTools() }
         return
     }
     if (page == HomePage.SEARCH) {
@@ -1625,7 +1630,7 @@ private fun HomeTabContent(
                         Text("View All (${favourites.size})")
                     }
                 }
-                ToolShelf(favourites, favouritesRow, favoriteScreens, onToggleFavorite, onNavigateToTool)
+                ToolShelf(favourites.take(4), favouritesRow, favoriteScreens, onToggleFavorite, onNavigateToTool)
             }
         }
         item(key = "quick") {
@@ -2441,6 +2446,11 @@ private fun ToolHistoryTab(
     val history = allHistory.filter { it.result.isNotBlank() }
     val enabled by preferences.historyEnabled.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    var pendingId by remember { mutableStateOf<String?>(null) }
+    pendingId?.let { id ->
+        ConfirmAction("Delete this result?", "Only this saved result will be removed from your device. This cannot be undone.",
+            { pendingId = null }) { preferences.deleteHistory(id) }
+    }
     val entries = history.mapNotNull { entry -> tools.firstOrNull { it.screen.name == entry.screen }?.let { entry to it } }
         .filter { it.second.title.contains(query.trim(), ignoreCase = true) || it.first.result.contains(query.trim(), ignoreCase = true) }
     val listState = rememberAnchoredListState(listOf("history_header") + entries.map { it.first.id }, query)
@@ -2448,7 +2458,11 @@ private fun ToolHistoryTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "history_header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Save calculation history", modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f).padding(end = 12.dp, bottom = 10.dp)) {
+                    Text("Save tool results", fontWeight = FontWeight.Bold)
+                    Text("Show save options for results and scans. Files saved to Gallery or Documents are separate.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 androidx.compose.material3.Switch(checked = enabled, onCheckedChange = { preferences.setHistoryEnabled(it) })
             }
             OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
@@ -2470,7 +2484,7 @@ private fun ToolHistoryTab(
                         }) { Text("Copy result") }
                         Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(entry.time)), fontSize = 12.sp)
                     }
-                    IconButton(onClick = { preferences.deleteHistory(entry.id) }) { Icon(Icons.Default.Clear, contentDescription = "Delete history entry") }
+                    IconButton(onClick = { pendingId = entry.id }) { Icon(Icons.Default.Clear, contentDescription = "Delete history entry") }
                 }
             }
         }

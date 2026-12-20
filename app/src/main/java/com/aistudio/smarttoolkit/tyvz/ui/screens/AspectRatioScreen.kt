@@ -290,6 +290,7 @@ fun AspectRatioScreen(
 
                     // Scaled Resolution Previews for 4K, 1080p, 720p
                     if (widthVal > 0 && heightVal > 0) {
+                        ResultActions("$simplifiedRatio ($widthInput x $heightInput)")
                         val ratio = widthVal / heightVal
                         val h1080 = (1080 / ratio).roundToLong().coerceAtLeast(1L)
                         val w720 = (720 * ratio).roundToLong().coerceAtLeast(1L)

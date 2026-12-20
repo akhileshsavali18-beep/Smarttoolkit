@@ -67,6 +67,8 @@ fun DiscountCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var currencyCode by rememberToolOption("currency", "INR")
+    val money = currencySymbols.getValue(currencyCode)
     val accent = MaterialTheme.colorScheme.toolAccents.purple
     var originalPriceInput by remember { mutableStateOf("2500") }
     var discountPercentInput by remember { mutableStateOf("20") }
@@ -85,10 +87,10 @@ fun DiscountCalculatorScreen(
 
     val copySummary = """
         Discount Calculation Summary
-        Original Price: ₹${Calculators.formatNumber(result.originalPrice)}
+        Original Price: ${money}${Calculators.formatNumber(result.originalPrice)}
         Discount: ${result.discountPercent}%
-        You Save: ₹${Calculators.formatNumber(result.discountAmount)}
-        Final Payable Price: ₹${Calculators.formatNumber(result.finalPrice)}
+        You Save: ${money}${Calculators.formatNumber(result.discountAmount)}
+        Final Payable Price: ${money}${Calculators.formatNumber(result.finalPrice)}
     """.trimIndent()
 
     Scaffold(
@@ -147,6 +149,7 @@ fun DiscountCalculatorScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            ToolOption("Currency", currencyCode, currencySymbols.keys.toList()) { currencyCode = it }
             // Highlight Offer Banner Card (Final Price & Total Savings)
             Card(
                 shape = RoundedCornerShape(24.dp),
@@ -188,7 +191,7 @@ fun DiscountCalculatorScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "₹${Calculators.formatNumber(result.finalPrice)}",
+                        text = "${money}${Calculators.formatNumber(result.finalPrice)}",
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         maxLines = 1,
                         softWrap = false,
@@ -207,7 +210,7 @@ fun DiscountCalculatorScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "You save ₹${Calculators.formatNumber(result.discountAmount)}",
+                            text = "You save ${money}${Calculators.formatNumber(result.discountAmount)}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.tertiary
@@ -239,7 +242,7 @@ fun DiscountCalculatorScreen(
                         },
                         label = "Price before discount",
                         placeholder = "e.g. 2499",
-                        prefixText = "₹",
+                        prefixText = "${money}",
                         testTag = "original_price_input",
                         keyboardType = KeyboardType.Decimal
                     )
@@ -333,12 +336,12 @@ fun DiscountCalculatorScreen(
             ) {
                 ResultValueRow(
                     label = "Original Price (MRP)",
-                    value = "₹${Calculators.formatNumber(originalPrice)}",
+                    value = "${money}${Calculators.formatNumber(originalPrice)}",
                     subValue = "List price"
                 )
                 ResultValueRow(
                     label = "Discount (${result.discountPercent.toInt()}%)",
-                    value = "- ₹${Calculators.formatNumber(result.discountAmount)}",
+                    value = "- ${money}${Calculators.formatNumber(result.discountAmount)}",
                     isHighlighted = true,
                     highlightColor = MaterialTheme.colorScheme.tertiary,
                     subValue = "Direct savings"
@@ -349,14 +352,14 @@ fun DiscountCalculatorScreen(
                 )
                 ResultValueRow(
                     label = "Final Price",
-                    value = "₹${Calculators.formatNumber(result.finalPrice)}",
+                    value = "${money}${Calculators.formatNumber(result.finalPrice)}",
                     isHighlighted = true,
                     highlightColor = accent,
                     subValue = "You pay"
                 )
                 ResultValueRow(
                     label = "Total Savings",
-                    value = "₹${Calculators.formatNumber(result.discountAmount)}",
+                    value = "${money}${Calculators.formatNumber(result.discountAmount)}",
                     subValue = "${result.discountPercent.toInt()}% reduced"
                 )
             }

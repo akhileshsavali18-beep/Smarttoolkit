@@ -76,8 +76,10 @@ fun TipCalculatorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var currencyCode by rememberToolOption("currency", "INR")
+    val money = currencySymbols.getValue(currencyCode)
     val accent = MaterialTheme.colorScheme.toolAccents.emerald
-    val currencyFormat = remember { DecimalFormat("₹#,##0.00") }
+    val currencyFormat = remember(money) { DecimalFormat("#,##0.00").apply { positivePrefix = money; negativePrefix = "-$money" } }
 
     var billInput by remember { mutableStateOf("1250") }
     var tipPercent by remember { mutableFloatStateOf(15f) }
@@ -156,6 +158,7 @@ fun TipCalculatorScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            ToolOption("Currency", currencyCode, currencySymbols.keys.toList()) { currencyCode = it }
             // Header Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -203,7 +206,7 @@ fun TipCalculatorScreen(
                 value = billInput,
                 onValueChange = { billInput = it },
                 label = "Bill Amount (Subtotal)",
-                prefixText = "₹ ",
+                prefixText = "${money} ",
                 placeholder = "1250",
                 testTag = "input_tip_bill_amount"
             )
@@ -380,6 +383,7 @@ fun TipCalculatorScreen(
 
                 // Action Buttons
                 val summaryText = "Bill: ${currencyFormat.format(c.subtotal)} | Tip: ${currencyFormat.format(c.tip)} | Total: ${currencyFormat.format(c.grandTotal)} (${if (splitCount > 1) "${currencyFormat.format(c.perPersonTotal)} each for $splitCount people" else "Single payer"}). (Calculated via APS Tools)"
+                ResultActions(summaryText)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
