@@ -302,7 +302,7 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
             flow.setSubscriptionUpdateParams(
                 BillingFlowParams.SubscriptionUpdateParams.newBuilder()
                     .setOldPurchaseToken(requireNotNull(oldToken))
-                    .setSubscriptionReplacementMode(BillingFlowParams.ReplacementMode.WITHOUT_PRORATION)
+                    .setSubscriptionReplacementMode(BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.WITHOUT_PRORATION)
                     .build()
             )
         }
