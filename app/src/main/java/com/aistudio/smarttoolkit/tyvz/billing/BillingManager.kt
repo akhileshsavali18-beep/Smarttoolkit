@@ -60,6 +60,8 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
     private var legacy = Membership()
     private var legacyKnown = false
     private var play = Membership()
+    // Retain only the acknowledged, server-verified purchase for a plan switch.
+    private var switchToken: String? = null
     private var playKnown = !PlayVerifier.configured
     private var playExpiry: kotlinx.coroutines.Job? = null
     private fun publish() {
@@ -259,27 +261,33 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         }
     }
 
-    internal fun buy(activity: Activity, annual: Boolean, displayed: PlayPrices) {
+    internal fun buy(activity: Activity, annual: Boolean, displayed: PlayPrices, replacing: Membership? = null) {
         if (BuildConfig.VERSION_NAME.contains("-internal.") && PlayVerifier.configured) {
             if (buying || activity.isFinishing || activity.isDestroyed) return
             android.app.AlertDialog.Builder(activity)
                 .setTitle("Test purchase only")
                 .setMessage("Use the registered license tester account. In Google Play, select a test card. If you see only real payment methods, close checkout to avoid a charge.")
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Open Google Play") { _, _ -> startCheckout(activity, annual, displayed) }
+                .setPositiveButton("Open Google Play") { _, _ -> startCheckout(activity, annual, displayed, replacing) }
                 .show()
             return
         }
-        startCheckout(activity, annual, displayed)
+        startCheckout(activity, annual, displayed, replacing)
     }
 
-    private fun startCheckout(activity: Activity, annual: Boolean, displayed: PlayPrices) {
+    private fun startCheckout(activity: Activity, annual: Boolean, displayed: PlayPrices, replacing: Membership?) {
         if (buying || activity.isFinishing || activity.isDestroyed) return
         if (!PlayVerifier.configured || BuildConfig.DEBUG) {
             message("Checkout is off in this build. No payment was taken.")
             return
         }
-        if (!playKnown || !legacyKnown || _isPremium.value || play.state == MemberState.PENDING ||
+        val oldToken = switchToken
+        val canProceed = if (replacing == null) !_isPremium.value else {
+            play == replacing && play.state == MemberState.ACTIVE && play.renews == true &&
+                (play.until ?: 0L) > System.currentTimeMillis() && !oldToken.isNullOrBlank() &&
+                play.plan == (if (annual) BASE_PLAN_MONTHLY else BASE_PLAN_YEARLY)
+        }
+        if (!playKnown || !legacyKnown || !canProceed || play.state == MemberState.PENDING ||
             play.state == MemberState.HOLD || displayed != plans.value || !displayed.loaded) {
             message("Check your membership and current prices before subscribing.")
             refreshSubscriptionEntitlement()
@@ -289,9 +297,17 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         val choice = offer(details, annual) ?: return
         val item = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(details).setOfferToken(choice.offerToken).build()
+        val flow = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(item))
+        if (replacing != null) {
+            flow.setSubscriptionUpdateParams(
+                BillingFlowParams.SubscriptionUpdateParams.newBuilder()
+                    .setOldPurchaseToken(requireNotNull(oldToken))
+                    .setSubscriptionReplacementMode(BillingFlowParams.ReplacementMode.WITHOUT_PRORATION)
+                    .build()
+            )
+        }
         buying = true
-        val result = billingClient.launchBillingFlow(activity,
-            BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(item)).build())
+        val result = billingClient.launchBillingFlow(activity, flow.build())
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
             buying = false
             message("Google Play could not open checkout. Refreshing membership.")
@@ -328,6 +344,7 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
 
     private fun reconcile(owned: List<Purchase>, id: Int, fromCheckout: Boolean) {
         val purchase = owned.firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+        switchToken = null
         if (purchase == null) {
             val pending = owned.any { it.purchaseState == Purchase.PurchaseState.PENDING }
             playExpiry?.cancel()
@@ -357,7 +374,11 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                 if (restoring || fromCheckout) message("Could not verify your subscription. Please retry Restore Purchase.")
                 return@launch
             }
-            if (purchase.isAcknowledged) retryCount = 0
+            if (purchase.isAcknowledged) {
+                retryCount = 0
+                switchToken = purchase.purchaseToken
+            }
+            val priorPlan = play.plan
             play = verified
             playKnown = true
             publish()
@@ -367,6 +388,8 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                 val previous = prefs.getLong("verified_until", 0L)
                 prefs.edit().putLong("verified_until", until).apply()
                 if (restoring) message("PRO restored successfully.")
+                else if (priorPlan != null && priorPlan != verified.plan && fromCheckout)
+                    message("Google Play confirmed your new PRO plan.")
                 else if (previous != until && !purchase.isAcknowledged) {
                     celebration.value = if (previous == 0L) "first" else "back"
                 } else if (previous > 0 && until > previous && verified.state == MemberState.ACTIVE)
@@ -377,12 +400,16 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                         if (ack.responseCode != BillingClient.BillingResponseCode.OK) {
                             message("Confirmation pending. Reopen APS Tools to retry.")
                             retryCheck(id)
-                        } else retryCount = 0
+                        } else if (generation == id && play == verified) {
+                            switchToken = purchase.purchaseToken
+                            retryCount = 0
+                        }
                     }
                 }
                 playExpiry = scope.launch {
                     kotlinx.coroutines.delay((until - System.currentTimeMillis()).coerceAtLeast(1000L))
                     if (play == verified) {
+                        switchToken = null
                         play = verified.copy(state = MemberState.EXPIRED)
                         playKnown = false
                         publish()

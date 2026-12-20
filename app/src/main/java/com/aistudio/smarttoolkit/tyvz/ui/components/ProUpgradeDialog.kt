@@ -230,6 +230,46 @@ internal fun rememberProClock(): Long {
 }
 
 @Composable
+private fun ChangePlayPlan(member: Membership) {
+    val context = LocalContext.current
+    val billing = remember(context) { BillingManager.getInstance(context) }
+    val prices by billing.plans.collectAsState()
+    var reviewing by remember(member) { mutableStateOf(false) }
+    val yearly = member.plan == BillingManager.BASE_PLAN_MONTHLY
+    val target = if (yearly) "Yearly" else "Monthly"
+    val ready = PlayVerifier.configured && prices.loaded
+    TextButton(onClick = {
+        reviewing = true
+        if (!prices.loaded) billing.refreshSubscriptionEntitlement()
+    }, modifier = Modifier.testTag("change_play_plan")) { Text("Change Plan") }
+    if (reviewing) {
+        AlertDialog(
+            onDismissRequest = { reviewing = false },
+            title = { Text("Switch to $target PRO?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Current plan • ${member.term}")
+                    if (ready) {
+                        Text("$target • ${prices.label(yearly)}", fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary)
+                        Text("Your PRO benefits stay the same. The new price applies at your next billing date. Review the dates and auto-renewal terms in Google Play before confirming.")
+                    } else Text("Plan prices are unavailable. Refresh your plans in Google Play.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (ready) {
+                        reviewing = false
+                        (context as? android.app.Activity)?.let { billing.buy(it, yearly, prices, member) }
+                    } else billing.refreshSubscriptionEntitlement()
+                }) { Text(if (ready) "Review in Google Play" else "Refresh plans") }
+            },
+            dismissButton = { TextButton(onClick = { reviewing = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
 internal fun MembershipDetails(member: Membership, manage: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val fields = listOfNotNull(
@@ -258,7 +298,10 @@ internal fun MembershipDetails(member: Membership, manage: () -> Unit) {
         if (member.state == MemberState.PENDING) Text("Access starts after Google Play confirms payment.")
         if (member.provider == "Google Play" || member.provider == "google_play") {
             ProAction(if (member.renews == false) "Renew PRO" else "Manage Subscription", manage, "pro_manage")
-            if (member.active) TextButton(onClick = manage) { Text("Change Plan") }
+            if (member.provider == "Google Play" && member.state == MemberState.ACTIVE &&
+                member.renews == true && member.plan in listOf("monthly", "yearly")) {
+                ChangePlayPlan(member)
+            }
         }
     }
 }
