@@ -124,6 +124,10 @@ fun TallyCounterScreen(
         label = "tally_progress"
     )
 
+    var confirmLaps by remember { mutableStateOf(false) }
+    if (confirmLaps) ConfirmAction("Clear recorded laps?", "Your current count will stay.", { confirmLaps = false }) {
+        laps.clear()
+    }
     if (showResetDialog) {
         ConfirmAction("Reset counter?", "Reset $count to zero? Recorded laps will stay.", { showResetDialog = false }) {
             HapticUtils.performClick(context)
@@ -413,7 +417,7 @@ fun TallyCounterScreen(
 
                 if (laps.isNotEmpty()) {
                     OutlinedButton(
-                        onClick = { laps.clear() },
+                        onClick = { confirmLaps = true },
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("Clear Laps", fontSize = 12.sp)

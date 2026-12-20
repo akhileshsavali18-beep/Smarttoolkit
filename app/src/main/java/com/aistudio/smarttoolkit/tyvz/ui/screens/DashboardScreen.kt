@@ -1400,7 +1400,7 @@ fun DashboardScreen(
                                 onShareApp = { shareAppAction() },
                                 onPrivacyPolicy = {
                                     HapticUtils.performClick(context)
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://apstools.akhisave.online/privacy-policy.html"))) }
+                                    com.aistudio.smarttoolkit.tyvz.ui.components.openProUrl(context, "https://apstools.akhisave.online/privacy-policy.html")
                                 },
                                 updateAvailable = availableVersion != null,
                                 onCheckForUpdate = {
@@ -1452,6 +1452,10 @@ private fun HomeTabContent(
     }
     val quickPrefs = remember(context) { context.getSharedPreferences("aps_quick_access", android.content.Context.MODE_PRIVATE) }
     val defaultQuick = listOf("IMAGE_RESIZER", "QR_CODE_TOOL", "GST_CALCULATOR", "AGE_CALCULATOR")
+    var confirmSearchClear by remember { mutableStateOf(false) }
+    if (confirmSearchClear) ConfirmAction("Clear recent searches?", "Saved results and recently used tools will stay.", { confirmSearchClear = false }) {
+        saveSearches(arrayListOf())
+    }
     var quickIds by remember { mutableStateOf(quickPrefs.getString("tools", null)?.split(",")?.distinct()?.filter { id -> allTools.any { it.screen.name == id } }?.takeIf { it.size == 4 } ?: defaultQuick) }
     var editingQuick by remember { mutableStateOf(false) }
     var draftQuick by remember { mutableStateOf(quickIds) }
@@ -1587,7 +1591,7 @@ private fun HomeTabContent(
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("RECENT SEARCHES", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                                TextButton(onClick = { saveSearches(arrayListOf()) }) { Text("Clear") }
+                                TextButton(onClick = { confirmSearchClear = true }) { Text("Clear") }
                             }
                             LazyRow(state = termsRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(recentSearches) { term -> TextButton(onClick = { searchQuery = term }) { Text(term) } }
@@ -2016,8 +2020,8 @@ private fun ProfileTabContent(
                     Text("LEGAL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isDark) Color(0xFF60A5FA) else ApsBlue)
                     SettingsActionRow(Icons.Default.PrivacyTip, "Privacy Policy", "Read our privacy policy", onClick = onPrivacyPolicy)
                     HorizontalDivider()
-                    SettingsActionRow(Icons.Default.PrivacyTip, "Terms of Service", "Available before Play Store launch") {
-                        Toast.makeText(context, "Terms of Service will be published before launch.", Toast.LENGTH_SHORT).show()
+                    SettingsActionRow(Icons.Default.PrivacyTip, "Terms of Service", "Read our terms of service") {
+                        com.aistudio.smarttoolkit.tyvz.ui.components.openProUrl(context, "https://apstools.akhisave.online/terms.html")
                     }
                     if (privacyOptionsRequired) {
                         HorizontalDivider()

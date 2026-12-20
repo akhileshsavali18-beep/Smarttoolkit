@@ -164,6 +164,8 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
             saveableStateHolder.SaveableStateProvider(screen.name) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen provides screen,
+                    com.aistudio.smarttoolkit.tyvz.ui.screens.LocalResultState provides
+                        remember(screen) { com.aistudio.smarttoolkit.tyvz.ui.screens.ResultState() },
                     LocalToolFinished provides {
                         // Ignore late exports from an outgoing screen.
                         if (currentScreen == screen && !finishedThisVisit) {

@@ -109,6 +109,10 @@ internal fun rememberToolOption(name: String, initial: String): MutableState<Str
     return state
 }
 
+// A keyboard Done action counts only when this screen has a valid result.
+internal class ResultState { var ready = false }
+internal val LocalResultState = staticCompositionLocalOf<ResultState?> { null }
+
 // Calculators update on each keystroke. Only a deliberate completion is an ad break.
 @Composable
 internal fun ResultActions(summary: String) {
@@ -118,6 +122,11 @@ internal fun ResultActions(summary: String) {
     val enabled by prefs.historyEnabled.collectAsState()
     val screen = LocalToolScreen.current
     val finish = LocalToolFinished.current
+    val result = LocalResultState.current
+    DisposableEffect(result) {
+        result?.ready = true
+        onDispose { result?.ready = false }
+    }
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     var saved by remember(summary) { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,6 +138,6 @@ internal fun ResultActions(summary: String) {
         }) { Text(if (saved) "Saved to history" else "Save to history") }
         Button(onClick = { focus.clearFocus(); finish()
             android.widget.Toast.makeText(context, "Result ready", android.widget.Toast.LENGTH_SHORT).show()
-        }, modifier = Modifier.weight(1f)) { Text("Done") }
+        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)) { Text("Done") }
     }
 }

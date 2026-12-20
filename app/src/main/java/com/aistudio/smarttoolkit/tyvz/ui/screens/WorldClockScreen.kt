@@ -258,6 +258,16 @@ fun WorldClockScreen(
                 }
             }
 
+            val comparison = remember(baseTime / 60000L, clockMode) {
+                val pattern = if (clockMode == "24-hour") "dd MMM HH:mm" else "dd MMM hh:mm a"
+                val formatter = SimpleDateFormat(pattern, Locale.getDefault())
+                timezones.joinToString("\n") { zone ->
+                    formatter.timeZone = TimeZone.getTimeZone(zone.zoneId)
+                    "${zone.city} · ${formatter.format(Date(baseTime))}"
+                }
+            }
+            ResultActions(comparison)
+
             // Global Cities List
             Text(
                 text = "GLOBAL TIME ZONES (${timezones.size})",
@@ -281,7 +291,7 @@ fun WorldClockScreen(
                 // Difference calculation
                 val diffHours = (tzObj.getOffset(baseTime) - localZone.getOffset(baseTime)) / 3600000.0
                 val diffSign = if (diffHours >= 0) "+" else ""
-                val diffText = if (diffHours == 0.0) "Same time" else "$diffSign${diffHours.toInt()}h relative"
+                val diffText = if (diffHours == 0.0) "Same time" else "$diffSign${java.text.DecimalFormat("0.##").format(diffHours)}h relative"
 
                 Card(
                     shape = RoundedCornerShape(16.dp),

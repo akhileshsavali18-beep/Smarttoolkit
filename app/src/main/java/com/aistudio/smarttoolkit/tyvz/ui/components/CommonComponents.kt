@@ -86,6 +86,8 @@ fun AppInputField(
     keyboardType: KeyboardType = KeyboardType.Decimal
 ) {
     val focusManager = LocalFocusManager.current
+    val resultState = com.aistudio.smarttoolkit.tyvz.ui.screens.LocalResultState.current
+    val finish = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
 
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -101,7 +103,10 @@ fun AppInputField(
                 imeAction = ImeAction.Done
             ),
             keyboardActions = KeyboardActions(
-                onDone = { focusManager.clearFocus() }
+                onDone = {
+                    focusManager.clearFocus()
+                    if (resultState?.ready == true && !isError && value.isNotBlank()) finish()
+                }
             ),
             leadingIcon = if (leadingIcon != null) {
                 {

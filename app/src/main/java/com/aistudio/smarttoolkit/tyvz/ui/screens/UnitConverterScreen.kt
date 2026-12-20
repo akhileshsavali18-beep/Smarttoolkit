@@ -124,25 +124,13 @@ fun UnitConverterScreen(
         UnitCategory.TEMPERATURE -> tempUnits
     }
 
-    var fromUnitId by remember(selectedCategory) {
-        mutableStateOf(
-            when (selectedCategory) {
-                UnitCategory.LENGTH -> "m"
-                UnitCategory.WEIGHT -> "kg"
-                UnitCategory.TEMPERATURE -> "c"
-            }
-        )
+    val defaults = when (selectedCategory) {
+        UnitCategory.LENGTH -> "m" to "ft"
+        UnitCategory.WEIGHT -> "kg" to "lb"
+        UnitCategory.TEMPERATURE -> "c" to "f"
     }
-
-    var toUnitId by remember(selectedCategory) {
-        mutableStateOf(
-            when (selectedCategory) {
-                UnitCategory.LENGTH -> "ft"
-                UnitCategory.WEIGHT -> "lb"
-                UnitCategory.TEMPERATURE -> "f"
-            }
-        )
-    }
+    var fromUnitId by rememberToolOption("${selectedCategory.name}.from", defaults.first)
+    var toUnitId by rememberToolOption("${selectedCategory.name}.to", defaults.second)
 
     var inputValue by remember(selectedCategory) {
         mutableStateOf(
