@@ -1217,71 +1217,70 @@ fun DashboardScreen(
             .fillMaxSize()
             .statusBarsPadding(),
         topBar = {
-            if (!homeSearchOpen && !(activeTab == NavTab.HOME && navigation.homePage == HomePage.RECENT)) TopAppBar(
-                modifier = Modifier.fillMaxWidth(),
-                title = {
-                    if (activeTab == NavTab.HOME) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.aps_tools_logo),
-                            contentDescription = "APS Tools Banner Logo",
-                            modifier = Modifier
-                                .height(38.dp)
-                                .width(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(1.dp),
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        ) {
-                            Text(
-                                text = "APS TOOLS",
-                                fontWeight = FontWeight.Black,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                ),
-                                letterSpacing = 0.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface
+            Column(Modifier.fillMaxWidth()) {
+                if (!homeSearchOpen) {
+                    StickyBannerAd(isPremium = isPremium, modifier = Modifier.testTag("sticky_banner_ad"))
+                }
+                if (!homeSearchOpen && !(activeTab == NavTab.HOME && navigation.homePage == HomePage.RECENT)) TopAppBar(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = {
+                        if (activeTab == NavTab.HOME) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = painterResource(id = R.drawable.aps_tools_logo),
+                                contentDescription = "APS Tools Banner Logo",
+                                modifier = Modifier
+                                    .height(38.dp)
+                                    .width(38.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                             )
-                            Text(
-                                text = "Simple Tools • Smart Results",
-                                fontSize = 11.sp,
-                                style = TextStyle(
-                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(1.dp),
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            ) {
+                                Text(
+                                    text = "APS TOOLS",
+                                    fontWeight = FontWeight.Black,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    ),
+                                    letterSpacing = 0.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Simple Tools • Smart Results",
+                                    fontSize = 11.sp,
+                                    style = TextStyle(
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
-                    }
-                    else Text(if (activeTab == NavTab.CATEGORIES) "All Categories" else activeTab.title, fontWeight = FontWeight.Bold)
-                },
-                actions = {
-                    if (activeTab == NavTab.HOME) {
-                        Button(onClick = { if (isPremium) navigation = navigation.select(NavTab.PROFILE) else showProDialog = true }, modifier = Modifier.padding(end = 8.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(12.dp)) {
-                            Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(if (isPremium) "PRO ACTIVE" else "REMOVE ADS", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        else Text(if (activeTab == NavTab.CATEGORIES) "All Categories" else activeTab.title, fontWeight = FontWeight.Bold)
+                    },
+                    actions = {
+                        if (activeTab == NavTab.HOME) {
+                            Button(onClick = { if (isPremium) navigation = navigation.select(NavTab.PROFILE) else showProDialog = true }, modifier = Modifier.padding(end = 8.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD66B), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(12.dp)) {
+                                Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(if (isPremium) "PRO ACTIVE" else "REMOVE ADS", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
                         }
-                    }
-                    if (activeTab == NavTab.HISTORY) {
-                        IconButton(onClick = { confirmHistoryClear = true }, enabled = savedHistory.any { it.result.isNotBlank() }) {
-                            Icon(Icons.Default.DeleteSweep, contentDescription = "Delete all history")
+                        if (activeTab == NavTab.HISTORY) {
+                            IconButton(onClick = { confirmHistoryClear = true }, enabled = savedHistory.any { it.result.isNotBlank() }) {
+                                Icon(Icons.Default.DeleteSweep, contentDescription = "Delete all history")
+                            }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
                 )
-            )
+            }
         },
         bottomBar = { if (!homeSearchOpen) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                // Sticky Banner Ad (hidden for PRO users)
-                StickyBannerAd(
-                    isPremium = isPremium,
-                    modifier = Modifier.testTag("sticky_banner_ad")
-                )
-
                 // Compact outline navigation, without a selected background pill.
                 val darkNav = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 val navBackground = MaterialTheme.colorScheme.background

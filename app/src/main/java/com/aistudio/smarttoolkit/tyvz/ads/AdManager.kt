@@ -198,7 +198,7 @@ fun StickyBannerAd(isPremium: Boolean, modifier: Modifier = Modifier) {
         if (allowed) AdManager.initialize(context.applicationContext)
     }
     if (!allowed || !AdManager.ready) return
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 82.dp), contentAlignment = Alignment.Center) {
         if (maxWidth < 320.dp) {
             LaunchedEffect(Unit) { AdManager.bannerStatus = "Needs 320 dp of screen width" }
             return@BoxWithConstraints
@@ -242,7 +242,7 @@ fun StickyBannerAd(isPremium: Boolean, modifier: Modifier = Modifier) {
             }
         }
         if (loaded) {
-            AndroidView(factory = { banner }, modifier = Modifier.padding(vertical = 8.dp).size(320.dp, 50.dp))
+            AndroidView(factory = { banner }, modifier = Modifier.padding(vertical = 16.dp).size(320.dp, 50.dp))
         }
     }
 }
@@ -272,10 +272,10 @@ internal fun AdMobTestPanel() {
                     if (remaining > 0L) kotlinx.coroutines.delay(1000L)
                 } while (remaining > 0L)
             }
-            val count = prefs.getInt("direct", 0)
-            Text(if (count >= 3) "Next eligible tool break: PRO popup" else "Automatic ads shown: $count / 3",
+            val count = prefs.getInt("eligible_exits", 0)
+            Text(if (count >= 3) "Next eligible tool break: PRO popup" else "Eligible tool exits: $count / 4",
                 style = MaterialTheme.typography.bodySmall)
-            if (remaining > 0) Text("Next automatic break in ${remaining}s or later",
+            if (remaining > 0) Text("Next eligible offer in ${remaining}s or later",
                 style = MaterialTheme.typography.bodySmall)
             OutlinedButton(
                 onClick = { AdManager.previewOffer = true },

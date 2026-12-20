@@ -42,6 +42,7 @@ internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
     val prefs = remember(context) {
         context.getSharedPreferences("aps_ad_rotation", Context.MODE_PRIVATE)
     }
+    var lastOfferAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var offerPending by rememberSaveable { mutableStateOf(false) }
     var showProDialog by rememberSaveable { mutableStateOf(false) }
     var continueWithAd by remember { mutableStateOf(false) }
@@ -63,12 +64,6 @@ internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
     if ((offerPending || AdManager.previewOffer) && canPrompt) {
         ProOfferPopup(
             onDismiss = consumeOffer,
-            onBack = {
-                // System Back uses the normal cooldown, even in the preview panel.
-                manualAd = false
-                consumeOffer()
-                continueWithAd = true
-            },
             onBuy = { consumeOffer(); showProDialog = true },
             onContinue = {
                 manualAd = AdManager.previewOffer
@@ -84,7 +79,7 @@ internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
         if (host != null && canPrompt) {
             kotlinx.coroutines.withTimeoutOrNull(500L) {
                 while (!host.hasWindowFocus()) kotlinx.coroutines.delay(16L)
-                if (manualAd && AdManager.available || AdManager.canOffer(host)) {
+                if ((manualAd && AdManager.available) || AdManager.canOffer(host)) {
                     AdManager.presentInterstitial(host)
                 } else {
                     AdManager.preload(host)
@@ -110,26 +105,24 @@ internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
             AdManager.preload(host)
             return@exit
         }
-        val shown = prefs.getInt("direct", 0)
-        if (shown >= 3) {
-            prefs.edit().putInt("direct", 0).apply()
+        // A return to Home is not consent to play an ad.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastOfferAt?.let { now - it in 0L until 90_000L } == true) return@exit
+        val visits = prefs.getInt("eligible_exits", 0) + 1
+        prefs.edit().putInt("eligible_exits", visits % 4).apply()
+        if (visits >= 4) {
+            lastOfferAt = now
             offerPending = true
-        } else {
-            AdManager.presentInterstitial(host) {
-                prefs.edit().putInt("direct", shown + 1).apply()
-            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProOfferPopup(onDismiss: () -> Unit, onBack: () -> Unit, onBuy: () -> Unit, onContinue: () -> Unit) {
+private fun ProOfferPopup(onDismiss: () -> Unit, onBuy: () -> Unit, onContinue: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val height = LocalConfiguration.current.screenHeightDp.dp
-    // Only Back invokes onDismissRequest. Outside taps and dragging the handle
-    // dismiss the offer without starting an ad.
-    Dialog(onDismissRequest = onBack, properties = DialogProperties(
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
         dismissOnBackPress = true, dismissOnClickOutside = false, usePlatformDefaultWidth = false
     )) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -158,12 +151,18 @@ private fun ProOfferPopup(onDismiss: () -> Unit, onBack: () -> Unit, onBuy: () -
                     }, contentAlignment = Alignment.Center) {
                         Box(Modifier.size(40.dp, 4.dp).background(colors.onSurface.copy(alpha = 0.2f), CircleShape))
                     }
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) { ProBadge() }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        ProBadge()
+                        TextButton(onClick = onDismiss, modifier = Modifier.testTag("offer_close")) {
+                            Text("Close")
+                        }
+                    }
                     Spacer(Modifier.height(14.dp))
                     Text("Work faster. Enjoy zero ads.", Modifier.fillMaxWidth(),
                         fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(5.dp))
-                    Text("Press Back or Continue with Ads to return with a short ad.", Modifier.fillMaxWidth(),
+                    Text("Choose PRO for ad-free tools, watch an ad, or close this offer.", Modifier.fillMaxWidth(),
                         fontSize = 14.sp, lineHeight = 19.sp, color = colors.onSurfaceVariant)
                     Spacer(Modifier.height(16.dp))
                     ProBenefits(compact = true)
@@ -177,7 +176,7 @@ private fun ProOfferPopup(onDismiss: () -> Unit, onBack: () -> Unit, onBuy: () -
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("offer_continue_ads")) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Continue with Ads", textAlign = TextAlign.Center,
+                        Text("Watch an ad", textAlign = TextAlign.Center,
                             fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     }
                     Spacer(Modifier.height(6.dp))
