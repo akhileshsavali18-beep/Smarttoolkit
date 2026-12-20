@@ -105,6 +105,7 @@ fun ProfitLossCalculatorScreen(
         else -> "BREAK EVEN"
     }
 
+    TrackResult(cp > 0 && sellingPriceInput.toDoubleOrNull() != null && sp >= 0 && (quantityInput.toDoubleOrNull() ?: 0.0) > 0, costPriceInput, sellingPriceInput, quantityInput)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

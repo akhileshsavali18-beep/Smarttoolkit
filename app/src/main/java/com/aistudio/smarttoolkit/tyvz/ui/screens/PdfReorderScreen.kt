@@ -36,6 +36,7 @@ private fun parseReorderPages(value: String, count: Int): List<Int>? {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfReorderScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -68,6 +69,7 @@ fun PdfReorderScreen(onBack: () -> Unit) {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.reorder(context, source, output, chosen) }
                     savedOutput = output
+                    visit.saved()
                     message = "Saved ${chosen.size} reordered pages."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Reordering failed. Check file access and storage." }

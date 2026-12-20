@@ -137,6 +137,7 @@ fun EventCountdownScreen(
         ).show()
     }
 
+    TrackResult(true, targetDateMillis)
     Scaffold(
         modifier = modifier.testTag("screen_countdown"),
         topBar = {

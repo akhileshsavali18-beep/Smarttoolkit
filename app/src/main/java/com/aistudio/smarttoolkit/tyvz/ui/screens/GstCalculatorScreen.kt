@@ -104,6 +104,7 @@ fun GstCalculatorScreen(
         Total Amount: ${money}${Calculators.formatNumber(result.totalAmount)}
     """.trimIndent()
 
+    TrackResult(parsedAmount > 0 && (!isCustomRate || customRateInput.toDoubleOrNull() != null), amountInput, activeRate, gstMode)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

@@ -80,14 +80,14 @@ internal fun ProBenefits(compact: Boolean) {
     val accents = colors.toolAccents
     val benefits = if (compact) listOf(
         Triple(Icons.Default.Block, accents.blue, "100% ad-free experience"),
-        Triple(Icons.Default.Bolt, accents.purple, "Work without interruptions"),
+        Triple(Icons.Default.Bolt, accents.purple, "Larger image and PDF batches"),
         Triple(Icons.Default.Layers, accents.teal, "All 51 tools without ads"),
         Triple(Icons.Default.WorkspacePremium, Gold, "No upgrade prompts between tools")
     ) else listOf(
         Triple(Icons.Default.Block, accents.blue, "Remove all ads"),
-        Triple(Icons.Default.Bolt, accents.purple, "Uninterrupted workflow"),
-        Triple(Icons.Default.Photo, accents.teal, "Ad-free image processing"),
-        Triple(Icons.Default.PictureAsPdf, accents.purple, "Ad-free PDF processing"),
+        Triple(Icons.Default.Bolt, accents.purple, "Image to PDF • More than 5 images"),
+        Triple(Icons.Default.Photo, accents.teal, "Image Merger • Up to 8 images"),
+        Triple(Icons.Default.PictureAsPdf, accents.purple, "PDF Merger • Up to 20 files"),
         Triple(Icons.Default.Calculate, accents.blue, "Ad-free calculations"),
         Triple(Icons.Default.CheckCircle, accents.teal, "No separate login required")
     )

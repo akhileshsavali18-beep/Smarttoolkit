@@ -22,6 +22,7 @@ import kotlinx.coroutines.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfCompressScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -43,6 +44,7 @@ fun PdfCompressScreen(onBack: () -> Unit) {
                 try {
                     result = withContext(Dispatchers.IO) { PdfEditUtils.compress(context, source, output, quality, side) }
                     savedOutput = output
+                    visit.saved()
                     message = if (result?.first == result?.second) "No smaller version found. Original-quality copy saved." else "Compressed PDF saved."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Compression failed. Check PDF access, password and available storage." }

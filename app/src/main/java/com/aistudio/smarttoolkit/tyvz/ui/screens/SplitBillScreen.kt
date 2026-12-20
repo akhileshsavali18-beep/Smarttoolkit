@@ -101,6 +101,7 @@ fun SplitBillScreen(
         Amount Per Person: ${money}${Calculators.formatNumber(result.perPersonTotal)}
     """.trimIndent()
 
+    TrackResult(billAmount > 0 && numPeople > 0 && tipPercentInput.toDoubleOrNull() != null, billAmountInput, tipPercentInput, numPeople)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

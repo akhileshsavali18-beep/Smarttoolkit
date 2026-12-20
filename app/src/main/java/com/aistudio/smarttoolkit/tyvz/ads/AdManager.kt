@@ -50,7 +50,7 @@ object AdManager {
     internal var previewOffer by mutableStateOf(false)
     internal fun cooldownSeconds(): Long {
         val elapsed = SystemClock.elapsedRealtime() - (lastShown ?: return 0L)
-        return ((90_000L - elapsed).coerceAtLeast(0L) + 999L) / 1000L
+        return ((60_000L - elapsed).coerceAtLeast(0L) + 999L) / 1000L
     }
     internal var loading by mutableStateOf(false)
         private set
@@ -121,6 +121,7 @@ object AdManager {
             onShown()
         }
         override fun onAdDismissedFullScreenContent() {
+            lastShown = SystemClock.elapsedRealtime()
             busy = false
             onClosed()
         }
@@ -272,10 +273,10 @@ internal fun AdMobTestPanel() {
                     if (remaining > 0L) kotlinx.coroutines.delay(1000L)
                 } while (remaining > 0L)
             }
-            val count = prefs.getInt("eligible_exits", 0)
-            Text(if (count >= 3) "Next eligible tool break: PRO popup" else "Eligible tool exits: $count / 4",
+            val count = prefs.getInt("completed_breaks", 0)
+            Text(if (count >= 3) "Next eligible tool break: PRO popup" else "Eligible completions: $count / 4",
                 style = MaterialTheme.typography.bodySmall)
-            if (remaining > 0) Text("Next eligible offer in ${remaining}s or later",
+            if (remaining > 0) Text("Next eligible break in ${remaining}s or later",
                 style = MaterialTheme.typography.bodySmall)
             OutlinedButton(
                 onClick = { AdManager.previewOffer = true },

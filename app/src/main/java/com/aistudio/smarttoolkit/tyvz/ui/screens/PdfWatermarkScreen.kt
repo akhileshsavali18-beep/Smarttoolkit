@@ -22,6 +22,7 @@ import kotlinx.coroutines.*
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PdfWatermarkScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -51,6 +52,7 @@ fun PdfWatermarkScreen(onBack: () -> Unit) {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.watermark(context, source, output, words, fontSize, alpha, rotation, color) }
                     savedOutput = output
+                    visit.saved()
                     message = "Watermarked PDF saved."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Could not add watermark. Check PDF access, password and storage." }

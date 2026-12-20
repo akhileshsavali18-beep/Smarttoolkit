@@ -36,6 +36,7 @@ private fun parseRotatePages(value: String, count: Int): List<Int>? {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PdfRotateScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -69,6 +70,7 @@ fun PdfRotateScreen(onBack: () -> Unit) {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.rotate(context, source, output, chosen, angle) }
                     savedOutput = output
+                    visit.saved()
                     message = "Rotated ${chosen.size} pages and saved PDF."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Rotation failed. Check file access and storage." }

@@ -106,7 +106,10 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     }
 
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.SPLASH) }
-    val onToolExit = rememberToolBreak(billingManager)
+    val onCompletion by androidx.compose.runtime.rememberUpdatedState(rememberToolBreak(billingManager))
+    val visit = androidx.compose.runtime.remember(currentScreen) {
+        com.aistudio.smarttoolkit.tyvz.ui.screens.ToolVisit { onCompletion() }
+    }
     val saveableStateHolder = rememberSaveableStateHolder()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -129,8 +132,8 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     val backToDashboard: () -> Unit = {
         if (currentScreen != AppScreen.DASHBOARD && currentScreen != AppScreen.SPLASH) {
             clearInput()
+            visit.leave()
             currentScreen = AppScreen.DASHBOARD
-            onToolExit()
         }
     }
     BackHandler(
@@ -158,6 +161,8 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
         ) { screen ->
             saveableStateHolder.SaveableStateProvider(screen.name) {
                 androidx.compose.runtime.CompositionLocalProvider(
+                    com.aistudio.smarttoolkit.tyvz.ui.screens.LocalVisit provides
+                        androidx.compose.runtime.remember(screen) { visit },
                     com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen provides screen
                 ) {
                 when (screen) {

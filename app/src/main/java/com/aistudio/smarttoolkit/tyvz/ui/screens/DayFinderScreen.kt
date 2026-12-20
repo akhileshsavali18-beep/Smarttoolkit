@@ -137,6 +137,7 @@ fun DayFinderScreen(
         }
     }
 
+    TrackResult(true, selectedYear, selectedMonth, selectedDay)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

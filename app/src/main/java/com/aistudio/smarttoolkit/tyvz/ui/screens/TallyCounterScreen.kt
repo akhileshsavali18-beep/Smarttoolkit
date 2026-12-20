@@ -135,6 +135,7 @@ fun TallyCounterScreen(
         }
     }
 
+    TrackResult(count > 0, count)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

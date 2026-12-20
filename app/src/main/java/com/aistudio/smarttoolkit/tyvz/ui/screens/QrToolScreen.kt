@@ -101,6 +101,7 @@ fun QrToolScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -327,7 +328,7 @@ fun QrToolScreen(
                                             format = Bitmap.CompressFormat.PNG,
                                             quality = 100,
                                             showToast = true
-                                        )
+                                        )?.let { visit.saved() }
                                     },
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier

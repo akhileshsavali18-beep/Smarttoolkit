@@ -24,6 +24,7 @@ import kotlinx.coroutines.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfUnlockScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -45,6 +46,7 @@ fun PdfUnlockScreen(onBack: () -> Unit) {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.unlock(context, source, output, secret) }
                     savedOutput = output
+                    visit.saved()
                     message = "Unlocked PDF saved. Keep the unencrypted copy private."
                 } catch (e: CancellationException) { throw e }
                 catch (e: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) { message = "Incorrect PDF password. Please try again." }

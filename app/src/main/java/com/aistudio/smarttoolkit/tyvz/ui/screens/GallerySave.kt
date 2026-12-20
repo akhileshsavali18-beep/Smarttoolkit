@@ -21,6 +21,7 @@ internal fun rememberGallerySave(
     setBusy: (Boolean) -> Unit, setMessage: (String) -> Unit,
     onUri: (Uri) -> Unit = {}
 ): () -> Unit {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val mime = when (format) {
@@ -58,6 +59,7 @@ internal fun rememberGallerySave(
                 onUri(savedUri)
                 val saved = if (destination == null) "Saved to Gallery · Pictures/APSTools" else "Image saved"
                 setMessage(saved)
+                visit.saved()
                 android.widget.Toast.makeText(context, saved, android.widget.Toast.LENGTH_SHORT).show()
             } else {
                 setMessage("Could not save the image. Check available storage and try again.")

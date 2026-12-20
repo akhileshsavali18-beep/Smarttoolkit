@@ -24,6 +24,7 @@ import kotlinx.coroutines.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfProtectScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -46,6 +47,7 @@ fun PdfProtectScreen(onBack: () -> Unit) {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.protect(context, source, output, secret) }
                     savedOutput = output
+                    visit.saved()
                     message = "Password-protected PDF saved. Keep your password safe."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Protection failed. Check PDF access, existing encryption and storage." }

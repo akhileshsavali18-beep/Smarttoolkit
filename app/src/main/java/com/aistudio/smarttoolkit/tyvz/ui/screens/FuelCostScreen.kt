@@ -92,6 +92,7 @@ fun FuelCostScreen(
     val costPerKm = if (totalDistance > 0) totalCost / totalDistance else 0.0
     val costPerPerson = totalCost / passengerCount.coerceAtLeast(1)
 
+    TrackResult(baseDistance > 0 && (mileageInput.toDoubleOrNull() ?: 0.0) > 0 && fuelPrice > 0, distanceInput, mileageInput, fuelPriceInput, isRoundTrip)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

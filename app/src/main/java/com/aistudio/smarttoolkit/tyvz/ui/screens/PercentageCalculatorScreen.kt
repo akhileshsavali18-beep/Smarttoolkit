@@ -124,6 +124,7 @@ fun PercentageCalculatorScreen(
         }
     }
 
+    TrackResult(inputX.toDoubleOrNull() != null && inputY.toDoubleOrNull() != null && calculationResult.first != "—" && calculationResult.third.isFinite(), selectedMode, inputX, inputY)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

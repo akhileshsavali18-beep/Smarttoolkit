@@ -93,6 +93,7 @@ fun DiscountCalculatorScreen(
         Final Payable Price: ${money}${Calculators.formatNumber(result.finalPrice)}
     """.trimIndent()
 
+    TrackResult(originalPrice > 0 && discountPercentInput.toDoubleOrNull() != null && discountPercent in 0.0..100.0, originalPriceInput, discountPercentInput)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

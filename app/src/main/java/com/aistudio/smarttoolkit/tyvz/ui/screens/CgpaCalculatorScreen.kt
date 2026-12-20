@@ -87,6 +87,7 @@ fun CgpaCalculatorScreen(
         else -> "Needs Improvement"
     }
 
+    TrackResult(cgpaInput.toDoubleOrNull() != null && cgpa in 0.0..10.0 && multiplierInput.toDoubleOrNull() != null && multiplier > 0 && percentage <= 100, cgpaInput, multiplierInput)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

@@ -92,6 +92,7 @@ fun AspectRatioScreen(
         } else ""
     }
 
+    TrackResult(widthVal > 0 && heightVal > 0, widthInput, heightInput)
     Scaffold(
         modifier = modifier.testTag("screen_aspect_ratio"),
         topBar = {

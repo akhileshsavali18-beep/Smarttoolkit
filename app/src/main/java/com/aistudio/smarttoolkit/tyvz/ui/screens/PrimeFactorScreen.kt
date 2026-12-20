@@ -161,6 +161,7 @@ fun PrimeFactorScreen(
         }
     }
 
+    TrackResult(result != null, numberInput)
     Scaffold(
         modifier = modifier.testTag("screen_prime_factor"),
         topBar = {

@@ -118,6 +118,7 @@ fun WorldClockScreen(
         }
     }
 
+    TrackResult(true, hourOffsetSlider, clockMode)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

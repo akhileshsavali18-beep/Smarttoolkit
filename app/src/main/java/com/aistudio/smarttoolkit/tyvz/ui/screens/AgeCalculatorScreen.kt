@@ -142,6 +142,7 @@ fun AgeCalculatorScreen(
         }
     }
 
+    TrackResult(ageResult != null, selectedDobMillis)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

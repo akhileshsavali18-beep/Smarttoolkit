@@ -43,7 +43,7 @@ internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
         context.getSharedPreferences("aps_ad_rotation", Context.MODE_PRIVATE)
     }
     var lastOfferAt by rememberSaveable { mutableStateOf<Long?>(null) }
-    var offerPending by rememberSaveable { mutableStateOf(false) }
+    var offerPending by remember { mutableStateOf(false) }
     var showProDialog by rememberSaveable { mutableStateOf(false) }
     var continueWithAd by remember { mutableStateOf(false) }
     var manualAd by remember { mutableStateOf(false) }
@@ -96,7 +96,7 @@ internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
             onDismissRequest = { showProDialog = false }
         )
     }
-    // Evaluate synchronously at the tool-to-dashboard boundary. Never queue
+    // Only a completed task can request a break. Never queue
     // an ad to appear later over a dashboard the user is already interacting with.
     return exit@{
         if (host == null || !host.hasWindowFocus() || !canPrompt ||
@@ -105,14 +105,15 @@ internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
             AdManager.preload(host)
             return@exit
         }
-        // A return to Home is not consent to play an ad.
         val now = android.os.SystemClock.elapsedRealtime()
-        if (lastOfferAt?.let { now - it in 0L until 90_000L } == true) return@exit
-        val visits = prefs.getInt("eligible_exits", 0) + 1
-        prefs.edit().putInt("eligible_exits", visits % 4).apply()
+        if (lastOfferAt?.let { now - it in 0L until 60_000L } == true) return@exit
+        val visits = prefs.getInt("completed_breaks", 0) + 1
+        prefs.edit().putInt("completed_breaks", visits % 4).apply()
         if (visits >= 4) {
             lastOfferAt = now
             offerPending = true
+        } else {
+            AdManager.presentInterstitial(host)
         }
     }
 }

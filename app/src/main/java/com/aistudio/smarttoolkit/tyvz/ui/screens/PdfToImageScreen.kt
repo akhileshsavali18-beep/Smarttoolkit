@@ -30,6 +30,7 @@ import kotlinx.coroutines.ensureActive
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PdfToImageScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -92,6 +93,7 @@ fun PdfToImageScreen(onBack: () -> Unit) {
                         folderName
                     }
                     message = "Saved $completed images in $savedFolder."
+                    if (completed > 0) visit.saved()
                 } catch (e: CancellationException) { throw e }
                 catch (_: OutOfMemoryError) { message = "Not enough memory. Saved $completed pages." }
                 catch (e: Exception) { message = "Conversion stopped. $completed completed images were saved." }

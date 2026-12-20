@@ -91,6 +91,7 @@ fun SleepCycleCalculatorScreen(
         }
     }
 
+    TrackResult(true, mode, selectedHour, selectedMinute, sleepDelay)
     Scaffold(
         modifier = modifier.testTag("screen_sleep_cycle"),
         topBar = {

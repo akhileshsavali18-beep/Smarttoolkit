@@ -24,21 +24,24 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PdfMergeScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var inputs by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var savedOutput by remember { mutableStateOf<Uri?>(null) }
+    val access = rememberBatch(BatchTool.Documents)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             val combined = (inputs + uris).distinct()
+            if (combined.size <= 20 && !access.allow(combined.size)) return@rememberLauncherForActivityResult
             if (combined.size <= 20) { inputs = combined; savedOutput = null; message = "" }
             else message = "Select no more than 20 PDFs."
         }
     }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { output ->
-        if (output != null && inputs.size >= 2) {
+        if (output != null && inputs.size >= 2 && access.allow(inputs.size)) {
             val selected = inputs.toList()
             busy = true
             savedOutput = null; message = ""
@@ -46,6 +49,7 @@ fun PdfMergeScreen(onBack: () -> Unit) {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.merge(context, selected, output) }
                     savedOutput = output
+                    visit.saved()
                     message = "Merged PDF saved successfully."
                 } catch (e: Exception) {
                     message = "Could not merge PDFs. Check file access, passwords and storage."
@@ -63,7 +67,8 @@ fun PdfMergeScreen(onBack: () -> Unit) {
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            PdfSelectionCard("Select PDFs", "Combine 2–20 PDF files in the order shown.", Icons.Default.MergeType, if (inputs.isEmpty()) "Select PDFs" else "Add PDFs", !busy && inputs.size < 20) { picker.launch(arrayOf("application/pdf")) }
+            BatchOffer(access, busy)
+            PdfSelectionCard("Select PDFs", "Combine PDFs in the order shown.", Icons.Default.MergeType, if (inputs.isEmpty()) "Select PDFs" else "Add PDFs", !busy && inputs.size < 20) { picker.launch(arrayOf("application/pdf")) }
             if (inputs.size == 1) Text("Add at least one more PDF.")
             inputs.forEachIndexed { index, uri ->
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -83,7 +88,7 @@ fun PdfMergeScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            Button(onClick = { saver.launch("APS_Merged.pdf") }, enabled = !busy && inputs.size >= 2, modifier = Modifier.fillMaxWidth()) { Text("Merge & Save PDF") }
+            Button(onClick = { if (access.allow(inputs.size)) saver.launch("APS_Merged.pdf") }, enabled = !busy && inputs.size >= 2, modifier = Modifier.fillMaxWidth()) { Text("Merge & Save PDF") }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurface)
             if (!busy) savedOutput?.let { ShareSavedPdf(it) }

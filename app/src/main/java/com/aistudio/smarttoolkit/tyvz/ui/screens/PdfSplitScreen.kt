@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfSplitScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -75,6 +76,7 @@ fun PdfSplitScreen(onBack: () -> Unit) {
                         folderName
                     }
                     message = "Saved $completed PDF files in $savedFolder."
+                    if (completed > 0) visit.saved()
                 } catch (e: Exception) { message = "Split stopped. $completed completed files were saved." }
                 finally { busy = false }
             }

@@ -98,6 +98,7 @@ fun FactorialEvenOddScreen(
         if (factorialResult.all { it.isDigit() }) factorialResult.length else 0
     }
 
+    TrackResult(intVal != null && intVal <= 200, inputStr)
     Scaffold(
         modifier = modifier.testTag("screen_factorial_even_odd"),
         topBar = {

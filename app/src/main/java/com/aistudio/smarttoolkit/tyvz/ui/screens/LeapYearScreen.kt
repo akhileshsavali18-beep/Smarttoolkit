@@ -86,6 +86,7 @@ fun LeapYearScreen(
         }
     }
 
+    TrackResult(yearVal != null && yearVal > 0, yearInput)
     Scaffold(
         modifier = modifier.testTag("screen_leap_year"),
         topBar = {

@@ -34,6 +34,8 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val merger = title == "Image Merger"
+    val access = rememberBatch(BatchTool.Images)
+    val visit = LocalVisit.current
     val viewer = title == "Image Metadata Viewer"
     val watermarkTool = title == "Image Watermark"
     fun reset() {
@@ -46,6 +48,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     }
     fun load(uris: List<Uri>) {
         if (uris.isEmpty()) return
+        if (merger && uris.size in 2..8 && !access.allow(uris.size)) return
         if (merger && uris.size !in 2..8) { message = "Select 2 to 8 images."; return }
         busy = true
         scope.launch {
@@ -58,6 +61,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                 }
                 sources = images
                 metadata = info
+                if (viewer) visit.hasResult = info.isNotEmpty()
                 preview = if (merger || watermarkTool) null else images.firstOrNull()
                 message = ""
             } catch (e: Exception) { message = e.message ?: "Unable to open image" }
@@ -73,6 +77,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = "Back", resetLabel = "Reset", title = title, busy = busy, onBack = onBack, onReset = { reset() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (merger) BatchOffer(access, busy)
             ImageToolPicker(title, sources.isNotEmpty() || metadata.isNotEmpty(), busy) { if (merger) multiple.launch("image/*") else single.launch("image/*") }
             if (sources.isNotEmpty() || metadata.isNotEmpty()) ImageToolCard {
             metadata.forEach { (key, value) ->
@@ -96,6 +101,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
             }
             if (merger || watermarkTool) {
                 Button(modifier = Modifier.fillMaxWidth(), enabled = !busy && if (merger) sources.size >= 2 else sources.isNotEmpty() && watermark.isNotBlank(), onClick = {
+                    if (merger && !access.allow(sources.size)) return@Button
                     busy = true
                     val images = sources
                     val direction = horizontal

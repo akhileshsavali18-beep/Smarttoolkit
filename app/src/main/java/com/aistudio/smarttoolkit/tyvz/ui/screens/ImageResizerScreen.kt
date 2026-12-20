@@ -87,6 +87,7 @@ fun ImageResizerScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -497,7 +498,7 @@ fun ImageResizerScreen(
                                         format = android.graphics.Bitmap.CompressFormat.JPEG,
                                         quality = 95,
                                         showToast = true
-                                    )
+                                    )?.let { visit.saved() }
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier

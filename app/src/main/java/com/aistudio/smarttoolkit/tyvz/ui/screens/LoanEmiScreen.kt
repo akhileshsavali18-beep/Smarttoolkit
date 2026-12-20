@@ -102,6 +102,7 @@ fun LoanEmiScreen(
         Total Payment: ${money}${Calculators.formatNumber(result.totalPayment)}
     """.trimIndent()
 
+    TrackResult(principal > 0 && tenureValue > 0 && interestRateInput.toDoubleOrNull() != null && interestRate >= 0, loanAmountInput, tenureInput, interestRateInput, tenureType)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

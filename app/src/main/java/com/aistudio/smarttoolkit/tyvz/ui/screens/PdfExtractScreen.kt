@@ -36,6 +36,7 @@ private fun parseExtractPages(value: String, count: Int): List<Int>? {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfExtractScreen(onBack: () -> Unit) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
@@ -67,6 +68,7 @@ fun PdfExtractScreen(onBack: () -> Unit) {
                 try {
                     withContext(Dispatchers.IO) { PdfEditUtils.extract(context, source, chosen, output) }
                     savedOutput = output
+                    visit.saved()
                     message = "Saved ${chosen.size} selected pages."
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Extraction failed. Check file access and storage." }

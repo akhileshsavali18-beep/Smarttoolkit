@@ -80,6 +80,7 @@ fun MultiplicationTableScreen(
         tableLines.joinToString("\n") { (n, i, res) -> "$n × $i = $res" }
     }
 
+    TrackResult(selectedNumber > 0, selectedNumber, maxRange)
     Scaffold(
         modifier = modifier.testTag("screen_multiplication_table"),
         topBar = {

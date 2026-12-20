@@ -88,6 +88,7 @@ fun PhotoCompressorScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -520,7 +521,7 @@ fun PhotoCompressorScreen(
                                         displayName = fileName,
                                         mimeType = "image/jpeg",
                                         showToast = true
-                                    )
+                                    )?.let { visit.saved() }
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier

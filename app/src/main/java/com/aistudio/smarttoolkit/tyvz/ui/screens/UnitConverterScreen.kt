@@ -158,6 +158,7 @@ fun UnitConverterScreen(
     val fromUnit = currentUnitList.find { it.id == fromUnitId } ?: currentUnitList.first()
     val toUnit = currentUnitList.find { it.id == toUnitId } ?: currentUnitList.last()
 
+    TrackResult(inputValue.toDoubleOrNull()?.isFinite() == true, inputValue, fromUnitId, toUnitId, selectedCategory)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

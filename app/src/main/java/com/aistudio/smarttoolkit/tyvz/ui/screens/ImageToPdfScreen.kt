@@ -92,9 +92,11 @@ fun ImageToPdfScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val visit = LocalVisit.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    val access = rememberBatch(BatchTool.ImagePdf)
     val selectedImages = remember { mutableStateListOf<PdfImageItem>() }
     var pdfName by remember { mutableStateOf("APS_Document.pdf") }
     var isConverting by remember { mutableStateOf(false) }
@@ -113,7 +115,7 @@ fun ImageToPdfScreen(
     val multiplePhotoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris: List<Uri> ->
-        if (uris.isNotEmpty()) {
+        if (uris.isNotEmpty() && access.allow(selectedImages.size + uris.size)) {
             generatedPdfFile = null
             loading = true
             scope.launch {
@@ -186,6 +188,7 @@ fun ImageToPdfScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            BatchOffer(access, busy)
             if (loading) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             Card(
                 shape = RoundedCornerShape(22.dp),
@@ -388,6 +391,7 @@ fun ImageToPdfScreen(
                 Button(
                     onClick = {
                         HapticUtils.performClick(context)
+                        if (!access.allow(selectedImages.size)) return@Button
                         isConverting = true
                         val safeName = "$baseName.pdf"
                         val bitmaps = selectedImages.map { it.bitmap }
@@ -473,7 +477,7 @@ fun ImageToPdfScreen(
                                     pdfFile = file,
                                     displayName = file.name,
                                     showToast = true
-                                )
+                                )?.let { visit.saved() }
                             },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier

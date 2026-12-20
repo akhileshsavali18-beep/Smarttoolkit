@@ -240,7 +240,7 @@ object ImageUtils {
         showToast: Boolean = true
     ): Uri? {
         val stream = ByteArrayOutputStream()
-        bitmap.compress(format, quality, stream)
+        if (!bitmap.compress(format, quality, stream)) return null
         val mimeType = if (format == Bitmap.CompressFormat.JPEG) "image/jpeg" else "image/png"
         return saveImageToGallery(context, stream.toByteArray(), displayName, mimeType, showToast)
     }
@@ -274,9 +274,9 @@ object ImageUtils {
 
             savedUri = resolver.insert(collection, contentValues)
             if (savedUri != null) {
-                resolver.openOutputStream(savedUri)?.use { outputStream ->
+                checkNotNull(resolver.openOutputStream(savedUri)).use { outputStream ->
                     pdfFile.inputStream().use { inputStream ->
-                        inputStream.copyTo(outputStream)
+                        check(inputStream.copyTo(outputStream) > 0L)
                     }
                     outputStream.flush()
                 }
@@ -284,7 +284,7 @@ object ImageUtils {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     contentValues.clear()
                     contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                    resolver.update(savedUri, contentValues, null, null)
+                    check(resolver.update(savedUri, contentValues, null, null) > 0)
                 }
 
                 if (showToast) {
@@ -296,7 +296,8 @@ object ImageUtils {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            savedUri?.let { uri -> runCatching { resolver.delete(uri, null, null) } }
+            savedUri = null
             if (showToast) {
                 Toast.makeText(context, "Error saving PDF: ${e.localizedMessage ?: "Unknown error"}", Toast.LENGTH_SHORT).show()
             }

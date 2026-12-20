@@ -122,6 +122,7 @@ fun InflationCalculatorScreen(
         }
     }
 
+    TrackResult(result != null, currentAmountInput, inflationRateInput, yearsInput)
     Scaffold(
         modifier = modifier.testTag("screen_inflation"),
         topBar = {

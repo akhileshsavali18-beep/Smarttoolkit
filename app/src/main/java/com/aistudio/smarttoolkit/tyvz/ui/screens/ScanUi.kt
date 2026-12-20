@@ -40,6 +40,8 @@ internal suspend fun decodeScanPhoto(context: Context, uri: Uri, formats: List<B
 
 @Composable
 internal fun ScanResultActions(value: String, source: AppScreen) {
+    val visit = LocalVisit.current
+    androidx.compose.runtime.SideEffect { if (value.isNotBlank()) visit.hasResult = true }
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SelectionContainer { Text(value, color = MaterialTheme.colorScheme.onSurface) }

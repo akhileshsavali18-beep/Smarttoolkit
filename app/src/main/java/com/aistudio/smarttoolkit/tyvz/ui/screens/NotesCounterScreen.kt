@@ -68,6 +68,7 @@ fun NotesCounterScreen(
     var noteText by remember { mutableStateOf("APS TOOLS provides simple, fast, and offline multi-utilities for your daily workflow.") }
     val stats = Calculators.calculateTextStats(noteText)
 
+    TrackResult(noteText.isNotBlank(), noteText)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
