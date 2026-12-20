@@ -139,7 +139,6 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -1458,34 +1457,12 @@ private fun HomeTabContent(
     }
     var quickIds by remember { mutableStateOf(quickPrefs.getString("tools", null)?.split(",")?.distinct()?.filter { id -> allTools.any { it.screen.name == id } }?.takeIf { it.size == 4 } ?: defaultQuick) }
     var editingQuick by remember { mutableStateOf(false) }
-    var draftQuick by remember { mutableStateOf(quickIds) }
     if (editingQuick) {
-        AlertDialog(
-            onDismissRequest = { editingQuick = false },
-            shape = RoundedCornerShape(26.dp),
-            icon = { Icon(Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("Quick Access · ${draftQuick.size}/4", fontWeight = FontWeight.Bold) },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(allTools) { tool ->
-                        val selected = tool.screen.name in draftQuick
-                        Row(Modifier.fillMaxWidth().clickable(enabled = selected || draftQuick.size < 4) {
-                            draftQuick = if (selected) draftQuick - tool.screen.name else draftQuick + tool.screen.name
-                        }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = selected, enabled = selected || draftQuick.size < 4, onCheckedChange = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(tool.title)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(enabled = draftQuick.size == 4, onClick = {
-                quickIds = draftQuick.toList()
-                quickPrefs.edit().putString("tools", quickIds.joinToString(",")).apply()
-                editingQuick = false
-            }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { editingQuick = false }) { Text("Cancel") } }
-        )
+        QuickAccessEditor(allTools, quickIds, onCancel = { editingQuick = false }) { ids ->
+            quickIds = ids
+            quickPrefs.edit().putString("tools", ids.joinToString(",")).apply()
+            editingQuick = false
+        }
     }
     // Keep the Home rows alive while showing Search or Recently Used.
     val favourites = allTools.filter { it.screen.name in favoriteScreens }
@@ -1607,7 +1584,6 @@ private fun HomeTabContent(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Quick Access", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
-                    draftQuick = quickIds.toList()
                     editingQuick = true
                 }) { Text("Edit") }
             }

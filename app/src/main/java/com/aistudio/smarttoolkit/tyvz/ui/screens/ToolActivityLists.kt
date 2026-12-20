@@ -32,7 +32,7 @@ import com.aistudio.smarttoolkit.tyvz.ui.components.copyToClipboard
 import java.util.Date
 
 @Composable
-private fun ActivitySearch(query: String, hint: String, change: (String) -> Unit) {
+internal fun ActivitySearch(query: String, hint: String, change: (String) -> Unit) {
     OutlinedTextField(value = query, onValueChange = change, singleLine = true,
         modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
         placeholder = { Text(hint, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
