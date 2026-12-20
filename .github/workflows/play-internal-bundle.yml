@@ -86,7 +86,8 @@ jobs:
               assert b'android.permission.REQUEST_INSTALL_PACKAGES' not in m
               dex = b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
               assert b'2957342086142017' not in dex
-              for item in (b'aps_tools_pro', b'https://billing.akhisave.online/v1/play', b'Test purchase only'):
+              for item in (b'aps_tools_pro', b'https://billing.akhisave.online/v1/play', b'Test purchase only',
+                           b'change_play_plan', b'Review in Google Play', b'Batch compression', b'Batch resize'):
                   assert item in dex, item
               for unit in (b'6300978111',b'1033173712',b'5224354917',b'5354046379'):
                   assert b'ca-app-pub-3940256099942544/'+unit in dex, unit
