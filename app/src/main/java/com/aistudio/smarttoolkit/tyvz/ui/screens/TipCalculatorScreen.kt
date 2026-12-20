@@ -113,6 +113,7 @@ fun TipCalculatorScreen(
         }
     }
 
+    TrackResult(calculation != null, billInput, tipPercent, splitCount, isRoundUpTotal)
     Scaffold(
         modifier = modifier.testTag("screen_tip_calculator"),
         topBar = {

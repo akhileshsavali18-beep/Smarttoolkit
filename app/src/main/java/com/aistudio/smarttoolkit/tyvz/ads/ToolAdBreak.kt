@@ -163,7 +163,7 @@ private fun ProOfferPopup(onDismiss: () -> Unit, onBuy: () -> Unit, onContinue: 
                     Text("Work faster. Enjoy zero ads.", Modifier.fillMaxWidth(),
                         fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(5.dp))
-                    Text("Choose PRO for ad-free tools, watch an ad, or close this offer.", Modifier.fillMaxWidth(),
+                    Text("Choose PRO for larger batches and ad-free tools. Watching an ad won’t unlock PRO.", Modifier.fillMaxWidth(),
                         fontSize = 14.sp, lineHeight = 19.sp, color = colors.onSurfaceVariant)
                     Spacer(Modifier.height(16.dp))
                     ProBenefits(compact = true)
