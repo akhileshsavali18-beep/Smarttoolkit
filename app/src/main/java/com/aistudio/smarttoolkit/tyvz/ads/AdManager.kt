@@ -240,6 +240,7 @@ fun StickyBannerAd(isPremium: Boolean, modifier: Modifier = Modifier) {
             onDispose {
                 active = false
                 owner.lifecycle.removeObserver(observer)
+                AdManager.bannerStatus = "Waiting"
                 banner.destroy()
             }
         }
@@ -262,7 +263,13 @@ internal fun AdMobTestPanel() {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("AdMob test ads", style = MaterialTheme.typography.titleMedium)
-            Text("Banner: ${AdManager.bannerStatus}", style = MaterialTheme.typography.bodySmall)
+            val config by RemoteSettings.state.collectAsState()
+            val bannerLabel = when {
+                !config.bannerAds -> "Off (Remote Config)"
+                !allowed -> "Waiting for consent"
+                else -> AdManager.bannerStatus
+            }
+            Text("Banner: $bannerLabel", style = MaterialTheme.typography.bodySmall)
             Text(AdManager.status, style = MaterialTheme.typography.bodySmall)
             val prefs = remember(activity) {
                 activity.getSharedPreferences("aps_ad_rotation", Context.MODE_PRIVATE)
