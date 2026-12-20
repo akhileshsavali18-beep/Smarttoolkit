@@ -39,7 +39,6 @@ private fun wifiEscape(value: String): String = buildString {
 @Composable
 fun WifiQrScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var ssid by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -53,7 +52,7 @@ fun WifiQrScreen(onBack: () -> Unit) {
     val valid = ssid.isNotEmpty() && ssid.toByteArray(Charsets.UTF_8).size <= 32 && (security == "nopass" || password.isNotEmpty())
     val save = rememberGallerySave(bitmap, "PNG", 100, busy,
         setBusy = { busy = it }, setMessage = { message = it },
-        onSaved = onToolFinished, onUri = { savedPng = it })
+        onUri = { savedPng = it })
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Wi-Fi QR Generator") },
             navigationIcon = { IconButton(modifier = Modifier.size(48.dp), onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },

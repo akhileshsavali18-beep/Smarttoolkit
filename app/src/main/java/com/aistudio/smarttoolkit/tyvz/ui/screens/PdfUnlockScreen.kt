@@ -25,7 +25,6 @@ import kotlinx.coroutines.*
 @Composable
 fun PdfUnlockScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var password by remember { mutableStateOf("") }
@@ -47,7 +46,6 @@ fun PdfUnlockScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) { PdfEditUtils.unlock(context, source, output, secret) }
                     savedOutput = output
                     message = "Unlocked PDF saved. Keep the unencrypted copy private."
-                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException) { message = "Incorrect PDF password. Please try again." }
                 catch (e: Exception) { message = "Unlock failed. Check permissions, encryption and storage." }

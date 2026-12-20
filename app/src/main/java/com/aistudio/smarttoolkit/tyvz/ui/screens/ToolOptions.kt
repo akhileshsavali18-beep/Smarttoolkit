@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished
 import com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager
 import com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen
 
@@ -109,11 +108,6 @@ internal fun rememberToolOption(name: String, initial: String): MutableState<Str
     return state
 }
 
-// A keyboard Done action counts only when this screen has a valid result.
-internal class ResultState { var ready = false }
-internal val LocalResultState = staticCompositionLocalOf<ResultState?> { null }
-
-// Calculators update on each keystroke. Only a deliberate completion is an ad break.
 @Composable
 internal fun ResultActions(summary: String) {
     if (summary.isBlank()) return
@@ -121,23 +115,16 @@ internal fun ResultActions(summary: String) {
     val prefs = remember(context) { AppPreferencesManager.getInstance(context) }
     val enabled by prefs.historyEnabled.collectAsState()
     val screen = LocalToolScreen.current
-    val finish = LocalToolFinished.current
-    val result = LocalResultState.current
-    DisposableEffect(result) {
-        result?.ready = true
-        onDispose { result?.ready = false }
-    }
+    if (!enabled) return
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     var saved by remember(summary) { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (enabled) OutlinedButton(enabled = !saved, modifier = Modifier.weight(2f), onClick = {
-            prefs.recordResult(screen.name, summary)
-            saved = true
-            focus.clearFocus()
-            finish()
-        }) { Text(if (saved) "Saved to history" else "Save to history") }
-        Button(onClick = { focus.clearFocus(); finish()
-            android.widget.Toast.makeText(context, "Result ready", android.widget.Toast.LENGTH_SHORT).show()
-        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)) { Text("Done") }
+    OutlinedButton(enabled = !saved, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = {
+        prefs.recordResult(screen.name, summary)
+        saved = true
+        focus.clearFocus()
+    }) {
+        Icon(if (saved) Icons.Default.Check else Icons.Default.History, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(if (saved) "Saved to history" else "Save to history")
     }
 }

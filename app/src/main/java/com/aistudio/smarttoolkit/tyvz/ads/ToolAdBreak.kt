@@ -26,52 +26,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
-import com.aistudio.smarttoolkit.tyvz.model.AppScreen
 import com.aistudio.smarttoolkit.tyvz.ui.components.ProUpgradeDialog
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
-
-internal val LocalToolFinished = staticCompositionLocalOf<() -> Unit> { {} }
-
-// Exports signal completion explicitly. A cancelled export is not an ad break.
-// The combined QR scanner/generator can also finish a scan without saving.
-private val exportOnly = setOf(
-    AppScreen.PHOTO_COMPRESSOR,
-    AppScreen.IMAGE_RESIZER,
-    AppScreen.IMAGE_CROPPER,
-    AppScreen.IMAGE_CONVERTER,
-    AppScreen.IMAGE_ROTATE,
-    AppScreen.IMAGE_FLIP,
-    AppScreen.IMAGE_WATERMARK,
-    AppScreen.IMAGE_METADATA_REMOVER,
-    AppScreen.IMAGE_MERGER,
-    AppScreen.PDF_UNLOCK,
-    AppScreen.PDF_PROTECT,
-    AppScreen.PDF_WATERMARK,
-    AppScreen.PDF_REORDER,
-    AppScreen.PDF_ROTATE,
-    AppScreen.PDF_EXTRACTOR,
-    AppScreen.PDF_COMPRESSOR,
-    AppScreen.PDF_TO_IMAGE,
-    AppScreen.PDF_SPLITTER,
-    AppScreen.PDF_MERGER,
-    AppScreen.IMAGE_TO_PDF,
-    AppScreen.CONTACT_QR_GENERATOR,
-    AppScreen.WIFI_QR_GENERATOR,
-    AppScreen.BARCODE_GENERATOR,
-)
-
-internal fun showOnReturn(tool: AppScreen) = tool !in exportOnly
 
 @Composable
-internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen): (AppScreen) -> Unit {
+internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
     val context = LocalContext.current
     val host = context as? Activity
     val isPremium by billingManager.isPremium.collectAsState()
     val prefs = remember(context) {
         context.getSharedPreferences("aps_ad_rotation", Context.MODE_PRIVATE)
     }
-    var requested by remember { mutableStateOf<AppScreen?>(null) }
     var offerPending by rememberSaveable { mutableStateOf(false) }
     var showProDialog by rememberSaveable { mutableStateOf(false) }
     var continueWithAd by remember { mutableStateOf(false) }
@@ -83,30 +47,6 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
     val eligible by billingManager.adsEligible.collectAsState()
     val canPrompt = eligible && !isPremium && !showProDialog
 
-    // Wait briefly for the document picker to release focus. A stale request
-    // must not follow the user to a different tool or wait for a download.
-    LaunchedEffect(requested, screen, isPremium) {
-        if (requested == null) return@LaunchedEffect
-        if (requested == screen && host != null && canPrompt && !offerPending) {
-            withTimeoutOrNull(500L) {
-                while (!host.hasWindowFocus()) delay(16L)
-                if (!AdManager.canOffer(host)) {
-                    AdManager.preload(host)
-                    return@withTimeoutOrNull
-                }
-                val shown = prefs.getInt("direct", 0)
-                if (shown >= 3) {
-                    prefs.edit().putInt("direct", 0).apply()
-                    offerPending = true
-                } else {
-                    AdManager.presentInterstitial(host) {
-                        prefs.edit().putInt("direct", shown + 1).apply()
-                    }
-                }
-            }
-        }
-        requested = null
-    }
     LaunchedEffect(isPremium, eligible) {
         if (isPremium || !eligible) {
             consumeOffer()
@@ -149,12 +89,25 @@ internal fun rememberToolBreak(billingManager: BillingManager, screen: AppScreen
             onDismissRequest = { showProDialog = false }
         )
     }
-    return remember { { destination: AppScreen ->
-        if (!offerPending && !showProDialog && !continueWithAd && !AdManager.busy) {
-            requested = destination
+    // Evaluate synchronously at the tool-to-dashboard boundary. Never queue
+    // an ad to appear later over a dashboard the user is already interacting with.
+    return exit@{
+        if (host == null || !host.hasWindowFocus() || !canPrompt ||
+            offerPending || continueWithAd || AdManager.busy || AdManager.previewOffer) return@exit
+        if (!AdManager.canOffer(host)) {
+            AdManager.preload(host)
+            return@exit
         }
-        Unit
-    } }
+        val shown = prefs.getInt("direct", 0)
+        if (shown >= 3) {
+            prefs.edit().putInt("direct", 0).apply()
+            offerPending = true
+        } else {
+            AdManager.presentInterstitial(host) {
+                prefs.edit().putInt("direct", shown + 1).apply()
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

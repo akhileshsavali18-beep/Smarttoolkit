@@ -25,7 +25,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PdfMergeScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var inputs by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
@@ -48,7 +47,6 @@ fun PdfMergeScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) { PdfEditUtils.merge(context, selected, output) }
                     savedOutput = output
                     message = "Merged PDF saved successfully."
-                    onToolFinished()
                 } catch (e: Exception) {
                     message = "Could not merge PDFs. Check file access, passwords and storage."
                 } finally { busy = false }

@@ -1,9 +1,7 @@
 package com.aistudio.smarttoolkit.tyvz.ui
 
 import com.aistudio.smarttoolkit.tyvz.ads.AdManager
-import com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished
 import com.aistudio.smarttoolkit.tyvz.ads.rememberToolBreak
-import com.aistudio.smarttoolkit.tyvz.ads.showOnReturn
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -108,8 +106,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     }
 
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.SPLASH) }
-    val toolBreak = rememberToolBreak(billingManager, currentScreen)
-    var finishedThisVisit by rememberSaveable { mutableStateOf(false) }
+    val onToolExit = rememberToolBreak(billingManager)
     val saveableStateHolder = rememberSaveableStateHolder()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -123,7 +120,6 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     val openTool: (AppScreen) -> Unit = { tool ->
         if (currentScreen == AppScreen.DASHBOARD) {
             clearInput()
-            finishedThisVisit = false
             if (!billingManager.isPremium.value) AdManager.preload(context)
             currentScreen = tool
             AppAnalytics.logToolOpened(context, tool.name)
@@ -133,9 +129,8 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     val backToDashboard: () -> Unit = {
         if (currentScreen != AppScreen.DASHBOARD && currentScreen != AppScreen.SPLASH) {
             clearInput()
-            val tool = currentScreen
             currentScreen = AppScreen.DASHBOARD
-            if (!finishedThisVisit && showOnReturn(tool)) toolBreak(AppScreen.DASHBOARD)
+            onToolExit()
         }
     }
     BackHandler(
@@ -163,16 +158,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
         ) { screen ->
             saveableStateHolder.SaveableStateProvider(screen.name) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen provides screen,
-                    com.aistudio.smarttoolkit.tyvz.ui.screens.LocalResultState provides
-                        remember(screen) { com.aistudio.smarttoolkit.tyvz.ui.screens.ResultState() },
-                    LocalToolFinished provides {
-                        // Ignore late exports from an outgoing screen.
-                        if (currentScreen == screen && !finishedThisVisit) {
-                            finishedThisVisit = true
-                            toolBreak(screen)
-                        }
-                    }
+                    com.aistudio.smarttoolkit.tyvz.ui.components.LocalToolScreen provides screen
                 ) {
                 when (screen) {
                 AppScreen.SPLASH -> SplashScreen(

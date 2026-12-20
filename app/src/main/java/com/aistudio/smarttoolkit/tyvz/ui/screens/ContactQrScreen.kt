@@ -34,7 +34,6 @@ private fun contactEscape(value: String): String = value.replace("\\", "\\\\").r
 @Composable
 fun ContactQrScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -48,7 +47,7 @@ fun ContactQrScreen(onBack: () -> Unit) {
     val valid = name.isNotBlank()
     val save = rememberGallerySave(bitmap, "PNG", 100, busy,
         setBusy = { busy = it }, setMessage = { message = it },
-        onSaved = onToolFinished, onUri = { savedPng = it })
+        onUri = { savedPng = it })
     Scaffold(topBar = {
         CenterAlignedTopAppBar(title = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolHeaderTitle("Contact QR Generator") },
             navigationIcon = { IconButton(modifier = Modifier.size(48.dp), onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },

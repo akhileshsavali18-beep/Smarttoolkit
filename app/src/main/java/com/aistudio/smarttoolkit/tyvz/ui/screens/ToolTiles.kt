@@ -135,9 +135,9 @@ internal fun ToolShelf(
         val columns = toolColumns(maxWidth)
         val cellWidth = (maxWidth - ToolGap * (columns - 1)) / columns
         val now = if (recentTimes != null) recentClock() else 0L
-        // Measure all six recent labels, including off-screen cards, before laying out the row.
+        // Measure every label in this shelf, including items outside the viewport.
         // Use the same rounded padding as ToolTile so wraps match even on fractional densities.
-        val labelHeight = if (recentTimes != null) {
+        val labelHeight = run {
             val measurer = rememberTextMeasurer()
             val style = toolLabelStyle()
             val titleColor = MaterialTheme.colorScheme.onSurface
@@ -152,7 +152,7 @@ internal fun ToolShelf(
                 } ?: 0
                 tallest.toDp()
             }
-        } else null
+        }
         // Recently Used is intentionally anchored by position when the opened tool moves to the front.
         val screenKey: (ToolDefinition) -> Any = { it.screen.name }
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(ToolGap)) {

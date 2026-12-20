@@ -31,7 +31,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ImageEditorScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var original by remember { mutableStateOf<Bitmap?>(null) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
@@ -77,7 +76,7 @@ fun ImageEditorScreen(title: String, onBack: () -> Unit) {
     }
     val saveImage = rememberGallerySave(
         preview, format, quality.toInt(), busy,
-        setBusy = { busy = it }, setMessage = { message = it }, onSaved = onToolFinished
+        setBusy = { busy = it }, setMessage = { message = it }
     )
     Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = "Back", resetLabel = "Reset", title = title, busy = busy, onBack = onBack, onReset = { original = null; preview = null; format = "PNG"; quality = 90f; x = "0"; y = "0"; width = ""; height = ""; message = "" }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),

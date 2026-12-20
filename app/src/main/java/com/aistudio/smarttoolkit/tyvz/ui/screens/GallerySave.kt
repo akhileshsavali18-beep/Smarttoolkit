@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun rememberGallerySave(
     preview: Bitmap?, format: String, quality: Int, busy: Boolean,
-    setBusy: (Boolean) -> Unit, setMessage: (String) -> Unit, onSaved: () -> Unit,
+    setBusy: (Boolean) -> Unit, setMessage: (String) -> Unit,
     onUri: (Uri) -> Unit = {}
 ): () -> Unit {
     val context = LocalContext.current
@@ -59,7 +59,6 @@ internal fun rememberGallerySave(
                 val saved = if (destination == null) "Saved to Gallery · Pictures/APSTools" else "Image saved"
                 setMessage(saved)
                 android.widget.Toast.makeText(context, saved, android.widget.Toast.LENGTH_SHORT).show()
-                onSaved()
             } else {
                 setMessage("Could not save the image. Check available storage and try again.")
             }

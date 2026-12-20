@@ -23,7 +23,6 @@ import kotlinx.coroutines.*
 @Composable
 fun PdfWatermarkScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var label by remember { mutableStateOf("CONFIDENTIAL") }
@@ -53,7 +52,6 @@ fun PdfWatermarkScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) { PdfEditUtils.watermark(context, source, output, words, fontSize, alpha, rotation, color) }
                     savedOutput = output
                     message = "Watermarked PDF saved."
-                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Could not add watermark. Check PDF access, password and storage." }
                 finally { busy = false }

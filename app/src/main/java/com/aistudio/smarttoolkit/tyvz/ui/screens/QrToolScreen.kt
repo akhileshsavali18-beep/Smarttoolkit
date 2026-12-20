@@ -102,7 +102,6 @@ fun QrToolScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Generate, 1: Scan
@@ -321,7 +320,7 @@ fun QrToolScreen(
                                         val bmp = qrBitmap ?: return@Button
                                         HapticUtils.performClick(context)
                                         val fileName = "APS_QR_${System.currentTimeMillis()}.png"
-                                        val saved = ImageUtils.saveBitmapToGallery(
+                                        ImageUtils.saveBitmapToGallery(
                                             context = context,
                                             bitmap = bmp,
                                             displayName = fileName,
@@ -329,7 +328,6 @@ fun QrToolScreen(
                                             quality = 100,
                                             showToast = true
                                         )
-                                        if (saved != null) onToolFinished()
                                     },
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier

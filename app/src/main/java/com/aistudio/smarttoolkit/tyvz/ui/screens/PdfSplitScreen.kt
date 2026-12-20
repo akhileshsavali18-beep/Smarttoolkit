@@ -28,7 +28,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PdfSplitScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var count by remember { mutableStateOf(0) }
@@ -76,7 +75,6 @@ fun PdfSplitScreen(onBack: () -> Unit) {
                         folderName
                     }
                     message = "Saved $completed PDF files in $savedFolder."
-                    onToolFinished()
                 } catch (e: Exception) { message = "Split stopped. $completed completed files were saved." }
                 finally { busy = false }
             }

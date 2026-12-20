@@ -25,7 +25,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var sources by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
@@ -59,7 +58,6 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
                 }
                 sources = images
                 metadata = info
-                if (viewer && info.isNotEmpty()) onToolFinished()
                 preview = if (merger || watermarkTool) null else images.firstOrNull()
                 message = ""
             } catch (e: Exception) { message = e.message ?: "Unable to open image" }
@@ -70,7 +68,7 @@ fun AdvancedImageScreen(title: String, onBack: () -> Unit) {
     val multiple = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { load(it) }
     val saveImage = rememberGallerySave(
         preview, "PNG", 100, busy,
-        setBusy = { busy = it }, setMessage = { message = it }, onSaved = onToolFinished
+        setBusy = { busy = it }, setMessage = { message = it }
     )
     Scaffold(topBar = { com.aistudio.smarttoolkit.tyvz.ui.components.ToolResetHeader(backLabel = "Back", resetLabel = "Reset", title = title, busy = busy, onBack = onBack, onReset = { reset() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),

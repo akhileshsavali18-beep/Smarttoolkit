@@ -37,7 +37,6 @@ private fun parseReorderPages(value: String, count: Int): List<Int>? {
 @Composable
 fun PdfReorderScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var count by remember { mutableStateOf(0) }
@@ -70,7 +69,6 @@ fun PdfReorderScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) { PdfEditUtils.reorder(context, source, output, chosen) }
                     savedOutput = output
                     message = "Saved ${chosen.size} reordered pages."
-                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Reordering failed. Check file access and storage." }
                 finally { busy = false }

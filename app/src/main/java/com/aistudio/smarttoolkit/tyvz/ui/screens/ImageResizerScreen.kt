@@ -88,7 +88,6 @@ fun ImageResizerScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
 
     var originalBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -434,7 +433,6 @@ fun ImageResizerScreen(
                                 if (widthInput != requestedWidth || heightInput != requestedHeight) return@launch
                                 resizedBitmap = scaled
                                 savedFile = file
-                                onToolFinished()
                             } catch (_: OutOfMemoryError) {
                                 Toast.makeText(context, "Not enough memory. Use smaller dimensions.", Toast.LENGTH_LONG).show()
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {

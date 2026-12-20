@@ -37,7 +37,6 @@ private fun parseRotatePages(value: String, count: Int): List<Int>? {
 @Composable
 fun PdfRotateScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val onToolFinished = com.aistudio.smarttoolkit.tyvz.ads.LocalToolFinished.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf<Uri?>(null) }
     var count by remember { mutableStateOf(0) }
@@ -71,7 +70,6 @@ fun PdfRotateScreen(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) { PdfEditUtils.rotate(context, source, output, chosen, angle) }
                     savedOutput = output
                     message = "Rotated ${chosen.size} pages and saved PDF."
-                    onToolFinished()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message = "Rotation failed. Check file access and storage." }
                 finally { busy = false }
