@@ -1218,9 +1218,6 @@ fun DashboardScreen(
             .statusBarsPadding(),
         topBar = {
             Column(Modifier.fillMaxWidth()) {
-                if (!homeSearchOpen) {
-                    StickyBannerAd(isPremium = isPremium, modifier = Modifier.testTag("sticky_banner_ad"))
-                }
                 if (!homeSearchOpen && !(activeTab == NavTab.HOME && navigation.homePage == HomePage.RECENT)) TopAppBar(
                     modifier = Modifier.fillMaxWidth(),
                     title = {
@@ -1281,6 +1278,7 @@ fun DashboardScreen(
         },
         bottomBar = { if (!homeSearchOpen) {
             Column(modifier = Modifier.fillMaxWidth()) {
+                StickyBannerAd(isPremium = isPremium, modifier = Modifier.testTag("sticky_banner_ad"))
                 // Compact outline navigation, without a selected background pill.
                 val darkNav = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 val navBackground = MaterialTheme.colorScheme.background
