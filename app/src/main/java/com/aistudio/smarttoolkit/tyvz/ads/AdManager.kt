@@ -1,5 +1,6 @@
 package com.aistudio.smarttoolkit.tyvz.ads
 
+import com.aistudio.smarttoolkit.tyvz.config.RemoteSettings
 import android.app.Activity
 import android.content.Context
 import android.os.SystemClock
@@ -63,7 +64,7 @@ object AdManager {
         !BillingManager.getInstance(context.applicationContext).isPremium.value
 
     private fun canShow(activity: Activity) = !activity.isFinishing && !activity.isDestroyed &&
-        activity.hasWindowFocus() && allowed(activity)
+        activity.hasWindowFocus() && RemoteSettings.state.value.fullScreenAds && allowed(activity)
 
     fun initialize(context: Context) {
         if (!allowed(context) || initializing || ready) return
@@ -90,7 +91,7 @@ object AdManager {
     }
 
     internal fun preload(context: Context) {
-        if (!ready || loading || !allowed(context)) return
+        if (!RemoteSettings.state.value.fullScreenAds || !ready || loading || !allowed(context)) return
         if (interstitial != null && SystemClock.elapsedRealtime() - loadedAt < 55 * 60_000L) return
         interstitial = null
         available = false
@@ -133,7 +134,7 @@ object AdManager {
 
     // Never queue an ad for later if it is missing at the navigation break.
     internal fun canOffer(context: Context): Boolean {
-        if (!ready || busy || !allowed(context)) return false
+        if (!RemoteSettings.state.value.fullScreenAds || !ready || busy || !allowed(context)) return false
         val now = SystemClock.elapsedRealtime()
         if (cooldownSeconds() > 0L) return false
         return interstitial != null && now - loadedAt < 55 * 60_000L
@@ -189,7 +190,7 @@ object AdManager {
 
 @Composable
 fun StickyBannerAd(isPremium: Boolean, modifier: Modifier = Modifier) {
-    if (isPremium) return
+    if (isPremium || !RemoteSettings.state.collectAsState().value.bannerAds) return
     val billing = BillingManager.getInstance(LocalContext.current.applicationContext)
     val eligible by billing.adsEligible.collectAsState()
     if (!eligible) return

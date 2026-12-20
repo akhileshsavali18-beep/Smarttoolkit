@@ -1,5 +1,6 @@
 package com.aistudio.smarttoolkit.tyvz.ads
 
+import com.aistudio.smarttoolkit.tyvz.config.RemoteSettings
 import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.background
@@ -51,7 +52,8 @@ internal fun rememberToolBreak(billingManager: BillingManager): () -> Unit {
         offerPending = false
         AdManager.previewOffer = false
     }
-    val eligible by billingManager.adsEligible.collectAsState()
+    val billingEligible by billingManager.adsEligible.collectAsState()
+    val eligible = RemoteSettings.state.collectAsState().value.fullScreenAds && billingEligible
     val canPrompt = eligible && !isPremium && !showProDialog
 
     LaunchedEffect(isPremium, eligible) {

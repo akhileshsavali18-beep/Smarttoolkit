@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
 
+    if (BuildConfig.DEBUG) com.aistudio.smarttoolkit.tyvz.config.RemoteSettings.refresh(applicationContext)
     setContent {
       ApsToolsTheme {
         ApsToolsApp()

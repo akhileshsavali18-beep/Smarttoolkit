@@ -1,5 +1,6 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
+import com.aistudio.smarttoolkit.tyvz.config.RemoteSettings
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -297,6 +298,7 @@ fun DashboardScreen(
 ) {
     val context = LocalContext.current
     val isPremium by billingManager.isPremium.collectAsState()
+    val remote by RemoteSettings.state.collectAsState()
     val preferencesManager = remember { AppPreferencesManager.getInstance(context) }
     val favoriteScreens by preferencesManager.favoriteTools.collectAsState()
     val recentScreenNames by preferencesManager.recentTools.collectAsState()
@@ -362,8 +364,8 @@ fun DashboardScreen(
         }
     }
 
-    LaunchedEffect(isActive, activeTab) {
-        if (isActive && (!checkedOnLaunch || activeTab == NavTab.PROFILE)) checkForUpdate()
+    LaunchedEffect(isActive, activeTab, remote.autoCheckPreview) {
+        if (isActive && remote.autoCheckPreview && (!checkedOnLaunch || activeTab == NavTab.PROFILE)) checkForUpdate()
     }
 
     val savedHistory by preferencesManager.history.collectAsState()
@@ -1153,8 +1155,17 @@ fun DashboardScreen(
 
     // Version 1 keeps all tool implementations in the source but exposes only the selected six categories.
     // Future categories remain compiled and can be re-enabled by changing this visibility set.
-    val visibleTools = remember(allTools) {
+    val catalog = remember(allTools) {
         allTools.filter { it.category in V1_VISIBLE_CATEGORIES && it.screen !in V1_HIDDEN_SCREENS }
+    }
+    val visibleTools = remember(catalog, remote) {
+        catalog.filterNot { it.category.name in remote.disabledCategories || it.screen.name in remote.disabledTools }
+            .takeIf { it.size >= 4 } ?: catalog
+    }
+    val openAvailable: (AppScreen) -> Unit = { screen ->
+        if (!RemoteSettings.state.value.maintenance && visibleTools.any { it.screen == screen }) {
+            onNavigateToTool(screen)
+        } else Toast.makeText(context, "Tool temporarily unavailable.", Toast.LENGTH_SHORT).show()
     }
 
     // Resolve recent tool definitions
@@ -1327,7 +1338,11 @@ fun DashboardScreen(
                 .padding(innerPadding)
         ) {
             Column(Modifier.fillMaxSize()) {
-                if (!homeSearchOpen && !isPremium && activeTab != NavTab.HOME && activeTab != NavTab.PROFILE) {
+                if (remote.maintenance) {
+                    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+                        Text("Tools are temporarily under maintenance. Saved results remain available.", modifier = Modifier.padding(12.dp))
+                    }
+                } else if (remote.proBanners && !homeSearchOpen && !isPremium && activeTab != NavTab.HOME && activeTab != NavTab.PROFILE) {
                     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable { showProDialog = true },
                         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE7A3), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(16.dp)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1358,13 +1373,13 @@ fun DashboardScreen(
                                     HapticUtils.performClick(context)
                                     preferencesManager.toggleFavorite(screenName)
                                 },
-                                onNavigateToTool = onNavigateToTool,
+                                onNavigateToTool = openAvailable,
                                 onViewFavourites = { navigation = navigation.select(NavTab.FAVOURITES) },
                                 onExploreCategories = { navigation = navigation.openCategory(it) }
                             )
 
                             NavTab.CATEGORIES -> CategoriesTabContent(
-                                selectedCategoryFilter = navigation.category,
+                                selectedCategoryFilter = navigation.category.takeIf { cat -> visibleTools.any { it.category == cat } } ?: ToolCategory.ALL,
                                 onCategoryFilterChange = { navigation = navigation.openCategory(it) },
                                 allTools = visibleTools,
                                 favoriteScreens = favoriteScreens,
@@ -1372,7 +1387,7 @@ fun DashboardScreen(
                                     HapticUtils.performClick(context)
                                     preferencesManager.toggleFavorite(screenName)
                                 },
-                                onNavigateToTool = onNavigateToTool
+                                onNavigateToTool = openAvailable
                             )
 
                             NavTab.FAVOURITES -> FavoritesTabContent(
@@ -1381,11 +1396,11 @@ fun DashboardScreen(
                                     HapticUtils.performClick(context)
                                     preferencesManager.toggleFavorite(screenName)
                                 },
-                                onNavigateToTool = onNavigateToTool,
+                                onNavigateToTool = openAvailable,
                                 onBrowseTools = { navigation = navigation.openCategory(ToolCategory.ALL) }
                             )
 
-                            NavTab.HISTORY -> ToolHistoryTab(visibleTools, preferencesManager, onNavigateToTool)
+                            NavTab.HISTORY -> ToolHistoryTab(catalog, preferencesManager, openAvailable)
 
                             NavTab.PROFILE -> ProfileTabContent(
                                 listState = rememberLazyListState(),
@@ -1452,14 +1467,18 @@ private fun HomeTabContent(
     if (confirmSearchClear) ConfirmAction("Clear recent searches?", "Saved results and recently used tools will stay.", { confirmSearchClear = false }) {
         saveSearches(arrayListOf())
     }
-    var quickIds by remember { mutableStateOf(quickPrefs.getString("tools", null)?.split(",")?.distinct()?.filter { id -> allTools.any { it.screen.name == id } }?.takeIf { it.size == 4 } ?: defaultQuick) }
+    var quickIds by remember(allTools) {
+        val available = allTools.map { it.screen.name }
+        val saved = quickPrefs.getString("tools", null)?.split(",").orEmpty()
+        mutableStateOf((saved + defaultQuick + available).distinct().filter { it in available }.take(4))
+    }
     var editingQuick by remember { mutableStateOf(false) }
     if (editingQuick) {
-        QuickAccessEditor(allTools, quickIds, onCancel = { editingQuick = false }) { ids ->
+        androidx.compose.runtime.key(allTools) { QuickAccessEditor(allTools, quickIds, onCancel = { editingQuick = false }) { ids ->
             quickIds = ids
             quickPrefs.edit().putString("tools", ids.joinToString(",")).apply()
             editingQuick = false
-        }
+        } }
     }
     // Keep the Home rows alive while showing Search or Recently Used.
     val favourites = allTools.filter { it.screen.name in favoriteScreens }
@@ -1618,8 +1637,8 @@ private fun CategoriesTabContent(
 ) {
     val context = LocalContext.current
     // All Categories occupies slot zero in the filter row.
-    val categories = remember {
-        ToolCategory.values().filter { it != ToolCategory.ALL && it in V1_VISIBLE_CATEGORIES }
+    val categories = remember(allTools) {
+        ToolCategory.values().filter { cat -> cat != ToolCategory.ALL && allTools.any { it.category == cat } }
     }
     val listState = rememberLazyListState()
     val filterRow = rememberLazyListState(initialFirstVisibleItemIndex = categories.indexOf(selectedCategoryFilter) + 1)
@@ -1874,17 +1893,28 @@ private fun ProfileTabContent(
     var feedbackSent by remember { mutableStateOf(false) }
     val appVersion = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "unknown" }
     val privacyOptionsRequired by ConsentManager.privacyOptionsRequired.collectAsState()
+    val settingsFlags by RemoteSettings.state.collectAsState()
     LazyColumn(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         state = listState,
         modifier = Modifier.fillMaxSize()
     ) {
+        if (BuildConfig.DEBUG) item(key = "remote_config") {
+            val status by RemoteSettings.connection.collectAsState()
+            Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Preview settings", fontWeight = FontWeight.Bold)
+                    Text("$status • Revision ${settingsFlags.revision}", fontSize = 13.sp)
+                    TextButton(onClick = { RemoteSettings.refresh(context.applicationContext) }) { Text("Refresh configuration") }
+                }
+            }
+        }
         if (BuildConfig.DEBUG && !isPremium) {
             item(key = "admob_tests") { AdMobTestPanel() }
         }
         if (BuildConfig.DEBUG) item(key = "pro_preview") { MembershipPreview() }
-        if (!isPremium) item { ProBanner(member, onOpenPro) }
+        if (settingsFlags.proBanners && !isPremium) item { ProBanner(member, onOpenPro) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -2048,7 +2078,7 @@ private fun SettingsActionRow(
 @Composable
 private fun HomeProCard(isPremium: Boolean, onOpen: () -> Unit) {
     val member by BillingManager.getInstance(LocalContext.current).membership.collectAsState()
-    if (isPremium == member.active) ProBanner(member, onOpen)
+    if ((isPremium || RemoteSettings.state.collectAsState().value.proBanners) && isPremium == member.active) ProBanner(member, onOpen)
 }
 
 @Composable
