@@ -28,7 +28,7 @@
   function clearReport() {
     reportRequest++;
     for (const id of ["totalUsers","activeUsers","newUsers","toolUses","appOpens","mostUsedTool","lastVersion"]) setCard(id,"—");
-    for (const id of ["analyticsReport","userReport","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
+    for (const id of ["plansReport","analyticsReport","userReport","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
   }
   function setAuthed(authed) {
     if (!authed) {
@@ -200,11 +200,12 @@
       ? [new Date($("fromDate").value + "T00:00:00+05:30"), new Date(new Date($("toDate").value + "T00:00:00+05:30").getTime() + 86400000)]
       : rangeBounds(state.range);
 
-    let users, events;
+    let users, events, plans;
     try {
-      [users, events] = await Promise.all([
+      [users, events, plans] = await Promise.all([
       runQuery("preview_analytics_users", null, null, "last_seen"),
-      runQuery("preview_analytics_events", from, to)
+      runQuery("preview_analytics_events", from, to),
+      runQuery("preview_plan_status",null,null,"reported_at").catch(()=>null)
       ]);
     } catch (error) {
       if (request === reportRequest) setCard("reportNote",source + " unavailable. " + error.message);
@@ -219,6 +220,7 @@
       events.map(e => e.install_id || e.user_id || e.uid).filter(Boolean)
     );
     renderUsers(users,activeIds,newUsers,from,to,limited);
+    renderPlans(users,activeIds,plans || [],plans===null);
     const toolEvents = events.filter(e => ["tool_opened", "tool_used", "tool_action"].includes(e.event_name || e.type));
     renderAnalytics(toolEvents.filter(e=>(e.event_name || e.type)==="tool_opened"),from,to,events.length>=500);
     const appOpens = events.filter(e => ["app_open", "app_opens", "app_opened"].includes(e.event_name || e.type));
@@ -477,15 +479,50 @@
     filterRows();
   }
 
+  function renderPlans(users, activeIds, plans, failed) {
+    const root = $("plansReport");
+    if (!root) return;
+    const index = new Map(plans.map(p=>[p.name.split("/").pop(),p]));
+    const tiers = ["Free","PRO","Unknown"];
+    const rows = users.map((u,i)=>{
+      const entry = index.get(u.install_id);
+      const date = entry?.reported_at;
+      const valid = date instanceof Date && Number.isFinite(+date);
+      const tier = valid && tiers.includes(entry.tier) ? entry.tier : "Unknown";
+      return {number:i+1, tier, active:activeIds.has(u.install_id),
+        reported:valid ? timeFmt.format(date)+" IST" : "No report",
+        version:u.app_version || "Unknown"};
+    });
+    const cards = tiers.map(tier=>{
+      const items = rows.filter(r=>r.tier===tier);
+      return '<div><small>'+tier+'</small><b>'+items.length+'</b><small>'+items.filter(r=>r.active).length+' active</small></div>';
+    }).join("");
+    root.innerHTML = '<div class="summary">'+cards+'</div>'+
+      '<p>Latest status reported by each installation. Dates filter activity only. These reports do not verify purchases or grant PRO.</p>'+
+      (failed?'<p role="alert">Plan data unavailable. Refresh to retry.</p>':
+        '<p>Unknown means no confirmed status was shared. It is excluded from Free and PRO.</p>')+
+      (plans.length>=500?'<p>Only the latest 500 plan reports are included.</p>':'')+
+      '<article><h2>Installation status</h2><label>Show <select id="planFilter"><option>All</option><option>Free</option><option>PRO</option><option>Unknown</option></select></label><div id="planRows"></div></article>';
+    function filter() {
+      const value = $("planFilter").value;
+      $("planRows").innerHTML = rows.filter(r=>!value||value==="All"||r.tier===value).map(r=>
+        '<div class="row"><b>Install '+r.number+' · '+r.tier+(r.active?' · Active':'')+'</b><small>App '+escapeHtml(r.version)+'<br>Plan status · '+escapeHtml(r.reported)+'</small></div>').join("") || '<p>No matching installations.</p>';
+    }
+    $("planFilter").addEventListener("change",filter);
+    filter();
+  }
+
   function displayTab() {
+    const plans = window.location.hash === "#plans" && !!$("plansReport");
+    if ($("plansReport")) $("plansReport").hidden = !plans;
     const users = window.location.hash === "#users";
     const analytics = window.location.hash === "#analytics" && !!$("analyticsReport");
     if ($("analyticsReport")) $("analyticsReport").hidden = !analytics;
-    $("title").textContent = analytics ? "Analytics" : users ? "Users" : "Dashboard";
-    $("overview").hidden = users || analytics;
+    $("title").textContent = plans ? "Free & PRO" : analytics ? "Analytics" : users ? "Users" : "Dashboard";
+    $("overview").hidden = users || analytics || plans;
     $("userReport").hidden = !users;
     document.querySelectorAll("nav a[data-tab]").forEach(a=>{
-      const selected = a.dataset.tab === (analytics ? "analytics" : users ? "users" : "dashboard");
+      const selected = a.dataset.tab === (plans ? "plans" : analytics ? "analytics" : users ? "users" : "dashboard");
       a.classList.toggle("on",selected);
       if (selected) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
