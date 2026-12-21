@@ -1170,6 +1170,32 @@ fun DashboardScreen(
             .takeIf { it.size >= 4 } ?: catalog
     }
     val catalogUid = if (BuildConfig.DEBUG) PreviewReports.uid.collectAsState().value else ""
+    var promoFlags by remember(catalogUid) { mutableStateOf(mapOf<String, Boolean>()) }
+    var promoStatus by remember(catalogUid) {
+        mutableStateOf(if (catalogUid.isEmpty()) "App settings" else "Checking…")
+    }
+    if (BuildConfig.DEBUG && catalogUid.isNotEmpty()) {
+        androidx.compose.runtime.DisposableEffect(catalogUid) {
+            var active = true
+            val registration = com.google.firebase.firestore.FirebaseFirestore.getInstance("default")
+                .collection("preview_controls").document("banners")
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { doc, error ->
+                    if (!active || catalogUid != PreviewReports.uid.value) return@addSnapshotListener
+                    val keys = listOf("home", "tabs", "settings")
+                    val valid = doc != null && error == null && keys.all { doc.get(it) is Boolean }
+                    promoFlags = if (valid) keys.associateWith { doc?.getBoolean(it) == true } else emptyMap()
+                    promoStatus = when {
+                        error != null || doc == null -> "Unavailable • using app settings"
+                        doc.metadata.isFromCache && !doc.exists() -> "Waiting for server"
+                        !doc.exists() -> "App defaults"
+                        !valid -> "Invalid settings"
+                        doc.metadata.isFromCache -> "Cached"
+                        else -> "Synced"
+                    }
+                }
+            onDispose { active = false; registration.remove() }
+        }
+    }
     var hiddenIds by remember(catalogUid) { mutableStateOf(emptySet<String>()) }
     var catalogSource by remember(catalogUid) {
         mutableStateOf(if (catalogUid.isEmpty()) "App settings" else "Checking…")
@@ -1381,7 +1407,7 @@ fun DashboardScreen(
                     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
                         Text("Tools are temporarily under maintenance. Saved results remain available.", modifier = Modifier.padding(12.dp))
                     }
-                } else if (remote.proBanners && !homeSearchOpen && !isPremium && activeTab != NavTab.HOME && activeTab != NavTab.PROFILE) {
+                } else if (remote.proBanners && promoFlags["tabs"] != false && !homeSearchOpen && !isPremium && activeTab != NavTab.HOME && activeTab != NavTab.PROFILE) {
                     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable { showProDialog = true },
                         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE7A3), contentColor = Color(0xFF422800)), shape = RoundedCornerShape(16.dp)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1400,6 +1426,7 @@ fun DashboardScreen(
                     tabStates.SaveableStateProvider(navigation.stateKey) {
                         when (activeTab) {
                             NavTab.HOME -> HomeTabContent(
+                                allowHomePromo = promoFlags["home"] != false,
                                 page = navigation.homePage,
                                 onPageChange = { navigation = navigation.copy(homePage = it) },
                                 allTools = visibleTools,
@@ -1442,6 +1469,8 @@ fun DashboardScreen(
                             NavTab.HISTORY -> ToolHistoryTab(visibleTools, preferencesManager, openAvailable)
 
                             NavTab.PROFILE -> ProfileTabContent(
+                                allowSettingsPromo = promoFlags["settings"] != false,
+                                bannerStatus = "PRO banners • $promoStatus",
                                 catalogStatus = "Tools ${visibleTools.size}/${catalog.size} • $visibilityStatus",
                                 listState = rememberLazyListState(),
                                 isPremium = isPremium,
@@ -1481,6 +1510,7 @@ fun DashboardScreen(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun HomeTabContent(
+    allowHomePromo: Boolean,
     page: HomePage,
     onPageChange: (HomePage) -> Unit,
     allTools: List<ToolDefinition>,
@@ -1616,7 +1646,7 @@ private fun HomeTabContent(
                 }
             }
         }
-        item(key = "pro") {
+        if (isPremium || allowHomePromo) item(key = "pro") {
             HomeProCard(isPremium = isPremium, onOpen = onOpenPro)
         }
         item(key = "featured") {
@@ -1917,6 +1947,8 @@ private fun FavoritesTabContent(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun ProfileTabContent(
+    allowSettingsPromo: Boolean,
+    bannerStatus: String,
     catalogStatus: String,
     listState: LazyListState,
     isPremium: Boolean,
@@ -1955,6 +1987,7 @@ private fun ProfileTabContent(
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                     Text(previewCheckStatus, fontSize = 13.sp)
                     Text(catalogStatus, fontSize = 13.sp)
+                    Text(bannerStatus, fontSize = 13.sp)
                     if (!settingsFlags.autoCheckPreview) {
                         Text("Use Check for Updates below to look for a new preview.", fontSize = 13.sp)
                     }
@@ -2014,7 +2047,7 @@ private fun ProfileTabContent(
             item(key = "admob_tests") { AdMobTestPanel() }
         }
         if (BuildConfig.DEBUG) item(key = "pro_preview") { MembershipPreview() }
-        if (settingsFlags.proBanners && !isPremium) item { ProBanner(member, onOpenPro) }
+        if (settingsFlags.proBanners && allowSettingsPromo && !isPremium) item { ProBanner(member, onOpenPro) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
