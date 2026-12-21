@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>APS TOOLS Admin</title>
   <link rel="stylesheet" href="styles.css?v=1632">
+<style>
+nav{gap:0}nav a{flex:1;min-width:0;max-width:135px;text-decoration:none}nav a small{font-size:clamp(9px,2.6vw,11px)}
+#morePage a,.shortcut{display:block;background:white;border:1px solid #d7e3f7;padding:14px;border-radius:12px;color:#145aca;font-weight:650;text-decoration:none;margin:10px 0}
+#morePage small,.shortcut small{display:block;color:#516380;font-weight:400;margin-top:4px}
+#userPage{margin-top:16px}#userPage .row{flex-wrap:wrap;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
   <header>
@@ -30,7 +36,7 @@
   </section>
 
   <main id="dashboardView" hidden>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+    <div id="sourceBar" style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
       <label>Report source <select id="reportSource" style="font:inherit;padding:10px;border:1px solid #cad8ee;border-radius:10px;background:white;color:#173665">
         <option value="live">Production</option><option value="preview">Preview</option>
       </select></label>
@@ -38,7 +44,7 @@
     </div>
     <div id="reportNote" aria-live="polite" style="margin-bottom:12px;color:#475779"></div>
     <div class="top">
-      <div><h1>Dashboard</h1><small id="rangeLabel">Today</small></div>
+      <div><h1 id="pageTitle">Dashboard</h1><small id="rangeLabel">Today</small></div>
       <div class="filters">
         <button data-range="today" class="selected">Today</button>
         <button data-range="yesterday">Yesterday</button>
@@ -55,6 +61,14 @@
       <button id="applyCustom" class="primary">Apply</button>
     </div>
 
+    <section hidden id="morePage"><p>Preview controls and reports</p>
+      <a href="preview/?v=1693#tools">Tools &amp; Categories<small>Show or hide tools on approved Preview devices</small></a>
+      <a href="preview/?v=1693#ads">Test ads</a>
+      <a href="preview/?v=1693#plans">Free &amp; PRO</a>
+      <a href="preview/?v=1693#subscriptions">Subscriptions</a>
+      <a href="preview/?v=1693#analytics">Trending tools &amp; analytics</a>
+    </section>
+    <a class="shortcut" id="manageTools" href="preview/?v=1693#tools">Manage tools →<small>Preview only · Turn tools and categories on or off</small></a>
     <section class="cards">
       <div><small>Total Installs</small><b id="totalUsers">—</b></div>
       <div><small>Active Installs</small><b id="activeUsers">—</b></div>
@@ -64,6 +78,8 @@
       <div><small>Most Used Tool</small><b id="mostUsedTool">—</b></div>
     </section>
 
+    <article id="userPage" hidden><h2>Recent installs</h2><div id="installRows"></div></article>
+    <a class="shortcut" hidden id="detailLink"></a>
     <section class="grid">
       <article><h2>Tool Analytics</h2><div id="toolAnalytics"><p>No tool analytics data yet.</p></div></article>
       <article><h2>Category Analytics</h2><div id="categoryAnalytics"><p>No category analytics data yet.</p></div></article>
@@ -80,13 +96,14 @@
   </main>
 
   <nav style="display:none">
-    <a class="on" data-tab="Dashboard">⌂<small>Dashboard</small></a>
-    <a data-tab="Users">♙<small>Users</small></a>
-    <a data-tab="Analytics">◈<small>Analytics</small></a>
-    <a data-tab="Ads">◉<small>Ads</small></a>
-    <a data-tab="More">☰<small>More</small></a>
+    <a href="#dashboard" data-tab="dashboard">⌂<small>Dashboard</small></a>
+    <a href="#users" data-tab="users">♙<small>Users</small></a>
+    <a href="#analytics" data-tab="analytics">◈<small>Analytics</small></a>
+    <a href="preview/?v=1693#ads">◉<small>Ads</small></a>
+    <a href="preview/?v=1693#tools">▦<small>Tools</small></a>
+    <a href="#more" data-tab="more">☰<small>More</small></a>
   </nav>
 
-  <script src="app.js?v=1634" defer></script>
+  <script src="app.js?v=1693" defer></script>
 </body>
 </html>
