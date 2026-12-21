@@ -12,3 +12,9 @@ nav button[aria-current]{background:#e7efff;color:#124cb6}
 #output p{font-size:14px;line-height:1.6}
 #output a{display:block;padding:14px 0;color:#1a55bb}
 @media(max-width:600px){header{padding:0 12px}.header-right small{display:none}.cards b{font-size:19px}.cards>div{padding:14px}.filters button{font-size:13px;flex:1 1 29%;padding:10px 5px}input{min-width:0}}
+
+.source{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px;background:white;border:1px solid #dce3ed;border-radius:16px;margin:8px 0 16px}
+.source label{font-size:13px;color:#405478;font-weight:600}
+.source select,.source button{color:#124cb6;border:0;background:#edf3ff;padding:10px;border-radius:10px;font:inherit}
+.source button{cursor:pointer;font-size:14px;font-weight:650}
+.login-card>small{display:block;margin-top:14px;color:#526482}

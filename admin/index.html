@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>APS TOOLS Admin</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=163">
 </head>
 <body>
   <header>
@@ -18,8 +18,8 @@
   <section id="loginView" class="login-view">
     <div class="login-card">
       <div class="brand-mark">APS</div>
-      <h1>Admin Login</h1>
-      <p>Authorized APS TOOLS administrators only.</p>
+      <small>A28 Technologies · Console 16.3</small><h1>Admin Login</h1>
+      <p>Use your APS Tools administrator account.</p>
       <form id="loginForm">
         <label>Email<input id="email" type="email" autocomplete="username" required></label>
         <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
@@ -30,6 +30,7 @@
   </section>
 
   <main id="dashboardView" hidden>
+    <div class="source"><label>Report source <select id="reportSource"><option value="live">Production</option><option value="preview">Preview</option></select></label><button id="refreshReport">Refresh</button></div>
     <div class="top">
       <div><h1 id="heading">Dashboard</h1><small id="rangeLabel">Today</small></div>
       <div class="filters">
@@ -55,5 +56,5 @@
     <button data-tab="Dashboard">Overview</button><button data-tab="Users">Installs</button>
     <button data-tab="Analytics">Tools</button><button data-tab="Ads">Ads</button><button data-tab="More">More</button>
   </nav>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=163" defer></script>
 </body></html>

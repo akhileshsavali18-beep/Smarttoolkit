@@ -30,6 +30,7 @@
       report = null;
       tab = "Dashboard";
       state.range = "today";
+      $("reportSource").value = "live";
       $("rangeLabel").textContent = "Today";
       $("customRange").hidden = true;
       document.querySelectorAll(".filters button").forEach(b => b.classList.toggle("selected", b.dataset.range === "today"));
@@ -37,6 +38,7 @@
       $("password").value = "";
     }
     $("loginView").hidden = authed;
+    if (authed) $("loginStatus").textContent = "";
     $("dashboardView").hidden = !authed;
     $("signOutBtn").hidden = !authed;
     $("adminEmail").textContent = state.email || "";
@@ -79,10 +81,12 @@
   async function getAdminDoc() {
     if (!state.idToken || !state.uid) throw new Error("Not signed in");
     const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/admins/${encodeURIComponent(state.uid)}`;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${state.idToken}` } });
-    if (res.status === 404) return null;
+    const res = await fetch(url, { cache: "no-store", headers: { Authorization: `Bearer ${state.idToken}` } });
+    if (res.status === 404) throw new Error("Admin record not found (404). Check the Firebase project and account UID.");
+    if (res.status === 403) throw new Error("Firestore denied access (403). Check the admin account and rules.");
+    if (res.status === 401) throw new Error("Session expired. Sign in again.");
+    if (!res.ok) throw new Error("Unable to check admin access (" + res.status + "). Please retry.");
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.error?.message || "Admin check failed");
     return data;
   }
 
@@ -222,7 +226,7 @@
       const cards=[[report.clipped?"Loaded installs":"All installs",users.length],["Active installs",active.size],["New installs",recent.length],["App opens",opens.length],["Tool opens",tools.length],["Tool actions",actions.length]];
       out.innerHTML=`<section class="cards">${cards.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join("")}</section><section class="grid">`+group("Most opened",top.slice(0,5))+group("Recent activity",events.slice(0,10).map(e=>[e.tool_name||"App",`${e.action||e.event_name} · ${e.timestamp.toLocaleString()}`]))+"</section>";
     }else if(tab==="Users"){
-      out.innerHTML=`<article class="hero"><h2>${active.size} active installations</h2><p>${recent.length} new in this period · ${users.length} loaded. Reinstalls can count separately.</p></article><section class="grid">`+group("New installs by version",counts(recent,"app_version"))+group("New installs by Android version",counts(recent,"android_version"))+"</section>";
+      out.innerHTML=`<article class="hero"><h2>${active.size} active installations</h2><p>${recent.length} new in this period · ${users.length} loaded. Reinstalls can count separately.</p></article><section class="grid">`+group("New installs by version",counts(recent,"app_version"))+group("New installs by Android API level",counts(recent,"android_version"))+"</section>";
     }else{
       out.innerHTML='<section class="grid">'+group("Opens by tool",top)+group("Opens by category",counts(tools,"category"))+group("Actions by tool",counts(actions,"tool_name"))+group("Actions",counts(actions,"action"))+"</section>";
     }
@@ -234,7 +238,8 @@
     const [from,to]=state.range==="custom"?[new Date($("fromDate").value+"T00:00:00"),new Date($("toDate").value+"T00:00:00")]:rangeBounds(state.range);
     if(state.range==="custom")to.setDate(to.getDate()+1);
     try{
-      const [users,events]=await Promise.all([runQuery("analytics_users",null,null,"last_seen"),runQuery("analytics_events",from,to)]);
+      const prefix = $("reportSource").value === "preview" ? "preview_" : "";
+      const [users,events]=await Promise.all([runQuery(prefix+"analytics_users",null,null,"last_seen"),runQuery(prefix+"analytics_events",from,to)]);
       if(request!==generation)return;
       const clipped=users.length>500||events.length>500;
       report={clipped,users:users.slice(0,500),events:events.slice(0,500),from,to};
@@ -248,6 +253,18 @@
     }
   }
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw();window.scrollTo(0,0)});
+  function refreshReport() {
+    if (!state.idToken || $("dashboardView").hidden) return;
+    if (state.range === "custom") return $("applyCustom").click();
+    loadDashboard();
+  }
+  $("reportSource").addEventListener("change", () => {
+    generation++;
+    report = null;
+    draw();
+    refreshReport();
+  });
+  $("refreshReport").addEventListener("click",refreshReport);
   async function bootstrap() {
     if (!state.idToken) {
       setAuthed(false);
@@ -279,7 +296,7 @@
       $("password").value="";
       const admin = await getAdminDoc();
       const active = admin?.fields?.active?.booleanValue === true;
-      if (!admin || !active) throw new Error("Login succeeded, but this account is not an authorized admin.");
+      if (!admin || !active) throw new Error("The admin record is inactive or missing its active flag.");
       setAuthed(true);
       await loadDashboard();
     } catch (err) {
@@ -316,5 +333,6 @@
   });
 
   setAuthed(false);
-  bootstrap();
+  $("loginBtn").disabled=true;
+  bootstrap().finally(()=>{ $("loginBtn").disabled=false; });
 })();
