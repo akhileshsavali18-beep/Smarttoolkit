@@ -82,10 +82,24 @@ object PreviewReports {
     private var application: Context? = null
     private var planGeneration = 0
 
+    private val details = MutableStateFlow(false)
+    val shareDetails = details.asStateFlow()
+
+    fun enableDetails(ctx: Context, enabled: Boolean) {
+        if (!BuildConfig.DEBUG || !sharing.value) return
+        prefs(ctx).edit().putBoolean("share_details", enabled).apply()
+        details.value = enabled
+        reportPlan()
+    }
+
     fun enablePlan(ctx: Context, enabled: Boolean) {
         if (!BuildConfig.DEBUG) return
         if (enabled && !prefs(ctx).getBoolean("enabled", false)) return
         prefs(ctx).edit().putBoolean("share_plan", enabled).apply()
+        if (!enabled) {
+            details.value = false
+            prefs(ctx).edit().remove("share_details").apply()
+        }
         planGeneration++
         sharing.value = enabled
         planMessage.value = if (enabled) "Waiting for preview sync" else "Off"
@@ -112,8 +126,23 @@ object PreviewReports {
                 planMessage.value = "Preview identity unavailable"
                 return
             }
+            val fields = mutableMapOf<String, Any>("tier" to tier, "reported_at" to FieldValue.serverTimestamp())
+            if (details.value && prefs(ctx).getBoolean("share_details", false)) {
+                val member = billing.membership.value
+                fields["state"] = when {
+                    tier == "Unknown" && member.state !in setOf(MemberState.PENDING, MemberState.HOLD) -> "UNKNOWN"
+                    else -> member.state.name
+                }
+                fields["term"] = member.plan?.takeIf { it == "monthly" || it == "yearly" } ?: "unknown"
+                fields["renewal"] = when (member.renews) {
+                    true -> "on"
+                    false -> "off"
+                    null -> "unknown"
+                }
+                member.until?.takeIf { it > 0L }?.let { fields["expires_ms"] = it }
+            }
             FirebaseFirestore.getInstance("default").collection("preview_plan_status").document(id)
-                .set(mapOf("tier" to tier, "reported_at" to FieldValue.serverTimestamp()))
+                .set(fields)
                 .addOnCompleteListener { task ->
                     if (request != planGeneration) return@addOnCompleteListener
                     val error = (task.exception as? FirebaseFirestoreException)?.code?.name ?: "UNKNOWN"
@@ -140,6 +169,7 @@ object PreviewReports {
             message.value == "Connecting…" || message.value == "Checking access…") return
         application = ctx.applicationContext
         sharing.value = prefs(ctx).getBoolean("share_plan", false)
+        details.value = sharing.value && prefs(ctx).getBoolean("share_details", false)
         val session = ++generation
         try {
             val auth = FirebaseAuth.getInstance()
