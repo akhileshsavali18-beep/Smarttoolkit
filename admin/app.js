@@ -18,12 +18,24 @@
   const $ = (id) => document.getElementById(id);
 
   function setStatus(message, error = false) {
-    const el = $("status");
+    const el = $($("dashboardView").hidden ? "loginStatus" : "status");
     el.textContent = message || "";
     el.className = error ? "status error" : "status";
   }
 
   function setAuthed(authed) {
+    document.querySelector("nav").hidden=!authed;
+    if (!authed) {
+      generation++;
+      report = null;
+      tab = "Dashboard";
+      state.range = "today";
+      $("rangeLabel").textContent = "Today";
+      $("customRange").hidden = true;
+      document.querySelectorAll(".filters button").forEach(b => b.classList.toggle("selected", b.dataset.range === "today"));
+      $("output").replaceChildren();
+      $("password").value = "";
+    }
     $("loginView").hidden = authed;
     $("dashboardView").hidden = !authed;
     $("signOutBtn").hidden = !authed;
@@ -95,7 +107,7 @@
     const structuredQuery = {
       from: [{ collectionId }],
       orderBy: [{ field: { fieldPath: orderField }, direction: "DESCENDING" }],
-      limit: 500
+      limit: 501
     };
 
     if (from && to) {
@@ -166,70 +178,76 @@
     })[key] || "Today";
   }
 
-  function setCard(id, value) {
-    const el = $(id);
-    if (el) el.textContent = value;
-  }
-
-  function renderList(id, rows, emptyText) {
-    const box = $(id);
-    if (!rows.length) {
-      box.innerHTML = `<p>${emptyText}</p>`;
-      return;
-    }
-    box.innerHTML = rows.slice(0, 10).map(r => {
-      const when = r.timestamp instanceof Date ? r.timestamp.toLocaleString() : "—";
-      return `<div class="row"><b>${escapeHtml(r.tool_name || r.tool || r.event || "Event")}</b><small>${escapeHtml(r.category || r.action || "")} • ${escapeHtml(when)}</small></div>`;
-    }).join("");
-  }
-
   function escapeHtml(s) {
     return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   }
 
-  async function loadDashboard() {
-    setStatus("Loading analytics…");
-    const [from, to] = state.range === "custom"
-      ? [new Date($("fromDate").value + "T00:00:00"), new Date(new Date($("toDate").value + "T00:00:00").getTime() + 86400000)]
-      : rangeBounds(state.range);
 
-    const [users, events] = await Promise.all([
-      runQuery("analytics_users", null, null, "last_seen").catch(() => []),
-      runQuery("analytics_events", from, to).catch(() => [])
-    ]);
-
-    const newUsers = users.filter(u => u.created_at instanceof Date && u.created_at >= from && u.created_at < to).length;
-    const activeIds = new Set(
-      events.filter(e => ["app_open", "app_opens", "app_opened"].includes(e.event_name)).map(e => e.user_id || e.uid).filter(Boolean)
-    );
-    const toolEvents = events.filter(e => ["tool_opened", "tool_used", "tool_action"].includes(e.event_name || e.type));
-    const appOpens = events.filter(e => ["app_open", "app_opens", "app_opened"].includes(e.event_name || e.type));
-    const counts = {};
-    for (const e of toolEvents) {
-      const name = e.tool_name || e.tool || "Unknown tool";
-      counts[name] = (counts[name] || 0) + 1;
+  let generation=0, tab="Dashboard", report=null;
+  function counts(items,key){
+    const map=new Map();
+    for(const item of items){
+      const label=String(item[key] || "Unknown");
+      map.set(label,(map.get(label)||0)+1);
     }
-    const topTools = Object.entries(counts).sort((a,b) => b[1]-a[1]);
-    const top = topTools[0]?.[0] || "—";
-
-    setCard("totalUsers", users.length || "0");
-    setCard("activeUsers", activeIds.size || "0");
-    setCard("newUsers", newUsers || "0");
-    setCard("toolUses", toolEvents.length || "0");
-    setCard("appOpens", appOpens.length || "0");
-    setCard("mostUsedTool", top);
-
-    renderList("toolAnalytics", topTools.map(([name, count]) => ({ tool_name: name, action: `${count} uses` })), "No tool analytics data yet.");
-    const cat = {};
-    for (const e of toolEvents) {
-      const name = e.category || "Uncategorized";
-      cat[name] = (cat[name] || 0) + 1;
-    }
-    renderList("categoryAnalytics", Object.entries(cat).sort((a,b) => b[1]-a[1]).map(([name, count]) => ({ tool_name: name, action: `${count} uses` })), "No category analytics data yet.");
-    renderList("recentActivity", events, "No activity data yet.");
-    setStatus(`Updated • ${dateLabel(state.range)}`);
+    return Array.from(map).sort((a,b)=>b[1]-a[1]);
   }
-
+  function draw(){
+    $("heading").textContent=tab==="Users"?"Installations":tab==="Analytics"?"Tool analytics":tab;
+    document.querySelectorAll("nav button").forEach(b=>{
+      if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+    });
+    const out=$("output");
+    out.replaceChildren();
+    if(tab==="More"){
+      out.innerHTML=`<article><h2>Admin shortcuts</h2><a href="https://console.firebase.google.com/project/aps-tools/config/env/firebase">Preview settings ↗</a><a href="https://play.google.com/console/">Google Play downloads ↗</a><p>These services require their own sign-in. This dashboard is read-only.</p></article>`;
+      return;
+    }
+    if(tab==="Ads"){
+      out.innerHTML=`<article><h2>AdMob reports</h2><p>The app activity feed does not include verified impressions or earnings.</p><a href="https://admob.google.com/">Open AdMob ↗</a></article>`;
+      return;
+    }
+    if(!report)return;
+    const {users,events,from,to}=report;
+    const opens=events.filter(e=>e.event_name==="app_open");
+    const tools=events.filter(e=>e.event_name==="tool_opened");
+    const actions=events.filter(e=>e.event_name==="tool_action");
+    const active=new Set(events.map(e=>e.install_id).filter(Boolean));
+    const recent=users.filter(u=>u.created_at>=from && u.created_at<to);
+    const top=counts(tools,"tool_name");
+    function group(name,rows){
+      return `<article><h2>${name}</h2>`+(rows.length?rows.map(([key,v])=>`<div class="row"><b>${escapeHtml(key)}</b><small>${escapeHtml(v)}</small></div>`).join(""):"<p>No records for this period.</p>")+"</article>";
+    }
+    if(tab==="Dashboard"){
+      const cards=[[report.clipped?"Loaded installs":"All installs",users.length],["Active installs",active.size],["New installs",recent.length],["App opens",opens.length],["Tool opens",tools.length],["Tool actions",actions.length]];
+      out.innerHTML=`<section class="cards">${cards.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join("")}</section><section class="grid">`+group("Most opened",top.slice(0,5))+group("Recent activity",events.slice(0,10).map(e=>[e.tool_name||"App",`${e.action||e.event_name} · ${e.timestamp.toLocaleString()}`]))+"</section>";
+    }else if(tab==="Users"){
+      out.innerHTML=`<article class="hero"><h2>${active.size} active installations</h2><p>${recent.length} new in this period · ${users.length} loaded. Reinstalls can count separately.</p></article><section class="grid">`+group("New installs by version",counts(recent,"app_version"))+group("New installs by Android version",counts(recent,"android_version"))+"</section>";
+    }else{
+      out.innerHTML='<section class="grid">'+group("Opens by tool",top)+group("Opens by category",counts(tools,"category"))+group("Actions by tool",counts(actions,"tool_name"))+group("Actions",counts(actions,"action"))+"</section>";
+    }
+  }
+  async function loadDashboard(){
+    const request=++generation;
+    report=null;draw();
+    setStatus("Loading analytics…");
+    const [from,to]=state.range==="custom"?[new Date($("fromDate").value+"T00:00:00"),new Date($("toDate").value+"T00:00:00")]:rangeBounds(state.range);
+    if(state.range==="custom")to.setDate(to.getDate()+1);
+    try{
+      const [users,events]=await Promise.all([runQuery("analytics_users",null,null,"last_seen"),runQuery("analytics_events",from,to)]);
+      if(request!==generation)return;
+      const clipped=users.length>500||events.length>500;
+      report={clipped,users:users.slice(0,500),events:events.slice(0,500),from,to};
+      draw();
+      if(clipped){
+        setStatus("Partial report · latest 500 per collection only. Counts may be incomplete.",true);
+      }else setStatus("Updated · "+dateLabel(state.range));
+    }catch(err){
+      if(request!==generation)return;
+      report=null;draw();setStatus("Analytics unavailable. Check permissions or connection and retry.",true);
+    }
+  }
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw();window.scrollTo(0,0)});
   async function bootstrap() {
     if (!state.idToken) {
       setAuthed(false);
@@ -238,7 +256,7 @@
     try {
       const admin = await getAdminDoc();
       const fields = admin?.fields || {};
-      const active = fields.active?.booleanValue !== false;
+      const active = fields.active?.booleanValue === true;
       if (!admin || !active) throw new Error("This account is not authorized as an APS TOOLS admin.");
       setAuthed(true);
       await loadDashboard();
@@ -258,8 +276,9 @@
     setStatus("Signing in…");
     try {
       await signIn(email, password);
+      $("password").value="";
       const admin = await getAdminDoc();
-      const active = admin?.fields?.active?.booleanValue !== false;
+      const active = admin?.fields?.active?.booleanValue === true;
       if (!admin || !active) throw new Error("Login succeeded, but this account is not an authorized admin.");
       setAuthed(true);
       await loadDashboard();
@@ -284,7 +303,7 @@
       btn.classList.add("selected");
       state.range = btn.dataset.range;
       $("rangeLabel").textContent = dateLabel(state.range);
-      if (state.range === "custom") $("customRange").hidden = false;
+      if (state.range === "custom") { generation++;report=null;draw();setStatus("Select dates and apply.");$("customRange").hidden=false; }
       else { $("customRange").hidden = true; loadDashboard().catch(err => setStatus(err.message, true)); }
     });
   });
@@ -296,15 +315,6 @@
     loadDashboard().catch(err => setStatus(err.message, true));
   });
 
-  // Bottom navigation is intentionally UI-first. Future pages can reuse the same authenticated session.
-  document.querySelectorAll("nav a[data-tab]").forEach(a => {
-    a.addEventListener("click", () => {
-      document.querySelectorAll("nav a").forEach(x => x.classList.remove("on"));
-      a.classList.add("on");
-      setStatus(`${a.dataset.tab} section ready for the next analytics modules.`);
-    });
-  });
-
-  setAuthed(!!state.idToken);
+  setAuthed(false);
   bootstrap();
 })();

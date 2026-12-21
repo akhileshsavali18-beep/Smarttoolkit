@@ -25,13 +25,13 @@
         <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
         <button id="loginBtn" class="primary" type="submit">Sign in</button>
       </form>
-      <div id="status" class="status" aria-live="polite"></div>
+      <div id="loginStatus" class="status" aria-live="polite"></div>
     </div>
   </section>
 
   <main id="dashboardView" hidden>
     <div class="top">
-      <div><h1>Dashboard</h1><small id="rangeLabel">Today</small></div>
+      <div><h1 id="heading">Dashboard</h1><small id="rangeLabel">Today</small></div>
       <div class="filters">
         <button data-range="today" class="selected">Today</button>
         <button data-range="yesterday">Yesterday</button>
@@ -48,38 +48,12 @@
       <button id="applyCustom" class="primary">Apply</button>
     </div>
 
-    <section class="cards">
-      <div><small>Total Users</small><b id="totalUsers">—</b></div>
-      <div><small>Active Users</small><b id="activeUsers">—</b></div>
-      <div><small>New Users</small><b id="newUsers">—</b></div>
-      <div><small>Tool Uses</small><b id="toolUses">—</b></div>
-      <div><small>App Opens</small><b id="appOpens">—</b></div>
-      <div><small>Most Used Tool</small><b id="mostUsedTool">—</b></div>
-    </section>
-
-    <section class="grid">
-      <article><h2>Tool Analytics</h2><div id="toolAnalytics"><p>No tool analytics data yet.</p></div></article>
-      <article><h2>Category Analytics</h2><div id="categoryAnalytics"><p>No category analytics data yet.</p></div></article>
-      <article><h2>Recent Activity</h2><div id="recentActivity"><p>No activity data yet.</p></div></article>
-      <article>
-        <h2>App Health</h2>
-        <p>Errors / Crashes —</p>
-        <p>Current Version <b>2.7</b></p>
-        <p>Analytics <b>Firebase</b></p>
-      </article>
-    </section>
-
-    <div id="status" class="status" aria-live="polite"></div>
+    <div id="status" class="status" role="status"></div>
+    <section id="output"></section>
   </main>
-
-  <nav>
-    <a class="on" data-tab="Dashboard">⌂<small>Dashboard</small></a>
-    <a data-tab="Users">♙<small>Users</small></a>
-    <a data-tab="Analytics">◈<small>Analytics</small></a>
-    <a data-tab="Ads">◉<small>Ads</small></a>
-    <a data-tab="More">☰<small>More</small></a>
+  <nav hidden aria-label="Reports">
+    <button data-tab="Dashboard">Overview</button><button data-tab="Users">Installs</button>
+    <button data-tab="Analytics">Tools</button><button data-tab="Ads">Ads</button><button data-tab="More">More</button>
   </nav>
-
   <script src="app.js" defer></script>
-</body>
-</html>
+</body></html>
