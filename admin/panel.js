@@ -106,6 +106,7 @@
   function syncAds() { return Promise.all(groupsToSync.map(group=>group.load())); }
   function setAuthed(authed) {
     adminAuthorized = authed;
+    if (!authed) clearDownloads(); else if (onDownloads()) loadDownloads();
     if (!authed) clearUpdates(); else if (onUpdates()) loadUpdates();
     if (!authed) resetFeedback();
     else if (onFeedback()) loadFeedback();
@@ -418,7 +419,7 @@
     if (state.range==="custom") { clearReport(); setStatus(""); }
     else loadDashboard();
   });
-    $("refreshReport")?.addEventListener("click",()=>onUpdates()?loadUpdates():onFeedback()?loadFeedback():onTools()?syncCatalog():onAds()?syncAds():loadDashboard());
+    $("refreshReport")?.addEventListener("click",()=>onDownloads()?loadDownloads():onUpdates()?loadUpdates():onFeedback()?loadFeedback():onTools()?syncCatalog():onAds()?syncAds():loadDashboard());
   $("applyCustom").addEventListener("click", () => {
     const from = $("fromDate").value, to = $("toDate").value;
     if (!from || !to || from > to) { setStatus("Select a valid custom date range.", true); return; }
@@ -1006,7 +1007,7 @@
       const match=/^APS-Preview-([0-9]+)\.apk$/.exec(asset.name);
       const code=match && Number(match[1]);
       if (!Number.isSafeInteger(code) || code<=0 || asset.state!=="uploaded" || !(asset.size>0)) return [];
-      return [{code,size:asset.size,time:new Date(asset.created_at)}];
+      return [{code,downloads:asset.download_count,size:asset.size,time:new Date(asset.created_at)}];
     });
     if (!builds.length) throw Error();
     return builds.sort((a,b)=>b.code-a.code)[0];
@@ -1028,16 +1029,39 @@
     $("deviceInfo").textContent=phone?(phone.app_version||"Unknown version")+" · "+stamp(phone.last_seen):"Open the app with Preview reports enabled.";
     $("buildCompare").textContent=!code || !build?"Comparison unavailable":code===build.code?"Last report matches the latest build":code<build.code?"Newer build available since the last report":"Last report is newer than the published build";
   }
+  const onDownloads = ()=>location.hash==="#downloads" && !!$("downloadsPanel");
+  let downloadSeq=0;
+  function clearDownloads(){
+    ++downloadSeq;
+    for(const id of ["apkCount","apkSource","shareCount","shareInfo"]) setCard(id,"");
+  }
+  async function loadDownloads(){
+    if(!adminAuthorized || !state.idToken || !onDownloads()) return;
+    clearDownloads();
+    const seq=downloadSeq;
+    setCard("apkCount","Checking…");
+    publishedBuild().then(build=>{
+      if(seq!==downloadSeq) return;
+      const count=build.downloads;
+      setCard("apkCount",Number.isSafeInteger(count) && count>=0 ? count.toLocaleString("en-IN") : "Unavailable");
+      setCard("apkSource","Build "+build.code+" · Current APK only");
+    }).catch(()=>{
+      if(seq!==downloadSeq) return;
+      setCard("apkCount","Unavailable");
+      setCard("apkSource","Could not verify GitHub downloads. Tap Refresh.");
+    });
+  }
   function displayTab() {
     const pages = new Map([["dashboard","overview"],["users","userReport"],["analytics","analyticsReport"],["ads","adsPanel"],["tools","toolsPanel"],["more","morePanel"],["plans","plansReport"],["subscriptions","subscriptionsReport"]]);
+    if ($("downloadsPanel")) pages.set("downloads","downloadsPanel");
     if ($("updatesPanel")) pages.set("updates","updatesPanel");
     if ($("feedbackPanel")) pages.set("feedback","feedbackPanel");
     const hash = location.hash.slice(1);
     const tab = pages.has(hash) ? hash : "dashboard";
     for (const [key,id] of pages) $(id).hidden = tab!==key;
-    const sub = tab==="plans" || tab==="subscriptions" || onFeedback() || onUpdates();
-    const controlsOnly = onTools() || onAds() || onFeedback() || onUpdates() || tab==="more";
-    const titles = {dashboard:"Dashboard",users:"Users",analytics:"Analytics",ads:"Ads",tools:"Tools",more:"More",plans:"Free & PRO",subscriptions:"Subscriptions",feedback:"Feedback",updates:"App Updates"};
+    const sub = tab==="plans" || tab==="subscriptions" || onFeedback() || onUpdates() || onDownloads();
+    const controlsOnly = onTools() || onAds() || onFeedback() || onUpdates() || onDownloads() || tab==="more";
+    const titles = {dashboard:"Dashboard",users:"Users",analytics:"Analytics",ads:"Ads",tools:"Tools",more:"More",plans:"Free & PRO",subscriptions:"Subscriptions",feedback:"Feedback",updates:"App Updates",downloads:"Downloads"};
     $("title").textContent = titles[tab];
     $("returnMore").hidden = !sub;
     $("previewTag").hidden = !sub && !onTools() && !onAds();
@@ -1050,6 +1074,7 @@
       sourceSelect.value=source;
       if (adminAuthorized) loadDashboard();
     }
+    if (onDownloads()) loadDownloads(); else clearDownloads();
     if (onUpdates()) loadUpdates(); else clearUpdates();
     if (onFeedback()) loadFeedback(); else resetFeedback();
     if (onTools()) syncCatalog(); else clearCatalog();
