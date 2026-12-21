@@ -61,6 +61,17 @@ nav{gap:0}nav a small{font-size:clamp(9px,2.65vw,11px)}
 #adsPanel p{font-size:14px;line-height:1.5;color:#425779}
 #adsPanel button:disabled{opacity:.5}
 [hidden]{display:none!important}
+#toolsPanel{max-width:680px;margin:12px auto;line-height:1.45}
+#toolsList details div{padding:10px 0;border-top:1px solid #eef2fa;font-size:15px}
+#toolsPanel p{font-size:14px;color:#475779}
+#toolsPanel label{display:flex;align-items:center;gap:12px;padding:12px 0;margin:0;cursor:pointer}
+#toolsPanel input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:#1668df;flex-shrink:0}
+#toolsPanel details{border-top:1px solid #dce6f6}
+#toolsPanel summary{cursor:pointer;padding:15px 0;color:#133e77;font-weight:650}
+#toolsPanel button:disabled{opacity:.55}
+#toolsPanel .muted{opacity:.55}
+#toolsPanel [hidden]{display:none!important}
+nav a small{white-space:normal;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -110,6 +121,16 @@ nav{gap:0}nav a small{font-size:clamp(9px,2.65vw,11px)}
       <button id="applyCustom" class="primary">Apply</button>
     </div>
 
+    <section id="toolsPanel" hidden>
+      <article>
+        <h2>Tools &amp; Categories</h2>
+        <p id="toolsHelp">Preview catalogue only. This list shows the tools included in the app. Visibility settings are unavailable.</p>
+        <input id="findTool" type="search" placeholder="Search tools or categories" aria-label="Search tools or categories">
+        <p id="toolsCount" aria-live="polite"></p>
+        <div id="toolsList"></div>
+        <p id="toolsMessage" role="status"></p>
+      </article>
+    </section>
     <section id="adsPanel" hidden>
       <article>
         <h2>AdMob test ads</h2>
@@ -159,8 +180,9 @@ nav{gap:0}nav a small{font-size:clamp(9px,2.65vw,11px)}
     <a href="#plans" data-tab="plans">◇<small>Free &amp; PRO</small></a>
     <a href="#subscriptions" data-tab="subscriptions">◷<small>Subs</small></a>
     <a href="#ads" data-tab="ads">▣<small>Ads</small></a>
+    <a href="#tools" data-tab="tools">▦<small>Tools</small></a>
   </nav>
 
-  <script src="app.js?v=1680" defer></script>
+  <script src="app.js?v=1690" defer></script>
 </body>
 </html>
