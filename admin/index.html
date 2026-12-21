@@ -178,6 +178,16 @@ nav a.on{color:#075eff}nav a.on[data-tab=dashboard] svg{fill:currentColor}
       </article>
     </section>
     <section id="adsPanel" hidden>
+      <article style="margin-bottom:14px">
+        <h2>PRO banners</h2>
+        <p>Show upgrade banners to Free users on approved Preview devices with Preview reports on. App settings must also allow PRO banners.</p>
+        <label>Home<input type="checkbox" id="promo-home" disabled></label>
+        <label>Categories, Favourites &amp; History<input type="checkbox" id="promo-tabs" disabled></label>
+        <label>Settings<input type="checkbox" id="promo-settings" disabled></label>
+        <button type="button" class="primary" id="savePromos" disabled>Save PRO banners</button>
+        <p id="promoMessage" role="status"></p>
+        <p>Membership status, the Remove Ads button and AdMob ads stay unchanged.</p>
+      </article>
       <article>
         <h2>AdMob test ads</h2>
         <p>For approved Preview devices with Preview reports on. Checked formats are allowed when consent, PRO status and app settings permit.</p>
@@ -214,6 +224,6 @@ nav a.on{color:#075eff}nav a.on[data-tab=dashboard] svg{fill:currentColor}
 
   <nav style="display:none"><a data-tab="dashboard" href="#dashboard"><svg aria-hidden="true"><use href="#i-dashboard"/></svg><small>Dashboard</small></a><a data-tab="users" href="#users"><svg aria-hidden="true"><use href="#i-users"/></svg><small>Users</small></a><a data-tab="analytics" href="#analytics"><svg aria-hidden="true"><use href="#i-analytics"/></svg><small>Analytics</small></a><a data-tab="ads" href="#ads"><svg aria-hidden="true"><use href="#i-ads"/></svg><small>Ads</small></a><a data-tab="tools" href="#tools"><svg aria-hidden="true"><use href="#i-tools"/></svg><small>Tools</small></a><a data-tab="more" href="#more"><svg aria-hidden="true"><use href="#i-more"/></svg><small>More</small></a></nav>
 
-  <script src="panel.js?v=1701" defer></script>
+  <script src="panel.js?v=1702" defer></script>
 </body>
 </html>
