@@ -128,6 +128,16 @@ nav a.on{color:#075eff}nav a.on[data-tab=dashboard] svg{fill:currentColor}
 #toolsPanel .catalogActions{bottom:calc(68px + env(safe-area-inset-bottom))}
 @media(max-width:365px){#overview .cards>div{padding:9px;column-gap:6px}#overview .cards svg{width:30px;height:30px;padding:5px}#overview .cards small{font-size:11.5px}}
 @media(min-width:700px){#overview .cards{grid-template-columns:repeat(3,minmax(0,1fr))}#overview .grid{grid-template-columns:1fr 1fr}main{padding:22px 18px 100px}#dateBar{max-width:440px}}
+#feedbackPanel{max-width:760px;margin:auto;overflow-wrap:anywhere}
+#feedbackPanel article{margin:12px 0}
+#feedbackPanel select{font:inherit;font-size:14px;background:white;color:#133562;padding:10px 6px;border-radius:10px;min-width:0;border:1px solid #ced9ec;min-height:44px}
+.fbFilters,.fbActions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fbActions button{margin:0;padding:10px 5px}
+#feedbackPanel small,#feedbackPanel p{font-size:13px;color:#50617a}
+#feedbackPanel .fbBody{white-space:pre-wrap;font-size:15px;color:#132c51;line-height:1.5}
+#feedbackPanel h2{font-size:15px;margin:0 0 5px}
+#feedbackPanel h2 span{float:right;color:#1662c2}
+#feedbackPanel #fbNotice{color:#104d99}
 </style>
 </head>
 <body>
@@ -156,7 +166,15 @@ nav a.on{color:#075eff}nav a.on[data-tab=dashboard] svg{fill:currentColor}
     <div id="dateBar"><select id="reportSource" aria-label="Report source"><option value="preview">Preview</option><option value="live">Production</option></select>
     <select id="period" aria-label="Date range"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7d">7 days</option><option value="30d">30 days</option><option value="month">This month</option><option value="custom">Custom</option></select></div>
     <div id="reportNote" aria-live="polite"></div>
-    <article id="morePanel" hidden><h2>Preview reports</h2><a href="#plans">Free &amp; PRO <span>›</span></a><a href="#subscriptions">Subscriptions <span>›</span></a></article>
+    <article id="morePanel" hidden><h2>Preview reports</h2><a href="#plans">Free &amp; PRO <span>›</span></a><a href="#subscriptions">Subscriptions <span>›</span></a><a href="#feedback">Feedback <span>›</span></a></article>
+    <section id="feedbackPanel" hidden>
+      <div class="fbFilters">
+        <select id="fbKind" aria-label="Report type"><option value="">All types</option><option value="bug">Bug reports</option><option value="feedback">Feedback</option></select>
+        <select id="fbState" aria-label="Report status"><option value="">All statuses</option><option value="new">New</option><option value="reviewed">Reviewed</option><option value="resolved">Resolved</option></select>
+      </div>
+      <p id="fbCount"></p><p id="fbNotice" role="status"></p>
+      <div id="fbList"></div>
+    </section>
     <div id="customRange" class="custom-range" hidden>
       <label>From <input id="fromDate" type="date"></label>
       <label>To <input id="toDate" type="date"></label>
@@ -224,6 +242,6 @@ nav a.on{color:#075eff}nav a.on[data-tab=dashboard] svg{fill:currentColor}
 
   <nav style="display:none"><a data-tab="dashboard" href="#dashboard"><svg aria-hidden="true"><use href="#i-dashboard"/></svg><small>Dashboard</small></a><a data-tab="users" href="#users"><svg aria-hidden="true"><use href="#i-users"/></svg><small>Users</small></a><a data-tab="analytics" href="#analytics"><svg aria-hidden="true"><use href="#i-analytics"/></svg><small>Analytics</small></a><a data-tab="ads" href="#ads"><svg aria-hidden="true"><use href="#i-ads"/></svg><small>Ads</small></a><a data-tab="tools" href="#tools"><svg aria-hidden="true"><use href="#i-tools"/></svg><small>Tools</small></a><a data-tab="more" href="#more"><svg aria-hidden="true"><use href="#i-more"/></svg><small>More</small></a></nav>
 
-  <script src="panel.js?v=1702" defer></script>
+  <script src="panel.js?v=1703" defer></script>
 </body>
 </html>
