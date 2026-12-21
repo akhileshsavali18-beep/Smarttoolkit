@@ -380,7 +380,7 @@
   });
 
 
-  $("refreshReport")?.addEventListener("click",()=>onAds()?syncAds():loadDashboard());
+  $("refreshReport")?.addEventListener("click",()=>onTools()?filterTools():onAds()?syncAds():loadDashboard());
   $("applyCustom").addEventListener("click", () => {
     const from = $("fromDate").value, to = $("toDate").value;
     if (!from || !to || from > to) { setStatus("Select a valid custom date range.", true); return; }
@@ -654,12 +654,106 @@
     setupSimulation();
   }
 
+  const toolRows = [["PHOTO_COMPRESSOR","Photo Compressor","IMAGE_TOOLS"],
+    ["IMAGE_RESIZER","Image Resizer","IMAGE_TOOLS"],
+    ["IMAGE_CROPPER","Image Cropper","IMAGE_TOOLS"],
+    ["IMAGE_CONVERTER","Image Converter","IMAGE_TOOLS"],
+    ["IMAGE_ROTATE","Image Rotate","IMAGE_TOOLS"],
+    ["IMAGE_FLIP","Image Flip","IMAGE_TOOLS"],
+    ["IMAGE_WATERMARK","Image Watermark","IMAGE_TOOLS"],
+    ["IMAGE_METADATA_VIEWER","Image Metadata Viewer","IMAGE_TOOLS"],
+    ["IMAGE_METADATA_REMOVER","Image Metadata Remover","IMAGE_TOOLS"],
+    ["IMAGE_MERGER","Image Merger","IMAGE_TOOLS"],
+    ["PDF_UNLOCK","PDF Unlock","PDF_TOOLS"],
+    ["PDF_PROTECT","PDF Password Protect","PDF_TOOLS"],
+    ["PDF_WATERMARK","PDF Watermark","PDF_TOOLS"],
+    ["PDF_REORDER","PDF Reorder","PDF_TOOLS"],
+    ["PDF_ROTATE","PDF Rotate","PDF_TOOLS"],
+    ["PDF_EXTRACTOR","PDF Page Extractor","PDF_TOOLS"],
+    ["PDF_COMPRESSOR","PDF Compressor","PDF_TOOLS"],
+    ["PDF_TO_IMAGE","PDF to Image","PDF_TOOLS"],
+    ["PDF_SPLITTER","PDF Splitter","PDF_TOOLS"],
+    ["PDF_MERGER","PDF Merger","PDF_TOOLS"],
+    ["IMAGE_TO_PDF","Image to PDF Converter","PDF_TOOLS"],
+    ["SCAN_HISTORY","Scan History","QR_SCANNER"],
+    ["CONTACT_QR_GENERATOR","Contact QR Generator","QR_SCANNER"],
+    ["QR_IMAGE_SCANNER","QR Scanner from Image","QR_SCANNER"],
+    ["WIFI_QR_GENERATOR","Wi-Fi QR Generator","QR_SCANNER"],
+    ["BARCODE_SCANNER","Barcode Scanner","QR_SCANNER"],
+    ["BARCODE_GENERATOR","Barcode Generator","QR_SCANNER"],
+    ["QR_CODE_TOOL","QR Code Generator & Scanner","QR_SCANNER"],
+    ["GST_CALCULATOR","GST Calculator","FINANCE_BUSINESS"],
+    ["LOAN_EMI_CALCULATOR","Loan / EMI Calculator","FINANCE_BUSINESS"],
+    ["DISCOUNT_CALCULATOR","Discount Calculator","FINANCE_BUSINESS"],
+    ["SPLIT_BILL","Bill Splitter & Tip Calculator","FINANCE_BUSINESS"],
+    ["AGE_CALCULATOR","Age Calculator","DAILY_UTILITIES"],
+    ["UNIT_CONVERTER","Unit Converter","DAILY_UTILITIES"],
+    ["TALLY_COUNTER","Digital Tally Counter","DAILY_UTILITIES"],
+    ["PERCENTAGE_CALCULATOR","Percentage Calculator","MATH_EDUCATION"],
+    ["PROFIT_LOSS_CALCULATOR","Profit & Loss Calculator","FINANCE_BUSINESS"],
+    ["CGPA_PERCENTAGE_CALCULATOR","CGPA to Percentage Calculator","MATH_EDUCATION"],
+    ["FUEL_COST_PLANNER","Fuel Cost & Mileage Planner","FINANCE_BUSINESS"],
+    ["DAY_FINDER","Day Finder","DAILY_UTILITIES"],
+    ["WORLD_CLOCK","World Clock / Timezone Difference","DAILY_UTILITIES"],
+    ["NOTES_COUNTER","Notes & Word Counter","FINANCE_BUSINESS"],
+    ["EVENT_COUNTDOWN","Event Countdown Timer","DAILY_UTILITIES"],
+    ["PRIME_FACTOR_FINDER","Prime Number & Factor Finder","MATH_EDUCATION"],
+    ["INFLATION_CALCULATOR","Inflation & Purchasing Power","FINANCE_BUSINESS"],
+    ["TIP_CALCULATOR","Simple Tip & Round-Up Calculator","FINANCE_BUSINESS"],
+    ["ASPECT_RATIO_CALCULATOR","Aspect Ratio Calculator","MATH_EDUCATION"],
+    ["MULTIPLICATION_TABLE","Multiplication Table Generator","MATH_EDUCATION"],
+    ["FACTORIAL_EVEN_ODD","Factorial & Even/Odd Checker","MATH_EDUCATION"],
+    ["LEAP_YEAR_CHECKER","Leap Year Checker","DAILY_UTILITIES"],
+    ["SLEEP_CYCLE_CALCULATOR","Sleep Cycle Calculator","DAILY_UTILITIES"]];
+  const onTools = () => window.location.hash === "#tools" && !!$("toolsPanel");
+  function filterTools() {
+    const query = $("findTool").value.trim().toLowerCase();
+    let count = 0;
+    for (const [cat,title] of categories) {
+      const section = $("section-"+cat);
+      let hits = 0;
+      for (const [id,name,group] of toolRows) {
+        if (group !== cat) continue;
+        const show = !query || [title,name].some(value=>(" "+value.toLowerCase()).includes(" "+query));
+        $("row-"+id).hidden = !show;
+        if (show) hits++;
+      }
+      section.hidden = !hits;
+      if (query) section.open = !!hits;
+      count += hits;
+    }
+    $("toolsCount").textContent = query ? count+" matches" : "51 tools · 6 categories";
+  }
+  function buildTools() {
+    for (const [cat,title] of categories) {
+      const section = document.createElement("details");
+      section.id = "section-"+cat;
+      const heading = document.createElement("summary");
+      heading.id = "heading-"+cat;
+      heading.textContent = title+" · "+toolRows.filter(r=>r[2]===cat).length;
+      section.append(heading);
+      for (const [id,name,group] of toolRows) {
+        if (group !== cat) continue;
+        const row = document.createElement("div");
+        row.id = "row-"+id;
+        row.textContent = name;
+        section.append(row);
+      }
+      $("toolsList").append(section);
+    }
+    $("findTool").addEventListener("input",filterTools);
+    filterTools();
+  }
+  if ($("toolsPanel")) buildTools();
+
   function displayTab() {
+    const tools = onTools();
+    if ($("toolsPanel")) $("toolsPanel").hidden = !tools;
     const ads = onAds();
     if ($("adsPanel")) {
       $("adsPanel").hidden = !ads;
-      for (const el of [document.querySelector(".filters"),$("reportNote"),$("rangeLabel"),$("status")]) if (el) el.hidden = ads;
-      $("customRange").hidden = ads || state.range !== "custom";
+      for (const el of [document.querySelector(".filters"),$("reportNote"),$("rangeLabel"),$("status")]) if (el) el.hidden = ads || tools;
+      $("customRange").hidden = ads || tools || state.range !== "custom";
       if (ads) syncAds();
       else resetAds();
     }
@@ -670,11 +764,11 @@
     const users = window.location.hash === "#users";
     const analytics = window.location.hash === "#analytics" && !!$("analyticsReport");
     if ($("analyticsReport")) $("analyticsReport").hidden = !analytics;
-    $("title").textContent = ads ? "Ads" : subs ? "Subscriptions" : plans ? "Free & PRO" : analytics ? "Analytics" : users ? "Users" : "Dashboard";
-    $("overview").hidden = ads || users || analytics || plans || subs;
+    $("title").textContent = tools ? "Tools" : ads ? "Ads" : subs ? "Subscriptions" : plans ? "Free & PRO" : analytics ? "Analytics" : users ? "Users" : "Dashboard";
+    $("overview").hidden = tools || ads || users || analytics || plans || subs;
     $("userReport").hidden = !users;
     document.querySelectorAll("nav a[data-tab]").forEach(a=>{
-      const selected = a.dataset.tab === (ads ? "ads" : subs ? "subscriptions" : plans ? "plans" : analytics ? "analytics" : users ? "users" : "dashboard");
+      const selected = a.dataset.tab === (tools ? "tools" : ads ? "ads" : subs ? "subscriptions" : plans ? "plans" : analytics ? "analytics" : users ? "users" : "dashboard");
       a.classList.toggle("on",selected);
       if (selected) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
