@@ -117,7 +117,9 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
             entitlementListener = null
             legacyKnown = false
             publish()
-            val uid = firebaseAuth.currentUser?.uid
+            // Anonymous debug identities belong to PreviewReports, not legacy subscribers.
+            // Keep the separate Google Play entitlement check in publish().
+            val uid = firebaseAuth.currentUser?.takeUnless { BuildConfig.DEBUG && it.isAnonymous }?.uid
             if (uid == null) {
                 legacyKnown = true
                 publish()
