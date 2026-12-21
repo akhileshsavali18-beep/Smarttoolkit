@@ -331,6 +331,41 @@ fun DashboardScreen(
     var updateProgress by remember { mutableStateOf(0) }
     val updateScope = rememberCoroutineScope()
 
+    val catalogUid = if (BuildConfig.DEBUG) PreviewReports.uid.collectAsState().value else ""
+    val reportState by PreviewReports.status.collectAsState()
+    val reportsEnabled = remember(catalogUid, reportState) {
+        BuildConfig.DEBUG && context.getSharedPreferences("aps_preview_reports", android.content.Context.MODE_PRIVATE)
+            .getBoolean("enabled", false)
+    }
+    var autoPolicy by remember(catalogUid) { mutableStateOf<Boolean?>(null) }
+    var updateSource by remember(catalogUid) { mutableStateOf("Waiting for server") }
+    if (BuildConfig.DEBUG && catalogUid.isNotEmpty()) {
+        androidx.compose.runtime.DisposableEffect(catalogUid) {
+            var active = true
+            val registration = com.google.firebase.firestore.FirebaseFirestore.getInstance("default")
+                .collection("preview_controls").document("updates")
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { doc, error ->
+                    if (!active || catalogUid != PreviewReports.uid.value) return@addSnapshotListener
+                    autoPolicy = when {
+                        error != null || doc == null || doc.metadata.isFromCache -> null
+                        !doc.exists() -> true
+                        else -> doc.get("automatic") as? Boolean
+                    }
+                    updateSource = when {
+                        error != null || doc == null -> "Admin setting unavailable"
+                        doc.metadata.isFromCache -> "Waiting for server"
+                        !doc.exists() -> "App defaults"
+                        autoPolicy == null -> "Invalid admin setting"
+                        autoPolicy == false -> "Off by admin"
+                        else -> "Allowed by admin"
+                    }
+                }
+            onDispose { active = false; registration.remove() }
+        }
+    }
+    val autoAllowed = remote.autoCheckPreview && (!reportsEnabled || autoPolicy == true)
+    val latestAutoAllowed = androidx.compose.runtime.rememberUpdatedState(autoAllowed)
+
     fun checkForUpdate(manual: Boolean = false) {
         if (!BuildConfig.DEBUG) {
             if (manual) {
@@ -346,7 +381,7 @@ fun DashboardScreen(
         updateScope.launch {
             try {
                 val result = UpdateManager.checkForUpdateResult()
-                if (!manualCheck && !RemoteSettings.state.value.autoCheckPreview) return@launch
+                if (!manualCheck && (!latestAutoAllowed.value || !RemoteSettings.state.value.autoCheckPreview)) return@launch
                 val source = if (manualCheck) "Manual" else "Automatic"
                 if (result.isFailure) {
                     previewCheckStatus = "$source check failed. Try again."
@@ -371,8 +406,8 @@ fun DashboardScreen(
         }
     }
 
-    LaunchedEffect(isActive, activeTab, remote.autoCheckPreview) {
-        if (isActive && remote.autoCheckPreview && (!checkedOnLaunch || activeTab == NavTab.PROFILE)) checkForUpdate()
+    LaunchedEffect(isActive, activeTab, autoAllowed) {
+        if (isActive && autoAllowed && (!checkedOnLaunch || activeTab == NavTab.PROFILE)) checkForUpdate()
     }
 
     val savedHistory by preferencesManager.history.collectAsState()
@@ -1169,7 +1204,6 @@ fun DashboardScreen(
         catalog.filterNot { it.category.name in remote.disabledCategories || it.screen.name in remote.disabledTools }
             .takeIf { it.size >= 4 } ?: catalog
     }
-    val catalogUid = if (BuildConfig.DEBUG) PreviewReports.uid.collectAsState().value else ""
     var promoFlags by remember(catalogUid) { mutableStateOf(mapOf<String, Boolean>()) }
     var promoStatus by remember(catalogUid) {
         mutableStateOf(if (catalogUid.isEmpty()) "App settings" else "Checking…")
@@ -1469,6 +1503,8 @@ fun DashboardScreen(
                             NavTab.HISTORY -> ToolHistoryTab(visibleTools, preferencesManager, openAvailable)
 
                             NavTab.PROFILE -> ProfileTabContent(
+                                autoAllowed = autoAllowed,
+                                policyStatus = if (!remote.autoCheckPreview) "Off by configuration" else if (reportsEnabled) updateSource else "App settings",
                                 allowSettingsPromo = promoFlags["settings"] != false,
                                 bannerStatus = "PRO banners • $promoStatus",
                                 catalogStatus = "Tools ${visibleTools.size}/${catalog.size} • $visibilityStatus",
@@ -1947,6 +1983,8 @@ private fun FavoritesTabContent(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun ProfileTabContent(
+    autoAllowed: Boolean,
+    policyStatus: String,
     allowSettingsPromo: Boolean,
     bannerStatus: String,
     catalogStatus: String,
@@ -1983,12 +2021,13 @@ private fun ProfileTabContent(
                     Text("$status • Revision ${settingsFlags.revision}", fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("Preview build ${BuildConfig.VERSION_CODE}", fontSize = 13.sp)
-                    Text(if (settingsFlags.autoCheckPreview) "Automatic update checks on" else "Manual updates only",
+                    Text(if (autoAllowed) "Automatic update checks on" else "Manual updates only",
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text("Updates • $policyStatus", fontSize = 13.sp)
                     Text(previewCheckStatus, fontSize = 13.sp)
                     Text(catalogStatus, fontSize = 13.sp)
                     Text(bannerStatus, fontSize = 13.sp)
-                    if (!settingsFlags.autoCheckPreview) {
+                    if (!autoAllowed) {
                         Text("Use Check for Updates below to look for a new preview.", fontSize = 13.sp)
                     }
                     TextButton(onClick = { RemoteSettings.refresh(context.applicationContext) }) { Text("Refresh configuration") }
