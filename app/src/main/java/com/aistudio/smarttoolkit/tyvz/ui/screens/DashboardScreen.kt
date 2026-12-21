@@ -1165,10 +1165,42 @@ fun DashboardScreen(
     val catalog = remember(allTools) {
         allTools.filter { it.category in V1_VISIBLE_CATEGORIES && it.screen !in V1_HIDDEN_SCREENS }
     }
-    val visibleTools = remember(catalog, remote) {
+    val baseTools = remember(catalog, remote) {
         catalog.filterNot { it.category.name in remote.disabledCategories || it.screen.name in remote.disabledTools }
             .takeIf { it.size >= 4 } ?: catalog
     }
+    val catalogUid = if (BuildConfig.DEBUG) PreviewReports.uid.collectAsState().value else ""
+    var hiddenIds by remember(catalogUid) { mutableStateOf(emptySet<String>()) }
+    var catalogSource by remember(catalogUid) {
+        mutableStateOf(if (catalogUid.isEmpty()) "App settings" else "Checking…")
+    }
+    if (BuildConfig.DEBUG && catalogUid.isNotEmpty()) {
+        androidx.compose.runtime.DisposableEffect(catalogUid) {
+            var active = true
+            val registration = com.google.firebase.firestore.FirebaseFirestore.getInstance("default")
+                .collection("preview_controls").document("catalog")
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { doc, error ->
+                    if (!active || PreviewReports.uid.value != catalogUid) return@addSnapshotListener
+                    val cached = doc?.metadata?.isFromCache == true
+                    val ids = (doc?.get("hidden") as? List<*>)?.filterIsInstance<String>()
+                    hiddenIds = ids.orEmpty().toSet()
+                    catalogSource = when {
+                        error != null || doc == null -> "Unavailable • using app settings"
+                        cached && !doc.exists() -> "Waiting for server"
+                        !doc.exists() -> "App defaults"
+                        ids == null -> "Invalid settings"
+                        cached -> "Saved settings"
+                        else -> "Admin settings synced"
+                    }
+                }
+            onDispose { active = false; registration.remove() }
+        }
+    }
+    val filteredTools = remember(baseTools, hiddenIds) {
+        baseTools.filterNot { it.category.name in hiddenIds || it.screen.name in hiddenIds }
+    }
+    val visibleTools = filteredTools.takeIf { it.size >= 4 } ?: baseTools
+    val visibilityStatus = if (filteredTools.size < 4) "Ignored • fewer than 4 tools" else catalogSource
     val openAvailable: (AppScreen) -> Unit = { screen ->
         if (!RemoteSettings.state.value.maintenance && visibleTools.any { it.screen == screen }) {
             onNavigateToTool(screen)
@@ -1407,9 +1439,10 @@ fun DashboardScreen(
                                 onBrowseTools = { navigation = navigation.openCategory(ToolCategory.ALL) }
                             )
 
-                            NavTab.HISTORY -> ToolHistoryTab(catalog, preferencesManager, openAvailable)
+                            NavTab.HISTORY -> ToolHistoryTab(visibleTools, preferencesManager, openAvailable)
 
                             NavTab.PROFILE -> ProfileTabContent(
+                                catalogStatus = "Tools ${visibleTools.size}/${catalog.size} • $visibilityStatus",
                                 listState = rememberLazyListState(),
                                 isPremium = isPremium,
                                 isDark = isCurrentlyDark,
@@ -1884,6 +1917,7 @@ private fun FavoritesTabContent(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun ProfileTabContent(
+    catalogStatus: String,
     listState: LazyListState,
     isPremium: Boolean,
     isDark: Boolean,
@@ -1920,6 +1954,7 @@ private fun ProfileTabContent(
                     Text(if (settingsFlags.autoCheckPreview) "Automatic update checks on" else "Manual updates only",
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                     Text(previewCheckStatus, fontSize = 13.sp)
+                    Text(catalogStatus, fontSize = 13.sp)
                     if (!settingsFlags.autoCheckPreview) {
                         Text("Use Check for Updates below to look for a new preview.", fontSize = 13.sp)
                     }
