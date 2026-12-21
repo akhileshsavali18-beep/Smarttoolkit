@@ -485,6 +485,34 @@
     FINANCE_BUSINESS:"Finance & Business", QR_SCANNER:"QR & Scanner"
   }));
 
+  function trendingTools(events, from, to, partial) {
+    const start = +from, end = Math.min(+to, Date.now());
+    const middle = start + (end-start)/2;
+    const box = body => '<article id="trendingTools"><h2>Trending tools</h2>'+body+'</article>';
+    if (partial) return box('<p>Too many events for a reliable comparison. Select a shorter range.</p>');
+    const counts = new Map();
+    for (const e of events) {
+      const t = +e.timestamp;
+      if (!(e.timestamp instanceof Date && t>=start && t<end) || !catalogue.has(e.tool_name)) continue;
+      const row = counts.get(e.tool_name) || {name:e.tool_name,early:0,late:0,devices:new Set()};
+      if (t < middle) row.early++;
+      else {
+        row.late++;
+        if (e.install_id) row.devices.add(e.install_id);
+      }
+      counts.set(row.name,row);
+    }
+    if (!counts.size) return box('<p>No recorded tool opens for this period.</p>');
+    const change = r=>r.late-r.early;
+    const rows = [...counts.values()].filter(r=>change(r)>0)
+      .sort((a,b)=>change(b)-change(a) || b.late-a.late || a.name.localeCompare(b.name)).slice(0,5);
+    const stamp = t=>new Date(t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"});
+    return box('<p>Top increases in Preview opens. The selected period is split into two equal halves at '+stamp(middle)+' IST. Repeat opens count.</p>'+
+      (rows.length ? rows.map(r=>'<div class="metric"><div><strong>'+escapeHtml(r.name)+'</strong><b>+'+change(r)+'</b></div><small>'+
+        r.early+' → '+r.late+' opens · '+r.devices.size+' active '+(r.devices.size===1?'install':'installs')+' in the second half</small></div>').join("") :
+        '<p>No tool had more opens in the second half.</p>'));
+  }
+
   function renderAnalytics(events, from, to, partial) {
     const root = $("analyticsReport");
     if (!root) return;
@@ -534,6 +562,7 @@
       '<p>Each tool opening counts once. Repeat opens on the same installation count as one active install.</p>'+
       (partial?'<p>Only the latest 500 events are included. Select a shorter period for more detail.</p>':"")+
       (events.length?"":'<p>No tools opened in this period.</p>')+
+      trendingTools(events,from,to,partial)+
       '<article><h2>Opens by category</h2>'+bars([...groups.values()].sort(rank))+'</article>'+
       '<article><details><summary>Daily opens · IST'+(last-first>=366?' · Active days only':'')+'</summary>'+bars(dates)+'</details></article>'+
       '<article><h2>Tool rankings</h2><input id="toolFilter" type="search" placeholder="Search tools or categories" aria-label="Search tools or categories">'+
