@@ -29,6 +29,7 @@
   const sourceControl = $("reportSource");
   function rememberSource() {
     sessionStorage.setItem("aps_report_source",sourceControl.value);
+    pageUrl.hash = window.location.hash;
     pageUrl.searchParams.set("source",sourceControl.value);
     history.replaceState(null,"",pageUrl.href);
   }
@@ -41,7 +42,7 @@
   function clearReport() {
     reportRequest++;
     for (const id of ["totalUsers","activeUsers","newUsers","toolUses","appOpens","mostUsedTool","lastVersion"]) setCard(id,"—");
-    for (const id of ["toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
+    for (const id of ["installRows","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
   }
   function setAuthed(authed) {
     if (!authed) {
@@ -259,6 +260,12 @@
     const topTools = Object.entries(counts).sort((a,b) => b[1]-a[1]);
     const top = topTools[0]?.[0] || "—";
 
+    if ($("installRows")) {
+      $("installRows").innerHTML = users.slice(0,20).map((u,i)=>{
+        const seen = u.last_seen instanceof Date ? u.last_seen.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST" : "—";
+        return '<div class="row"><b>Install '+(i+1)+'</b><small>Version '+escapeHtml(u.app_version || "—")+' · Last seen '+escapeHtml(seen)+'</small></div>';
+      }).join("") || "<p>No installs reported for this source.</p>";
+    }
     setCard("totalUsers", users.length || "0");
     setCard("activeUsers", activeIds.size || "0");
     setCard("newUsers", newUsers || "0");
@@ -346,14 +353,37 @@
     loadDashboard().catch(err => setStatus(err.message, true));
   });
 
-  // Bottom navigation is intentionally UI-first. Future pages can reuse the same authenticated session.
-  document.querySelectorAll("nav a[data-tab]").forEach(a => {
-    a.addEventListener("click", () => {
-      document.querySelectorAll("nav a").forEach(x => x.classList.remove("on"));
-      a.classList.add("on");
-      setStatus(`${a.dataset.tab} section ready for the next analytics modules.`);
+  function selectPage() {
+    if (!$("pageTitle")) return;
+    const titles = {dashboard:"Dashboard",users:"Users",analytics:"Analytics",more:"More"};
+    const hash = window.location.hash.slice(1);
+    const tab = Object.prototype.hasOwnProperty.call(titles,hash) ? hash : "dashboard";
+    const more = tab==="more", users = tab==="users", analytics = tab==="analytics";
+    $("pageTitle").textContent = titles[tab];
+    $("morePage").hidden = !more;
+    $("userPage").hidden = !users;
+    $("manageTools").hidden = tab!=="dashboard";
+    for (const id of ["sourceBar","rangeLabel","reportNote","status"]) $(id).hidden = more;
+    document.querySelector(".filters").hidden = more;
+    $("customRange").hidden = more || state.range!=="custom";
+    document.querySelector(".cards").hidden = more;
+    document.querySelectorAll(".cards > div").forEach((el,i)=>el.hidden=users ? i>=3 : analytics && i<3);
+    document.querySelector(".grid").hidden = users || more;
+    const detail = $("detailLink");
+    detail.hidden = sourceControl.value!=="preview" || !(users || analytics);
+    detail.href = "preview/?v=1693#"+tab;
+    detail.textContent = users ? "Full Preview user report →" : "Trending tools & detailed Preview analytics →";
+    document.querySelectorAll("nav [data-tab]").forEach(a=>{
+      const active = a.dataset.tab===tab;
+      a.classList.toggle("on",active);
+      if (active) a.setAttribute("aria-current","page");
+      else a.removeAttribute("aria-current");
     });
-  });
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange",selectPage);
+  sourceControl?.addEventListener("change",selectPage);
+  selectPage();
 
   setAuthed(false);
   $("loginBtn").disabled = true;
