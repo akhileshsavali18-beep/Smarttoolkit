@@ -138,6 +138,7 @@ nav a.on{color:#075eff}nav a.on[data-tab=dashboard] svg{fill:currentColor}
 #feedbackPanel h2{font-size:15px;margin:0 0 5px}
 #feedbackPanel h2 span{float:right;color:#1662c2}
 #feedbackPanel #fbNotice{color:#104d99}
+#updatesPanel article{margin:12px 0}#updatesPanel strong{display:block;font-size:24px;margin:6px 0}#updatesPanel p{font-size:14px;line-height:1.5;color:#52647a}#updatesPanel label{display:flex;align-items:center;gap:12px;font-weight:600;min-height:48px}#update-automatic{width:22px;height:22px;accent-color:#1262dd}#updatesPanel #buildCompare{background:#edf5ff;color:#114d9e;border-radius:12px;padding:12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -166,7 +167,19 @@ nav a.on{color:#075eff}nav a.on[data-tab=dashboard] svg{fill:currentColor}
     <div id="dateBar"><select id="reportSource" aria-label="Report source"><option value="preview">Preview</option><option value="live">Production</option></select>
     <select id="period" aria-label="Date range"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7d">7 days</option><option value="30d">30 days</option><option value="month">This month</option><option value="custom">Custom</option></select></div>
     <div id="reportNote" aria-live="polite"></div>
-    <article id="morePanel" hidden><h2>Preview reports</h2><a href="#plans">Free &amp; PRO <span>›</span></a><a href="#subscriptions">Subscriptions <span>›</span></a><a href="#feedback">Feedback <span>›</span></a></article>
+    <article id="morePanel" hidden><h2>Preview reports</h2><a href="#plans">Free &amp; PRO <span>›</span></a><a href="#subscriptions">Subscriptions <span>›</span></a><a href="#feedback">Feedback <span>›</span></a><a href="#updates">App Updates <span>›</span></a></article>
+    <section id="updatesPanel" hidden>
+      <article><h2>Published Preview</h2><strong id="latestBuild"></strong><p id="latestInfo"></p>
+        <h2>Last device report</h2><strong id="deviceBuild"></strong><p id="deviceInfo"></p>
+        <p id="buildCompare" role="status"></p></article>
+      <article><h2>Preview settings</h2>
+        <label><input type="checkbox" id="update-automatic" disabled>Automatic update checks</label>
+        <p>Applies to approved phones running build 10270 or later with Preview reports on. The app configuration must also allow automatic checks.</p>
+        <button class="primary" type="button" id="saveUpdates" disabled>Save changes</button>
+        <p id="updateMessage" role="status"></p>
+        <p>Use Settings → Check for Updates anytime. Installation always requires your approval.</p>
+      </article>
+    </section>
     <section id="feedbackPanel" hidden>
       <div class="fbFilters">
         <select id="fbKind" aria-label="Report type"><option value="">All types</option><option value="bug">Bug reports</option><option value="feedback">Feedback</option></select>
@@ -242,6 +255,6 @@ nav a.on{color:#075eff}nav a.on[data-tab=dashboard] svg{fill:currentColor}
 
   <nav style="display:none"><a data-tab="dashboard" href="#dashboard"><svg aria-hidden="true"><use href="#i-dashboard"/></svg><small>Dashboard</small></a><a data-tab="users" href="#users"><svg aria-hidden="true"><use href="#i-users"/></svg><small>Users</small></a><a data-tab="analytics" href="#analytics"><svg aria-hidden="true"><use href="#i-analytics"/></svg><small>Analytics</small></a><a data-tab="ads" href="#ads"><svg aria-hidden="true"><use href="#i-ads"/></svg><small>Ads</small></a><a data-tab="tools" href="#tools"><svg aria-hidden="true"><use href="#i-tools"/></svg><small>Tools</small></a><a data-tab="more" href="#more"><svg aria-hidden="true"><use href="#i-more"/></svg><small>More</small></a></nav>
 
-  <script src="panel.js?v=1703" defer></script>
+  <script src="panel.js?v=1704" defer></script>
 </body>
 </html>
