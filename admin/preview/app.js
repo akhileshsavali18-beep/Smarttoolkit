@@ -31,7 +31,7 @@
     for (const id of ["subscriptionsReport","plansReport","analyticsReport","userReport","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
   }
   const formats = ["banner","interstitial","rewarded"];
-  let adsAuthorized = false, adsRequest = 0, savedAds = null;
+  let adminAuthorized = false, adsRequest = 0, savedAds = null;
   const onAds = () => window.location.hash === "#ads" && !!$("adsPanel");
   const adInput = key => $("ad-"+key);
   function dirtyAds() {
@@ -49,7 +49,7 @@
     }
   }
   async function syncAds(write=false) {
-    if (!adsAuthorized || !onAds() || !state.idToken || (write && !dirtyAds())) return;
+    if (!adminAuthorized || !onAds() || !state.idToken || (write && !dirtyAds())) return;
     const seq = ++adsRequest;
     const msg = $("adsMessage");
     const req = {cache:"no-store",headers:{Authorization:"Bearer "+state.idToken}};
@@ -96,7 +96,9 @@
     });
   }
   function setAuthed(authed) {
-    adsAuthorized = authed;
+    adminAuthorized = authed;
+    if (!authed) clearCatalog();
+    else if (onTools()) syncCatalog();
     if (!authed) resetAds();
     else if (onAds()) syncAds();
     if (!authed) {
@@ -380,7 +382,7 @@
   });
 
 
-  $("refreshReport")?.addEventListener("click",()=>onTools()?filterTools():onAds()?syncAds():loadDashboard());
+  $("refreshReport")?.addEventListener("click",()=>onTools()?syncCatalog():onAds()?syncAds():loadDashboard());
   $("applyCustom").addEventListener("click", () => {
     const from = $("fromDate").value, to = $("toDate").value;
     if (!from || !to || from > to) { setStatus("Select a valid custom date range.", true); return; }
@@ -753,6 +755,90 @@
     }
     $("toolsCount").textContent = query ? count+" matches" : "51 tools · 6 categories";
   }
+  const controls = new Map();
+  let savedCatalog = null, catalogRequest = 0, catalogBusy = false;
+  function catalogToggle(key, name) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.disabled = true;
+    input.addEventListener("change",()=>paintCatalog());
+    controls.set(key,input);
+    label.append(input,name);
+    return label;
+  }
+  function hiddenKeys() {
+    return [...controls].filter(([,input])=>!input.checked).map(([key])=>key).sort();
+  }
+  function paintCatalog(note="") {
+    const ready = !!savedCatalog && !catalogBusy;
+    let total = 0;
+    for (const [cat,title] of categories) {
+      const parent = controls.get(cat);
+      parent.disabled = !ready;
+      const rows = toolRows.filter(r=>r[2]===cat);
+      let n = 0;
+      for (const [id] of rows) {
+        const input = controls.get(id);
+        input.disabled = !ready || !parent.checked;
+        $("row-"+id).classList.toggle("muted",!parent.checked);
+        if (parent.checked && input.checked) n++;
+      }
+      total += n;
+      $("heading-"+cat).textContent = title+" · "+(savedCatalog ? (parent.checked ? n+"/"+rows.length : "Off") : "—");
+    }
+    const dirty = ready && JSON.stringify(hiddenKeys())!==savedCatalog.original;
+    $("saveTools").disabled = !dirty || total<4;
+    $("visibility").textContent = savedCatalog ? total+" of 51 enabled" : "Visibility unconfirmed";
+    $("toolsMessage").textContent = note || (total<4 ? "Keep at least 4 tools enabled." : dirty ? "Unsaved changes" : "No changes");
+  }
+  function clearCatalog() {
+    ++catalogRequest;
+    savedCatalog = null;
+    catalogBusy = false;
+    if (!$("saveTools")) return;
+    controls.forEach(input=>input.checked=false);
+    paintCatalog(" ");
+  }
+  async function syncCatalog(write=false) {
+    if (!$("saveTools") || !adminAuthorized || !state.idToken || !onTools() || catalogBusy) return;
+    if (write && (!savedCatalog || $("saveTools").disabled)) return;
+    const seq = ++catalogRequest;
+    const request = {cache:"no-store",headers:{Authorization:"Bearer "+state.idToken}};
+    let url = "https://firestore.googleapis.com/v1/projects/"+FIREBASE.projectId+"/databases/"+FIREBASE.databaseId+"/documents/preview_controls/catalog";
+    if (write) {
+      url += savedCatalog.version ? "?currentDocument.updateTime="+encodeURIComponent(savedCatalog.version) : "?currentDocument.exists=false";
+      request.method = "PATCH";
+      request.headers["Content-Type"]="application/json";
+      request.body=JSON.stringify({fields:{hidden:{arrayValue:{values:hiddenKeys().map(stringValue=>({stringValue}))}}}});
+    }
+    catalogBusy = true;
+    paintCatalog(write?"Saving…":"Loading settings…");
+    try {
+      const res = await fetch(url,request);
+      const missing = !write && res.status===404;
+      const doc = missing ? null : await res.json();
+      if (seq!==catalogRequest) return;
+      catalogBusy = false;
+      if (!missing && !res.ok) {
+        savedCatalog=null;
+        paintCatalog([401,403].includes(res.status) ? "Access denied. Sign in again as an active admin." :
+          [409,412].includes(res.status) || doc?.error?.status==="FAILED_PRECONDITION" ? "Changed elsewhere. Refresh before editing." : "Could not verify settings. Tap Refresh.");
+        return;
+      }
+      if (!missing && (!doc?.updateTime || !doc.fields?.hidden?.arrayValue)) throw Error();
+      const keys = (doc?.fields.hidden.arrayValue.values || []).map(v=>v.stringValue).sort();
+      if (keys.some(k=>!controls.has(k))) throw Error();
+      savedCatalog = {version:doc?.updateTime,original:JSON.stringify(keys)};
+      controls.forEach((input,key)=>input.checked=!keys.includes(key));
+      paintCatalog(missing?"Default settings. No overrides saved.":write?"Saved. Check Preview settings on the phone.":"Saved settings loaded.");
+    } catch {
+      if (seq!==catalogRequest) return;
+      savedCatalog=null;
+      catalogBusy=false;
+      paintCatalog("Could not verify settings. Tap Refresh.");
+    }
+  }
   function buildTools() {
     for (const [cat,title] of categories) {
       const section = document.createElement("details");
@@ -760,12 +846,12 @@
       const heading = document.createElement("summary");
       heading.id = "heading-"+cat;
       heading.textContent = title+" · "+toolRows.filter(r=>r[2]===cat).length;
-      section.append(heading);
+      section.append(heading,catalogToggle(cat,"Show category · "+title));
       for (const [id,name,group] of toolRows) {
         if (group !== cat) continue;
         const row = document.createElement("div");
         row.id = "row-"+id;
-        row.textContent = name;
+        row.append(catalogToggle(id,name));
         section.append(row);
       }
       $("toolsList").append(section);
@@ -773,10 +859,14 @@
     $("findTool").addEventListener("input",filterTools);
     filterTools();
   }
-  if ($("toolsPanel")) buildTools();
+  if ($("toolsPanel")) {
+    buildTools();
+    $("saveTools")?.addEventListener("click",()=>syncCatalog(true));
+  }
 
   function displayTab() {
     const tools = onTools();
+    if (tools) syncCatalog(); else clearCatalog();
     if ($("toolsPanel")) $("toolsPanel").hidden = !tools;
     const ads = onAds();
     if ($("adsPanel")) {
