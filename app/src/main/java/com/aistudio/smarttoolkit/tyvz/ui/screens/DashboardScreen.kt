@@ -2140,13 +2140,24 @@ private fun ProfileTabContent(
             onDismiss = { if (!feedbackBusy) showFeedback = false },
             onSubmit = { rating, comment, isBug ->
                 if (!feedbackBusy && !feedbackSent) {
-                    if (comment.length > 2000) {
+                    if (BuildConfig.DEBUG && PreviewReports.uid.value.isEmpty()) {
+                        Toast.makeText(context, "Preview reports must be on for this test device.", Toast.LENGTH_LONG).show()
+                    } else if (comment.length > 2000) {
                         Toast.makeText(context, "Please keep feedback under 2000 characters.", Toast.LENGTH_SHORT).show()
                     } else {
                         feedbackBusy = true
-                        com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("feedback")
-                            .add(mapOf("rating" to rating, "comment" to comment.trim(), "appVersion" to appVersion, "type" to (if (isBug) "bug" else "feedback"),
-                                "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                        val payload = mutableMapOf<String, Any>(
+                            "rating" to rating, "comment" to comment.trim(),
+                            "appVersion" to appVersion, "type" to (if (isBug) "bug" else "feedback"),
+                            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                        )
+                        val inbox = if (BuildConfig.DEBUG) {
+                            payload["status"] = "new"
+                            com.google.firebase.firestore.FirebaseFirestore.getInstance("default").collection("preview_feedback")
+                        } else {
+                            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("feedback")
+                        }
+                        inbox.add(payload)
                             .addOnSuccessListener { feedbackBusy = false; feedbackSent = true }
                             .addOnFailureListener { feedbackBusy = false; Toast.makeText(context, "Could not send feedback. Please try again.", Toast.LENGTH_LONG).show() }
                     }
@@ -2364,6 +2375,9 @@ private fun InAppFeedbackDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
+                    if (BuildConfig.DEBUG) {
+                        Text("Preview only. Submit sends your rating, comment, report type, app version and time to the admin. Leave out personal details. Preview reports must be on.", fontSize = 13.sp)
+                    }
                     Text(
                         text = "Choose a rating for your experience",
                         fontSize = 13.sp,
