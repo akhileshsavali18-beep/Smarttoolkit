@@ -120,6 +120,16 @@ object PreviewReports {
         send(catalog[id] ?: return)
     }
 
+    private fun syncFailure(stage: String, failure: Throwable?) {
+        opened = false
+        val error = failure?.let { cause ->
+            generateSequence<Throwable>(cause) { it.cause }.take(8)
+                .filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+        }
+        val code = error?.code?.name ?: failure?.javaClass?.simpleName ?: "UNKNOWN"
+        message.value = "Sync failed ($stage · $code)"
+    }
+
     private fun send(tool: Pair<String, String>?) {
         val id = identity.value
         if (id.isEmpty()) return
@@ -148,13 +158,11 @@ object PreviewReports {
                     opened = true
                     message.value = if (tool == null) "App open synced" else "Tool open synced"
                 } else {
-                    val error = result.exception as? FirebaseFirestoreException
-                    message.value = if (error?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED)
-                        "Device approval required" else "Sync failed"
+                    syncFailure("transaction", result.exception)
                 }
             }
-        } catch (_: Exception) {
-            message.value = "Sync failed"
+        } catch (e: Exception) {
+            syncFailure("setup", e)
         }
     }
 }
