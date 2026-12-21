@@ -5,7 +5,8 @@
   // Admin access is still enforced by the Firestore "admins/{uid}" allowlist/rules.
   const FIREBASE = {
     apiKey: "AIzaSyBhu35r2I63ofPgwLO4RshlYoH8g9v_qmA",
-    projectId: "aps-tools"
+    projectId: "aps-tools",
+    databaseId: "default"
   };
 
   const state = {
@@ -18,13 +19,14 @@
   const $ = (id) => document.getElementById(id);
 
   function setStatus(message, error = false) {
-    const el = $("status");
+    const el = $("loginView").hidden ? $("status") : ($("loginStatus") || $("status"));
     el.textContent = message || "";
     el.className = error ? "status error" : "status";
   }
 
   function setAuthed(authed) {
     $("loginView").hidden = authed;
+    document.querySelector("nav").style.display = authed ? "" : "none";
     $("dashboardView").hidden = !authed;
     $("signOutBtn").hidden = !authed;
     $("adminEmail").textContent = state.email || "";
@@ -66,9 +68,11 @@
 
   async function getAdminDoc() {
     if (!state.idToken || !state.uid) throw new Error("Not signed in");
-    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/admins/${encodeURIComponent(state.uid)}`;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${state.idToken}` } });
-    if (res.status === 404) return null;
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/${FIREBASE.databaseId}/documents/admins/${encodeURIComponent(state.uid)}`;
+    const res = await fetch(url, { cache: "no-store", headers: { Authorization: `Bearer ${state.idToken}` } });
+    if (res.status === 404) throw new Error("Admin record not found (404). Check the database and account UID.");
+    if (res.status === 403) throw new Error("Admin access denied by Firestore (403).");
+    if (res.status === 401) throw new Error("Session expired. Please sign in again.");
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error?.message || "Admin check failed");
     return data;
@@ -110,7 +114,7 @@
       };
     }
 
-    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents:runQuery`;
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/${FIREBASE.databaseId}/documents:runQuery`;
     const res = await fetch(url, {
       method: "POST",
       headers: {
@@ -194,8 +198,8 @@
       : rangeBounds(state.range);
 
     const [users, events] = await Promise.all([
-      runQuery("analytics_users", null, null, "last_seen").catch(() => []),
-      runQuery("analytics_events", from, to).catch(() => [])
+      runQuery("analytics_users", null, null, "last_seen"),
+      runQuery("analytics_events", from, to)
     ]);
 
     const newUsers = users.filter(u => u.created_at instanceof Date && u.created_at >= from && u.created_at < to).length;
@@ -238,10 +242,11 @@
     try {
       const admin = await getAdminDoc();
       const fields = admin?.fields || {};
-      const active = fields.active?.booleanValue !== false;
+      const active = fields.active?.booleanValue === true;
       if (!admin || !active) throw new Error("This account is not authorized as an APS TOOLS admin.");
+      $("password").value = "";
       setAuthed(true);
-      await loadDashboard();
+      await loadDashboard().catch(() => setStatus("Signed in. Unable to load analytics.", true));
     } catch (err) {
       clearAuth();
       setAuthed(false);
@@ -259,10 +264,10 @@
     try {
       await signIn(email, password);
       const admin = await getAdminDoc();
-      const active = admin?.fields?.active?.booleanValue !== false;
+      const active = admin?.fields?.active?.booleanValue === true;
       if (!admin || !active) throw new Error("Login succeeded, but this account is not an authorized admin.");
       setAuthed(true);
-      await loadDashboard();
+      await loadDashboard().catch(() => setStatus("Signed in. Unable to load analytics.", true));
     } catch (err) {
       clearAuth();
       setAuthed(false);
@@ -305,6 +310,7 @@
     });
   });
 
-  setAuthed(!!state.idToken);
-  bootstrap();
+  setAuthed(false);
+  $("loginBtn").disabled = true;
+  bootstrap().finally(() => { $("loginBtn").disabled = false; });
 })();
