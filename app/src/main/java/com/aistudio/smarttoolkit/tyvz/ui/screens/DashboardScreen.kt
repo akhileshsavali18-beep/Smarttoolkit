@@ -2103,7 +2103,28 @@ private fun ProfileTabContent(
                         showNewBadge = updateAvailable, onClick = onCheckForUpdate
                     )
                     HorizontalDivider()
-                    SettingsActionRow(Icons.Default.ThumbUp, "Send Feedback", "Rate the app, share ideas or report a bug") {
+                    if (BuildConfig.DEBUG) {
+                        SettingsActionRow(Icons.Default.Star, "Rate on Google Play", "Public ratings are unavailable during testing.") {
+                            val page = android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + context.packageName)
+                            fun openListing(storeOnly: Boolean): Boolean {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, page)
+                                if (storeOnly) intent.setPackage("com.android.vending")
+                                return try {
+                                    context.startActivity(intent)
+                                    true
+                                } catch (_: android.content.ActivityNotFoundException) {
+                                    false
+                                } catch (_: SecurityException) {
+                                    false
+                                }
+                            }
+                            if (!openListing(true) && !openListing(false)) {
+                                Toast.makeText(context, "Could not open Google Play. Check your Play Store or browser.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                    SettingsActionRow(Icons.Default.ThumbUp, "Send Feedback", if (BuildConfig.DEBUG) "Share feedback privately or report a bug" else "Rate the app, share ideas or report a bug") {
                         feedbackSent = false
                         showFeedback = true
                     }
