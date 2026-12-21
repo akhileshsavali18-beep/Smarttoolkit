@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "*.html"
+      - "admin/**"
       - "*.png"
       - "*.jpg"
       - "*.jpeg"
