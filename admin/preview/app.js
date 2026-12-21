@@ -28,7 +28,7 @@
   function clearReport() {
     reportRequest++;
     for (const id of ["totalUsers","activeUsers","newUsers","toolUses","appOpens","mostUsedTool","lastVersion"]) setCard(id,"—");
-    for (const id of ["userReport","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
+    for (const id of ["analyticsReport","userReport","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
   }
   function setAuthed(authed) {
     if (!authed) {
@@ -220,6 +220,7 @@
     );
     renderUsers(users,activeIds,newUsers,from,to,limited);
     const toolEvents = events.filter(e => ["tool_opened", "tool_used", "tool_action"].includes(e.event_name || e.type));
+    renderAnalytics(toolEvents.filter(e=>(e.event_name || e.type)==="tool_opened"),from,to,events.length>=500);
     const appOpens = events.filter(e => ["app_open", "app_opens", "app_opened"].includes(e.event_name || e.type));
     const counts = Object.create(null);
     for (const e of toolEvents) {
@@ -353,13 +354,138 @@
         : '<article>No preview installations reported yet.</article>');
   }
 
+  // PreviewReports.kt catalogue. Keep zero-use tools visible for comparison.
+  const catalogue = new Map([
+    ["Photo Compressor","IMAGE_TOOLS"],
+    ["Image Resizer","IMAGE_TOOLS"],
+    ["Image Cropper","IMAGE_TOOLS"],
+    ["Image Converter","IMAGE_TOOLS"],
+    ["Image Rotate","IMAGE_TOOLS"],
+    ["Image Flip","IMAGE_TOOLS"],
+    ["Image Watermark","IMAGE_TOOLS"],
+    ["Image Metadata Viewer","IMAGE_TOOLS"],
+    ["Image Metadata Remover","IMAGE_TOOLS"],
+    ["Image Merger","IMAGE_TOOLS"],
+    ["PDF Unlock","PDF_TOOLS"],
+    ["PDF Password Protect","PDF_TOOLS"],
+    ["PDF Watermark","PDF_TOOLS"],
+    ["PDF Reorder","PDF_TOOLS"],
+    ["PDF Rotate","PDF_TOOLS"],
+    ["PDF Page Extractor","PDF_TOOLS"],
+    ["PDF Compressor","PDF_TOOLS"],
+    ["PDF to Image","PDF_TOOLS"],
+    ["PDF Splitter","PDF_TOOLS"],
+    ["PDF Merger","PDF_TOOLS"],
+    ["Image to PDF Converter","PDF_TOOLS"],
+    ["Scan History","QR_SCANNER"],
+    ["Contact QR Generator","QR_SCANNER"],
+    ["QR Scanner from Image","QR_SCANNER"],
+    ["Wi-Fi QR Generator","QR_SCANNER"],
+    ["Barcode Scanner","QR_SCANNER"],
+    ["Barcode Generator","QR_SCANNER"],
+    ["QR Code Generator & Scanner","QR_SCANNER"],
+    ["GST Calculator","FINANCE_BUSINESS"],
+    ["Loan / EMI Calculator","FINANCE_BUSINESS"],
+    ["Discount Calculator","FINANCE_BUSINESS"],
+    ["Bill Splitter & Tip Calculator","FINANCE_BUSINESS"],
+    ["Age Calculator","DAILY_UTILITIES"],
+    ["Unit Converter","DAILY_UTILITIES"],
+    ["Digital Tally Counter","DAILY_UTILITIES"],
+    ["Percentage Calculator","MATH_EDUCATION"],
+    ["Profit & Loss Calculator","FINANCE_BUSINESS"],
+    ["CGPA to Percentage Calculator","MATH_EDUCATION"],
+    ["Fuel Cost & Mileage Planner","FINANCE_BUSINESS"],
+    ["Day Finder","DAILY_UTILITIES"],
+    ["World Clock / Timezone Difference","DAILY_UTILITIES"],
+    ["Notes & Word Counter","FINANCE_BUSINESS"],
+    ["Event Countdown Timer","DAILY_UTILITIES"],
+    ["Prime Number & Factor Finder","MATH_EDUCATION"],
+    ["Inflation & Purchasing Power","FINANCE_BUSINESS"],
+    ["Simple Tip & Round-Up Calculator","FINANCE_BUSINESS"],
+    ["Aspect Ratio Calculator","MATH_EDUCATION"],
+    ["Multiplication Table Generator","MATH_EDUCATION"],
+    ["Factorial & Even/Odd Checker","MATH_EDUCATION"],
+    ["Leap Year Checker","DAILY_UTILITIES"],
+    ["Sleep Cycle Calculator","DAILY_UTILITIES"]
+  ]);
+  const categories = new Map(Object.entries({
+    DAILY_UTILITIES:"Daily Utility", MATH_EDUCATION:"Math & Education",
+    IMAGE_TOOLS:"Image Tools", PDF_TOOLS:"PDF Tools",
+    FINANCE_BUSINESS:"Finance & Business", QR_SCANNER:"QR & Scanner"
+  }));
+
+  function renderAnalytics(events, from, to, partial) {
+    const root = $("analyticsReport");
+    if (!root) return;
+    const tools = new Map(), groups = new Map(), days = new Map(), installs = new Set();
+    const row = label => ({label, opens:0, ids:new Set()});
+    const groupName = key => categories.get(key) || "Other";
+    for (const [name,key] of catalogue) {
+      tools.set(name,{...row(name),category:groupName(key)});
+      groups.set(groupName(key),row(groupName(key)));
+    }
+    const day = date => Math.floor((+date + 19800000)/86400000);
+    const first = day(from), last = day(+to-1);
+    if (last-first < 366) {
+      for (let i=first; i<=last; i++) days.set(i,row(i));
+    }
+    for (const event of events) {
+      const name = String(event.tool_name || "Unknown tool");
+      const category = groupName(catalogue.get(name) || event.category);
+      const id = event.install_id;
+      if (id) installs.add(id);
+      if (!tools.has(name)) tools.set(name,{...row(name),category});
+      if (!groups.has(category)) groups.set(category,row(category));
+      const buckets = [tools.get(name),groups.get(category)];
+      if (event.timestamp instanceof Date && Number.isFinite(+event.timestamp)) {
+        const key = day(event.timestamp);
+        if (!days.has(key)) days.set(key,row(key));
+        buckets.push(days.get(key));
+      }
+      for (const bucket of buckets) {
+        bucket.opens++;
+        if (id) bucket.ids.add(id);
+      }
+    }
+    const rank = (a,b)=>b.opens-a.opens || a.label.localeCompare(b.label);
+    const sorted = [...tools.values()].sort(rank);
+    const used = sorted.filter(x=>x.opens).length;
+    const summary = [["Tool opens",events.length],["Active installs",installs.size],["Tools opened",used+" / "+tools.size]];
+    const bars = rows => {
+      const max = Math.max(1,...rows.map(r=>r.opens));
+      return rows.map(r=>'<div class="metric"><div><strong>'+escapeHtml(r.label)+'</strong><b>'+r.opens+'</b></div>'+
+        '<small>'+(r.category ? escapeHtml(r.category)+' · ' : '')+r.ids.size+(r.ids.size===1?' install':' installs')+'</small>'+
+        '<div class="track"><i style="width:'+100*r.opens/max+'%"></i></div></div>').join("");
+    };
+    const dates = [...days.values()].sort((a,b)=>b.label-a.label).map(r=>({...r,
+      label:new Date(r.label*86400000).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}));
+    root.innerHTML = '<div class="summary">'+summary.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join("")+'</div>'+
+      '<p>Each tool opening counts once. Repeat opens on the same installation count as one active install.</p>'+
+      (partial?'<p>Only the latest 500 events are included. Select a shorter period for more detail.</p>':"")+
+      (events.length?"":'<p>No tools opened in this period.</p>')+
+      '<article><h2>Opens by category</h2>'+bars([...groups.values()].sort(rank))+'</article>'+
+      '<article><details><summary>Daily opens · IST'+(last-first>=366?' · Active days only':'')+'</summary>'+bars(dates)+'</details></article>'+
+      '<article><h2>Tool rankings</h2><input id="toolFilter" type="search" placeholder="Search tools or categories" aria-label="Search tools or categories">'+
+      '<label><input type="checkbox" id="onlyUsed"> Opened tools only</label><div id="ranking"></div></article>';
+    function filterRows() {
+      const term = $("toolFilter").value.trim().toLowerCase();
+      const rows = sorted.filter(r=>(!$("onlyUsed").checked || r.opens) && (r.label+" "+r.category).toLowerCase().includes(term));
+      $("ranking").innerHTML = bars(rows) || "<p>No matching tools.</p>";
+    }
+    $("toolFilter").addEventListener("input",filterRows);
+    $("onlyUsed").addEventListener("change",filterRows);
+    filterRows();
+  }
+
   function displayTab() {
     const users = window.location.hash === "#users";
-    $("title").textContent = users ? "Users" : "Dashboard";
-    $("overview").hidden = users;
+    const analytics = window.location.hash === "#analytics" && !!$("analyticsReport");
+    if ($("analyticsReport")) $("analyticsReport").hidden = !analytics;
+    $("title").textContent = analytics ? "Analytics" : users ? "Users" : "Dashboard";
+    $("overview").hidden = users || analytics;
     $("userReport").hidden = !users;
     document.querySelectorAll("nav a[data-tab]").forEach(a=>{
-      const selected = a.dataset.tab === (users ? "users" : "dashboard");
+      const selected = a.dataset.tab === (analytics ? "analytics" : users ? "users" : "dashboard");
       a.classList.toggle("on",selected);
       if (selected) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
