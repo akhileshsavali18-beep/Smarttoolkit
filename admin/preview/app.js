@@ -28,7 +28,7 @@
   function clearReport() {
     reportRequest++;
     for (const id of ["totalUsers","activeUsers","newUsers","toolUses","appOpens","mostUsedTool","lastVersion"]) setCard(id,"—");
-    for (const id of ["plansReport","analyticsReport","userReport","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
+    for (const id of ["subscriptionsReport","plansReport","analyticsReport","userReport","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
   }
   function setAuthed(authed) {
     if (!authed) {
@@ -221,6 +221,7 @@
     );
     renderUsers(users,activeIds,newUsers,from,to,limited);
     renderPlans(users,activeIds,plans || [],plans===null);
+    renderSubscriptions(users,activeIds,plans);
     const toolEvents = events.filter(e => ["tool_opened", "tool_used", "tool_action"].includes(e.event_name || e.type));
     renderAnalytics(toolEvents.filter(e=>(e.event_name || e.type)==="tool_opened"),from,to,events.length>=500);
     const appOpens = events.filter(e => ["app_open", "app_opens", "app_opened"].includes(e.event_name || e.type));
@@ -512,17 +513,92 @@
     filter();
   }
 
+  function setupSimulation() {
+    const term = $("simTerm"), action = $("simAction");
+    const draw = () => {
+      const monthly = term.value !== "yearly";
+      const now = new Date();
+      const target = new Date(+now + 19800000);
+      const originalDay = target.getUTCDate();
+      target.setUTCDate(1);
+      target.setUTCMonth(target.getUTCMonth() + (monthly ? 1 : 12));
+      const end = new Date(+target);
+      end.setUTCMonth(end.getUTCMonth()+1,0);
+      target.setUTCDate(Math.min(originalDay,end.getUTCDate()));
+      const when = timeFmt.format(new Date(+target-19800000))+" IST";
+      const cases = new Map([
+        ["start","Active · PRO enabled. Example next renewal on "+when+"."],
+        ["cancel","Renewal off · PRO stays active until "+when+"."],
+        ["pending","Payment pending · No new PRO access until confirmation."],
+        ["grace","Grace period · PRO remains active while payment is retried."],
+        ["hold","Account on hold · PRO access paused until recovery."],
+        ["expired","Expired · PRO access has ended."]
+      ]);
+      $("simResult").textContent = (monthly?"Monthly":"Yearly")+" · "+(cases.get(action.value)||cases.get("start"));
+    };
+    term.addEventListener("change",draw);
+    action.addEventListener("change",draw);
+    draw();
+  }
+  function renderSubscriptions(users,activeIds,reports) {
+    const root = $("subscriptionsReport");
+    if (!root) return;
+    const byId = new Map((reports || []).map(p=>[p.name.split("/").pop(),p]));
+    const labels = new Map([["ACTIVE","Active"],["GRACE","Grace period"],["HOLD","On hold"],["PENDING","Pending"],["EXPIRED","Expired"],["FREE","Free"],["UNKNOWN","Unknown"]]);
+    const items = users.map((u,i)=>{
+      const p = byId.get(u.install_id);
+      const valid = p?.reported_at instanceof Date && Number.isFinite(+p.reported_at);
+      const status = valid ? labels.get(p.state) || "Not shared" : "Not shared";
+      const expiry = Number.isSafeInteger(p?.expires_ms) && p.expires_ms>0 && p.expires_ms<253402300800000 ? p.expires_ms : null;
+      const paid = ["Active","Grace period"].includes(status);
+      return {number:i+1,status,active:activeIds.has(u.install_id),paid,
+        term:p?.term==="monthly"?"Monthly":p?.term==="yearly"?"Yearly":"—",
+        renewal:p?.renewal==="off"?"Off":p?.renewal==="on"?"On":"—",
+        expiry, reported:valid ? timeFmt.format(p.reported_at)+" IST" : "—"};
+    });
+    const now = Date.now();
+    const due = r=>r.paid && r.expiry>now && r.expiry<=now+7*86400000;
+    const stale = r=>r.paid && r.expiry && r.expiry<=now;
+    const cards = [["Active or grace",items.filter(r=>r.paid).length],["Due in 7 days",items.filter(due).length],["Pending or hold",items.filter(r=>["Pending","On hold"].includes(r.status)).length]];
+    const filters = ["All","Due in 7 days","Renewal off",...labels.values(),"Not shared"];
+    const options = values=>values.map(v=>'<option>'+v+'</option>').join("");
+    root.innerHTML = (reports ? '<div class="summary">'+cards.map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join("")+'</div>' : '<p role="alert">Subscription reports unavailable. Try Refresh.</p>')+
+      '<p>Latest device reports only. Dates filter activity, not subscription status. Due dates may change after renewal. No billing actions are available here.</p>'+
+      (reports?.length>=500?'<p>Showing up to 500 reports.</p>':'')+
+      '<article><h2>Subscriptions</h2><div class="selectors"><label>Status<select id="subStatus">'+options(filters)+'</select></label><label>Term<select id="subTerm">'+options(["All","Monthly","Yearly"])+'</select></label></div>'+
+      '<label><input type="checkbox" id="subActive"> Active in selected period only</label><p id="subCount"></p><div id="subRows"></div></article>'+
+      '<article><h2>Test a subscription</h2><p>Example only. This does not change any account, payment or report.</p>'+
+      '<div class="selectors"><label>Term<select id="simTerm"><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>'+
+      '<label>Scenario<select id="simAction"><option value="start">Start</option><option value="cancel">Renewal off</option><option value="pending">Pending</option><option value="grace">Grace period</option><option value="hold">On hold</option><option value="expired">Expired</option></select></label></div><p id="simResult" role="status"></p></article>';
+    function filterSubscriptions() {
+      const state = $("subStatus").value || "All", term = $("subTerm").value || "All";
+      const filtered = items.filter(r=>(!$("subActive").checked || r.active) && (term==="All" || r.term===term) &&
+        (state==="All" || state===r.status || (state==="Renewal off" && r.renewal==="Off") || (state==="Due in 7 days" && due(r))));
+      $("subCount").textContent = reports ? filtered.length+" of "+items.length+" installations" : "";
+      $("subRows").innerHTML = reports ? filtered.map(r=>
+        '<details><summary>Install '+r.number+' · '+r.status+(r.term!=="—"?" · "+r.term:"")+'</summary>'+
+        (stale(r)?'<p>Reported end date has passed. Sync again to check status.</p>':'')+
+        (r.status==="Not shared"?'<p>Enable subscription details in Preview settings to report status.</p>':'')+
+        '<dl><dt>Auto-renew</dt><dd>'+r.renewal+'</dd><dt>Period ends</dt><dd>'+(r.expiry?timeFmt.format(r.expiry)+" IST":"—")+'</dd><dt>Last report</dt><dd>'+r.reported+'</dd></dl></details>').join("") : "";
+    }
+    for (const id of ["subStatus","subTerm","subActive"]) $(id).addEventListener("change",filterSubscriptions);
+    filterSubscriptions();
+    setupSimulation();
+  }
+
   function displayTab() {
+    const subs = window.location.hash === "#subscriptions" && !!$("subscriptionsReport");
+    if ($("subscriptionsReport")) $("subscriptionsReport").hidden = !subs;
     const plans = window.location.hash === "#plans" && !!$("plansReport");
     if ($("plansReport")) $("plansReport").hidden = !plans;
     const users = window.location.hash === "#users";
     const analytics = window.location.hash === "#analytics" && !!$("analyticsReport");
     if ($("analyticsReport")) $("analyticsReport").hidden = !analytics;
-    $("title").textContent = plans ? "Free & PRO" : analytics ? "Analytics" : users ? "Users" : "Dashboard";
-    $("overview").hidden = users || analytics || plans;
+    $("title").textContent = subs ? "Subscriptions" : plans ? "Free & PRO" : analytics ? "Analytics" : users ? "Users" : "Dashboard";
+    $("overview").hidden = users || analytics || plans || subs;
     $("userReport").hidden = !users;
     document.querySelectorAll("nav a[data-tab]").forEach(a=>{
-      const selected = a.dataset.tab === (plans ? "plans" : analytics ? "analytics" : users ? "users" : "dashboard");
+      const selected = a.dataset.tab === (subs ? "subscriptions" : plans ? "plans" : analytics ? "analytics" : users ? "users" : "dashboard");
       a.classList.toggle("on",selected);
       if (selected) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
