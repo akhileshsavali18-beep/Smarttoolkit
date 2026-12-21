@@ -24,6 +24,19 @@
     el.className = error ? "status error" : "status";
   }
 
+  const pageUrl = new URL(window.location.href);
+  const requestedSource = pageUrl.searchParams.get("source");
+  const sourceControl = $("reportSource");
+  function rememberSource() {
+    sessionStorage.setItem("aps_report_source",sourceControl.value);
+    pageUrl.searchParams.set("source",sourceControl.value);
+    history.replaceState(null,"",pageUrl.href);
+  }
+  if (sourceControl) {
+    sourceControl.value = (requestedSource || sessionStorage.getItem("aps_report_source")) === "preview" ? "preview" : "live";
+    if (requestedSource) sessionStorage.setItem("aps_report_source",sourceControl.value);
+    sourceControl.addEventListener("change",rememberSource);
+  }
   let reportRequest = 0;
   function clearReport() {
     reportRequest++;
@@ -33,7 +46,7 @@
   function setAuthed(authed) {
     if (!authed) {
       clearReport();
-      if ($("reportSource")) $("reportSource").value = "live";
+
     }
     $("loginView").hidden = authed;
     document.querySelector("nav").style.display = authed ? "" : "none";
@@ -135,7 +148,7 @@
     });
 
     const data = await res.json();
-    if (!res.ok) {
+    if (!res.ok || !Array.isArray(data) || data.some(row => row.error)) {
       throw new Error(data?.error?.message || `Failed to query ${collectionId}`);
     }
     return (Array.isArray(data) ? data : [])
@@ -228,9 +241,10 @@
       return;
     }
     if (request !== reportRequest) return;
+    const emptyMessage = !preview && !users.length && !events.length ? " · No production data. For test builds select Preview." : "";
     setCard("lastVersion",users[0]?.app_version || "—");
     const limited = users.length >= 500 || events.length >= 500;
-    setCard("reportNote",source + " · " + dateLabel(state.range) + (limited ? " · Partial results (500 record limit)" : !events.length ? " · No events in this period" : ""));
+    setCard("reportNote",source + " · " + dateLabel(state.range) + (emptyMessage || (limited ? " · Partial results (500 record limit)" : !events.length ? " · No events in this period" : "")));
     const newUsers = users.filter(u => u.created_at instanceof Date && u.created_at >= from && u.created_at < to).length;
     const activeIds = new Set(
       events.map(e => e.install_id || e.user_id || e.uid).filter(Boolean)
