@@ -1952,7 +1952,7 @@ private fun ProfileTabContent(
                             val planStatus by PreviewReports.planStatus.collectAsState()
                             val planBilling = BillingManager.getInstance(context.applicationContext)
                             val eligible by planBilling.adsEligible.collectAsState()
-                            LaunchedEffect(eligible, member.state) {
+                            LaunchedEffect(eligible, member) {
                                 if (PreviewReports.sharePlan.value) PreviewReports.reportPlan()
                             }
                             Text("Plan report · $planStatus", fontWeight = FontWeight.SemiBold)
@@ -1960,7 +1960,15 @@ private fun ProfileTabContent(
                             TextButton(onClick = { PreviewReports.enablePlan(context, !shared) }) {
                                 Text(if (shared) "Turn off plan reports" else "Enable plan reports")
                             }
-                            if (shared) TextButton(onClick = { PreviewReports.reportPlan() }) { Text("Sync plan now") }
+                            if (shared) {
+                                val includeDetails by PreviewReports.shareDetails.collectAsState()
+                                Text("Subscription details · " + if (includeDetails) "On" else "Off", fontWeight = FontWeight.SemiBold)
+                                Text("Optional. Share status, monthly or yearly term, expiry and auto-renewal with your preview admin. No payment or purchase token is sent.", fontSize = 13.sp)
+                                TextButton(onClick = { PreviewReports.enableDetails(context, !includeDetails) }) {
+                                    Text(if (includeDetails) "Turn off subscription details" else "Enable subscription details")
+                                }
+                                TextButton(onClick = { PreviewReports.reportPlan() }) { Text("Sync plan now") }
+                            }
                         }
                         TextButton(onClick = { PreviewReports.setEnabled(context, false) }) { Text("Turn off reports") }
                     }
