@@ -55,6 +55,12 @@ nav a{min-width:0;flex:1;max-width:160px}
 #subscriptionsReport dd{margin:0}
 #subscriptionsReport article{margin-top:12px}
 nav{gap:0}nav a small{font-size:clamp(9px,2.65vw,11px)}
+#adsPanel{max-width:620px;margin:16px auto}
+#adsPanel label{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-top:1px solid #d8e3f5;font-weight:600}
+#adsPanel input{width:24px;height:24px;padding:0;margin:0;accent-color:#1668df}
+#adsPanel p{font-size:14px;line-height:1.5;color:#425779}
+#adsPanel button:disabled{opacity:.5}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -104,6 +110,18 @@ nav{gap:0}nav a small{font-size:clamp(9px,2.65vw,11px)}
       <button id="applyCustom" class="primary">Apply</button>
     </div>
 
+    <section id="adsPanel" hidden>
+      <article>
+        <h2>AdMob test ads</h2>
+        <p>For approved Preview devices with Preview reports on. Checked formats are allowed when consent, PRO status and app settings permit.</p>
+        <label>Banner<input type="checkbox" id="ad-banner" disabled></label>
+        <label>Interstitial<input type="checkbox" id="ad-interstitial" disabled></label>
+        <label>Rewarded<input type="checkbox" id="ad-rewarded" disabled></label>
+        <button type="button" class="primary" id="saveAds" disabled>Save changes</button>
+        <p id="adsMessage" role="status"></p>
+        <p>Check Settings → AdMob test ads on the phone to confirm sync. An ad already playing may finish.</p>
+      </article>
+    </section>
     <section id="subscriptionsReport" hidden></section>
     <section id="plansReport" hidden></section>
     <section id="analyticsReport" hidden></section>
@@ -140,8 +158,9 @@ nav{gap:0}nav a small{font-size:clamp(9px,2.65vw,11px)}
     <a href="#analytics" data-tab="analytics">▥<small>Analytics</small></a>
     <a href="#plans" data-tab="plans">◇<small>Free &amp; PRO</small></a>
     <a href="#subscriptions" data-tab="subscriptions">◷<small>Subs</small></a>
+    <a href="#ads" data-tab="ads">▣<small>Ads</small></a>
   </nav>
 
-  <script src="app.js?v=1670" defer></script>
+  <script src="app.js?v=1680" defer></script>
 </body>
 </html>
