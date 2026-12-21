@@ -30,7 +30,75 @@
     for (const id of ["totalUsers","activeUsers","newUsers","toolUses","appOpens","mostUsedTool","lastVersion"]) setCard(id,"—");
     for (const id of ["subscriptionsReport","plansReport","analyticsReport","userReport","toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
   }
+  const formats = ["banner","interstitial","rewarded"];
+  let adsAuthorized = false, adsRequest = 0, savedAds = null;
+  const onAds = () => window.location.hash === "#ads" && !!$("adsPanel");
+  const adInput = key => $("ad-"+key);
+  function dirtyAds() {
+    return savedAds && formats.some(k=>adInput(k).checked !== savedAds[k]);
+  }
+  function resetAds() {
+    ++adsRequest;
+    savedAds = null;
+    if (!$("adsPanel")) return;
+    $("saveAds").disabled = true;
+    $("adsMessage").textContent = "";
+    for (const k of formats) {
+      adInput(k).disabled = true;
+      adInput(k).checked = false;
+    }
+  }
+  async function syncAds(write=false) {
+    if (!adsAuthorized || !onAds() || !state.idToken || (write && !dirtyAds())) return;
+    const seq = ++adsRequest;
+    const msg = $("adsMessage");
+    const req = {cache:"no-store",headers:{Authorization:"Bearer "+state.idToken}};
+    let url = "https://firestore.googleapis.com/v1/projects/"+FIREBASE.projectId+"/databases/"+FIREBASE.databaseId+"/documents/preview_controls/ads";
+    if (write) {
+      url += savedAds.version ? "?currentDocument.updateTime="+encodeURIComponent(savedAds.version) : "?currentDocument.exists=false";
+      req.method = "PATCH";
+      req.headers["Content-Type"] = "application/json";
+      const fields = {};
+      for (const k of formats) fields[k] = {booleanValue:adInput(k).checked};
+      req.body = JSON.stringify({fields});
+    }
+    savedAds = null;
+    $("saveAds").disabled = true;
+    formats.forEach(k=>adInput(k).disabled=true);
+    msg.textContent = write ? "Saving…" : "Loading settings…";
+    try {
+      const res = await fetch(url,req);
+      const missing = !write && res.status === 404;
+      const doc = missing ? null : await res.json();
+      if (seq !== adsRequest) return;
+      if (!missing && !res.ok) {
+        msg.textContent = [401,403].includes(res.status) ? "Access denied. Sign in again with an active admin account." :
+          [409,412].includes(res.status) || doc?.error?.status==="FAILED_PRECONDITION" ? "Settings changed elsewhere. Refresh before editing." : "Request failed. Refresh to check current settings.";
+        return;
+      }
+      if (!missing && (!doc?.updateTime || Object.keys(doc.fields||{}).length!==3 ||
+          formats.some(k=>typeof doc.fields[k]?.booleanValue!=="boolean"))) throw Error();
+      savedAds = {version:doc?.updateTime};
+      for (const k of formats) {
+        adInput(k).checked = savedAds[k] = missing || doc.fields[k].booleanValue;
+        adInput(k).disabled = false;
+      }
+      msg.textContent = missing ? "Using app defaults. No changes saved yet." : write ? "Saved to Firestore. Check sync on your phone." : "Saved settings loaded.";
+    } catch {
+      if (seq === adsRequest) msg.textContent = "Could not verify settings. Refresh to try again.";
+    }
+  }
+  if ($("adsPanel")) {
+    $("saveAds").addEventListener("click",()=>syncAds(true));
+    for (const k of formats) adInput(k).addEventListener("change",()=>{
+      $("saveAds").disabled = !dirtyAds();
+      $("adsMessage").textContent = dirtyAds() ? "Unsaved changes" : "No changes";
+    });
+  }
   function setAuthed(authed) {
+    adsAuthorized = authed;
+    if (!authed) resetAds();
+    else if (onAds()) syncAds();
     if (!authed) {
       clearReport();
 
@@ -312,7 +380,7 @@
   });
 
 
-  $("refreshReport")?.addEventListener("click",loadDashboard);
+  $("refreshReport")?.addEventListener("click",()=>onAds()?syncAds():loadDashboard());
   $("applyCustom").addEventListener("click", () => {
     const from = $("fromDate").value, to = $("toDate").value;
     if (!from || !to || from > to) { setStatus("Select a valid custom date range.", true); return; }
@@ -587,6 +655,14 @@
   }
 
   function displayTab() {
+    const ads = onAds();
+    if ($("adsPanel")) {
+      $("adsPanel").hidden = !ads;
+      for (const el of [document.querySelector(".filters"),$("reportNote"),$("rangeLabel"),$("status")]) if (el) el.hidden = ads;
+      $("customRange").hidden = ads || state.range !== "custom";
+      if (ads) syncAds();
+      else resetAds();
+    }
     const subs = window.location.hash === "#subscriptions" && !!$("subscriptionsReport");
     if ($("subscriptionsReport")) $("subscriptionsReport").hidden = !subs;
     const plans = window.location.hash === "#plans" && !!$("plansReport");
@@ -594,11 +670,11 @@
     const users = window.location.hash === "#users";
     const analytics = window.location.hash === "#analytics" && !!$("analyticsReport");
     if ($("analyticsReport")) $("analyticsReport").hidden = !analytics;
-    $("title").textContent = subs ? "Subscriptions" : plans ? "Free & PRO" : analytics ? "Analytics" : users ? "Users" : "Dashboard";
-    $("overview").hidden = users || analytics || plans || subs;
+    $("title").textContent = ads ? "Ads" : subs ? "Subscriptions" : plans ? "Free & PRO" : analytics ? "Analytics" : users ? "Users" : "Dashboard";
+    $("overview").hidden = ads || users || analytics || plans || subs;
     $("userReport").hidden = !users;
     document.querySelectorAll("nav a[data-tab]").forEach(a=>{
-      const selected = a.dataset.tab === (subs ? "subscriptions" : plans ? "plans" : analytics ? "analytics" : users ? "users" : "dashboard");
+      const selected = a.dataset.tab === (ads ? "ads" : subs ? "subscriptions" : plans ? "plans" : analytics ? "analytics" : users ? "users" : "dashboard");
       a.classList.toggle("on",selected);
       if (selected) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
