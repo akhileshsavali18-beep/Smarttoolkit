@@ -37,6 +37,13 @@ nav a{min-width:0;flex:1;max-width:160px}
 .track i{display:block;background:#2468dd;border-radius:6px;height:100%}
 #toolFilter{width:100%;padding:12px;border:1px solid #8baae4;border-radius:10px;font-size:16px;margin:4px 0}
 #analyticsReport label{display:block;padding:12px 0;font-size:14px}
+#plansReport{margin:18px auto;max-width:820px;overflow-wrap:anywhere}
+#plansReport p,#plansReport small{font-size:13px;line-height:1.55;color:#485775}
+#planFilter{padding:9px 12px;border:1px solid #a9bddb;background:white;border-radius:9px;font:inherit;margin-bottom:8px}
+#plansReport .summary>div{padding:10px 6px}
+#plansReport .summary>div:nth-child(2){border-color:#c89839;background:#fffaf0}
+#plansReport .summary>div:nth-child(2) b{color:#865200}
+#plansReport .summary small{font-size:12px}
 </style>
 </head>
 <body>
@@ -86,6 +93,7 @@ nav a{min-width:0;flex:1;max-width:160px}
       <button id="applyCustom" class="primary">Apply</button>
     </div>
 
+    <section id="plansReport" hidden></section>
     <section id="analyticsReport" hidden></section>
     <section id="userReport" hidden aria-live="polite"></section>
     <div id="overview">
@@ -118,8 +126,9 @@ nav a{min-width:0;flex:1;max-width:160px}
     <a href="#dashboard" data-tab="dashboard">⌂<small>Dashboard</small></a>
     <a href="#users" data-tab="users">♙<small>Users</small></a>
     <a href="#analytics" data-tab="analytics">▥<small>Analytics</small></a>
+    <a href="#plans" data-tab="plans">◇<small>Free &amp; PRO</small></a>
   </nav>
 
-  <script src="app.js?v=1650" defer></script>
+  <script src="app.js?v=1660" defer></script>
 </body>
 </html>
