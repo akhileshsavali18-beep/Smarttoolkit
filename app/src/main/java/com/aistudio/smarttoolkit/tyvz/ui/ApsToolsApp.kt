@@ -2,6 +2,7 @@ package com.aistudio.smarttoolkit.tyvz.ui
 
 import com.aistudio.smarttoolkit.tyvz.ads.AdManager
 import com.aistudio.smarttoolkit.tyvz.ads.rememberToolBreak
+import com.aistudio.smarttoolkit.tyvz.analytics.PreviewReports
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -92,6 +93,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
     val billingManager = remember { BillingManager.getInstance(context) }
 
     LaunchedEffect(Unit) {
+        PreviewReports.start(context.applicationContext)
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 com.aistudio.smarttoolkit.tyvz.update.UpdateManager.cleanupInstalledUpdates(context.applicationContext)
@@ -126,6 +128,7 @@ fun ApsToolsApp(modifier: Modifier = Modifier) {
             if (!billingManager.isPremium.value) AdManager.preload(context)
             currentScreen = tool
             AppAnalytics.logToolOpened(context, tool.name)
+            PreviewReports.tool(tool.name)
             com.aistudio.smarttoolkit.tyvz.model.AppPreferencesManager.getInstance(context).recordRecentTool(tool.name)
         }
     }

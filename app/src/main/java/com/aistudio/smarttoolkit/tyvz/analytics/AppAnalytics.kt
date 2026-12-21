@@ -36,6 +36,7 @@ object AppAnalytics {
                 Log.w(TAG, "Firebase Analytics init failed: " + e.message)
             }
         }
+        if (BuildConfig.DEBUG) return
         if (firestore == null) {
             try {
                 firestore = FirebaseFirestore.getInstance()
@@ -57,6 +58,7 @@ object AppAnalytics {
         try {
             initialize(context)
             firebaseAnalytics?.logEvent(FirebaseAnalytics.Event.APP_OPEN, null)
+            if (BuildConfig.DEBUG) return
             mirrorEvent(context, "app_open")
             upsertInstallation(context)
         } catch (e: Throwable) {

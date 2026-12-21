@@ -1,6 +1,7 @@
 package com.aistudio.smarttoolkit.tyvz.ui.screens
 
 import com.aistudio.smarttoolkit.tyvz.config.RemoteSettings
+import com.aistudio.smarttoolkit.tyvz.analytics.PreviewReports
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -1923,6 +1924,31 @@ private fun ProfileTabContent(
                         Text("Use Check for Updates below to look for a new preview.", fontSize = 13.sp)
                     }
                     TextButton(onClick = { RemoteSettings.refresh(context.applicationContext) }) { Text("Refresh configuration") }
+                }
+            }
+        }
+        if (BuildConfig.DEBUG) item(key = "preview_reports") {
+            val reports by PreviewReports.status.collectAsState()
+            val deviceUid by PreviewReports.uid.collectAsState()
+            Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Preview reports", fontWeight = FontWeight.Bold)
+                    Text(reports, color = MaterialTheme.colorScheme.primary)
+                    Text("Optional device test. Shares a random Firebase ID, app version, Android API level, app and tool opens, and timestamps with your private test dashboard.", fontSize = 13.sp)
+                    if (deviceUid.isNotEmpty()) {
+                        Text("Preview UID", fontWeight = FontWeight.SemiBold)
+                        androidx.compose.foundation.text.selection.SelectionContainer {
+                            Text(deviceUid, fontSize = 13.sp)
+                        }
+                    }
+                    if (reports == "Off") {
+                        Button(onClick = { PreviewReports.setEnabled(context, true) }) { Text("Enable preview reports") }
+                    } else {
+                        if (reports.contains("failed") || reports.contains("approval")) {
+                            TextButton(onClick = { PreviewReports.start(context) }) { Text("Retry sync") }
+                        }
+                        TextButton(onClick = { PreviewReports.setEnabled(context, false) }) { Text("Turn off reports") }
+                    }
                 }
             }
         }
