@@ -2,6 +2,8 @@ package com.aistudio.smarttoolkit.tyvz.analytics
 
 import android.content.Context
 import android.os.Build
+import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
+import com.aistudio.smarttoolkit.tyvz.billing.MemberState
 import com.aistudio.smarttoolkit.tyvz.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -73,9 +75,59 @@ object PreviewReports {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("aps_preview_reports", Context.MODE_PRIVATE)
 
+    private val sharing = MutableStateFlow(false)
+    val sharePlan = sharing.asStateFlow()
+    private val planMessage = MutableStateFlow("Off")
+    val planStatus = planMessage.asStateFlow()
+    private var application: Context? = null
+    private var planGeneration = 0
+
+    fun enablePlan(ctx: Context, enabled: Boolean) {
+        if (!BuildConfig.DEBUG) return
+        if (enabled && !prefs(ctx).getBoolean("enabled", false)) return
+        prefs(ctx).edit().putBoolean("share_plan", enabled).apply()
+        planGeneration++
+        sharing.value = enabled
+        planMessage.value = if (enabled) "Waiting for preview sync" else "Off"
+        if (enabled) reportPlan()
+    }
+
+    fun reportPlan() {
+        if (!BuildConfig.DEBUG || !opened || !sharing.value) return
+        val ctx = application ?: return
+        val id = identity.value
+        if (id.isEmpty() || !prefs(ctx).getBoolean("share_plan", false)) return
+        val billing = BillingManager.getInstance(ctx)
+        val tier = when {
+            billing.isPremium.value -> "PRO"
+            billing.adsEligible.value && billing.membership.value.state in
+                setOf(MemberState.FREE, MemberState.EXPIRED) -> "Free"
+            else -> "Unknown"
+        }
+        val request = ++planGeneration
+        planMessage.value = "Sending…"
+        try {
+            val user = FirebaseAuth.getInstance().currentUser
+            if (user == null || !user.isAnonymous || user.uid != id) {
+                planMessage.value = "Preview identity unavailable"
+                return
+            }
+            FirebaseFirestore.getInstance("default").collection("preview_plan_status").document(id)
+                .set(mapOf("tier" to tier, "reported_at" to FieldValue.serverTimestamp()))
+                .addOnCompleteListener { task ->
+                    if (request != planGeneration) return@addOnCompleteListener
+                    val error = (task.exception as? FirebaseFirestoreException)?.code?.name ?: "UNKNOWN"
+                    planMessage.value = if (task.isSuccessful) "Synced · $tier" else "Failed · $error"
+                }
+        } catch (_: Exception) {
+            planMessage.value = "Plan sync failed"
+        }
+    }
+
     fun setEnabled(ctx: Context, value: Boolean) {
         if (!BuildConfig.DEBUG) return
         prefs(ctx).edit().putBoolean("enabled", value).apply()
+        if (!value) enablePlan(ctx, false)
         generation++
         identity.value = ""
         message.value = "Off"
@@ -86,6 +138,8 @@ object PreviewReports {
     fun start(ctx: Context) {
         if (!BuildConfig.DEBUG || !prefs(ctx).getBoolean("enabled",false) || opened ||
             message.value == "Connecting…" || message.value == "Checking access…") return
+        application = ctx.applicationContext
+        sharing.value = prefs(ctx).getBoolean("share_plan", false)
         val session = ++generation
         try {
             val auth = FirebaseAuth.getInstance()
@@ -157,6 +211,7 @@ object PreviewReports {
                 if (generation != session) return@addOnCompleteListener
                 if (result.isSuccessful) {
                     opened = true
+                    if (tool == null) reportPlan()
                     message.value = if (tool == null) "App open synced" else "Tool open synced"
                 } else {
                     syncFailure("transaction", result.exception)
