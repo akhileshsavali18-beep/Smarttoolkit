@@ -30,6 +30,13 @@
   </section>
 
   <main id="dashboardView" hidden>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <label>Report source <select id="reportSource" style="font:inherit;padding:10px;border:1px solid #cad8ee;border-radius:10px;background:white;color:#173665">
+        <option value="live">Production</option><option value="preview">Preview</option>
+      </select></label>
+      <button type="button" class="primary" style="width:auto;margin:0;padding:10px 16px" id="refreshReport">Refresh</button>
+    </div>
+    <div id="reportNote" aria-live="polite" style="margin-bottom:12px;color:#475779"></div>
     <div class="top">
       <div><h1>Dashboard</h1><small id="rangeLabel">Today</small></div>
       <div class="filters">
@@ -49,9 +56,9 @@
     </div>
 
     <section class="cards">
-      <div><small>Total Users</small><b id="totalUsers">—</b></div>
-      <div><small>Active Users</small><b id="activeUsers">—</b></div>
-      <div><small>New Users</small><b id="newUsers">—</b></div>
+      <div><small>Total Installs</small><b id="totalUsers">—</b></div>
+      <div><small>Active Installs</small><b id="activeUsers">—</b></div>
+      <div><small>New Installs</small><b id="newUsers">—</b></div>
       <div><small>Tool Uses</small><b id="toolUses">—</b></div>
       <div><small>App Opens</small><b id="appOpens">—</b></div>
       <div><small>Most Used Tool</small><b id="mostUsedTool">—</b></div>
@@ -64,7 +71,7 @@
       <article>
         <h2>App Health</h2>
         <p>Errors / Crashes —</p>
-        <p>Current Version <b>2.7</b></p>
+        <p>Last seen version <b id="lastVersion">—</b></p>
         <p>Analytics <b>Firebase</b></p>
       </article>
     </section>
@@ -80,6 +87,6 @@
     <a data-tab="More">☰<small>More</small></a>
   </nav>
 
-  <script src="app.js?v=1631" defer></script>
+  <script src="app.js?v=1633" defer></script>
 </body>
 </html>
