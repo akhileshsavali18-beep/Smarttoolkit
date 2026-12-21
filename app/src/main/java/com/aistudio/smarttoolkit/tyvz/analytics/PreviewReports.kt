@@ -136,7 +136,8 @@ object PreviewReports {
         val session = generation
         message.value = "Checking access…"
         try {
-            val db = FirebaseFirestore.getInstance()
+            // Preview rules and the admin panel use a named database, not (default).
+            val db = FirebaseFirestore.getInstance("default")
             val install = db.collection("preview_analytics_users").document(id)
             val event = db.collection("preview_analytics_events").document()
             val base = mapOf<String, Any>("install_id" to id, "app_version" to BuildConfig.VERSION_NAME,
