@@ -24,7 +24,17 @@
     el.className = error ? "status error" : "status";
   }
 
+  let reportRequest = 0;
+  function clearReport() {
+    reportRequest++;
+    for (const id of ["totalUsers","activeUsers","newUsers","toolUses","appOpens","mostUsedTool","lastVersion"]) setCard(id,"—");
+    for (const id of ["toolAnalytics","categoryAnalytics","recentActivity","reportNote"]) if ($(id)) $(id).textContent = "";
+  }
   function setAuthed(authed) {
+    if (!authed) {
+      clearReport();
+      if ($("reportSource")) $("reportSource").value = "live";
+    }
     $("loginView").hidden = authed;
     document.querySelector("nav").style.display = authed ? "" : "none";
     $("dashboardView").hidden = !authed;
@@ -183,7 +193,7 @@
     }
     box.innerHTML = rows.slice(0, 10).map(r => {
       const when = r.timestamp instanceof Date ? r.timestamp.toLocaleString() : "—";
-      return `<div class="row"><b>${escapeHtml(r.tool_name || r.tool || r.event || "Event")}</b><small>${escapeHtml(r.category || r.action || "")} • ${escapeHtml(when)}</small></div>`;
+      return `<div class="row"><b>${escapeHtml(r.tool_name || r.tool || r.event_name || r.event || "Event")}</b><small>${escapeHtml(r.category || r.action || "")} • ${escapeHtml(when)}</small></div>`;
     }).join("");
   }
 
@@ -192,19 +202,38 @@
   }
 
   async function loadDashboard() {
-    setStatus("Loading analytics…");
+    clearReport();
+    const request = reportRequest;
+    const preview = $("reportSource")?.value === "preview";
+    const prefix = preview ? "preview_" : "";
+    const source = preview ? "Preview" : "Production";
+    if (state.range === "custom" && (!$("fromDate").value || !$("toDate").value || $("fromDate").value > $("toDate").value)) {
+      setCard("reportNote","Select a valid date range and tap Apply.");
+      return;
+    }
+    setCard("reportNote","Loading " + source + "…");
+    setStatus("");
     const [from, to] = state.range === "custom"
       ? [new Date($("fromDate").value + "T00:00:00"), new Date(new Date($("toDate").value + "T00:00:00").getTime() + 86400000)]
       : rangeBounds(state.range);
 
-    const [users, events] = await Promise.all([
-      runQuery("analytics_users", null, null, "last_seen"),
-      runQuery("analytics_events", from, to)
-    ]);
-
+    let users, events;
+    try {
+      [users, events] = await Promise.all([
+      runQuery(prefix + "analytics_users", null, null, "last_seen"),
+      runQuery(prefix + "analytics_events", from, to)
+      ]);
+    } catch (error) {
+      if (request === reportRequest) setCard("reportNote",source + " unavailable. " + error.message);
+      return;
+    }
+    if (request !== reportRequest) return;
+    setCard("lastVersion",users[0]?.app_version || "—");
+    const limited = users.length >= 500 || events.length >= 500;
+    setCard("reportNote",source + " · " + dateLabel(state.range) + (limited ? " · Partial results (500 record limit)" : !events.length ? " · No events in this period" : ""));
     const newUsers = users.filter(u => u.created_at instanceof Date && u.created_at >= from && u.created_at < to).length;
     const activeIds = new Set(
-      events.filter(e => ["app_open", "app_opens", "app_opened"].includes(e.event_name)).map(e => e.user_id || e.uid).filter(Boolean)
+      events.map(e => e.install_id || e.user_id || e.uid).filter(Boolean)
     );
     const toolEvents = events.filter(e => ["tool_opened", "tool_used", "tool_action"].includes(e.event_name || e.type));
     const appOpens = events.filter(e => ["app_open", "app_opens", "app_opened"].includes(e.event_name || e.type));
@@ -289,11 +318,13 @@
       btn.classList.add("selected");
       state.range = btn.dataset.range;
       $("rangeLabel").textContent = dateLabel(state.range);
-      if (state.range === "custom") $("customRange").hidden = false;
+      if (state.range === "custom") { clearReport(); $("customRange").hidden = false; setStatus(""); }
       else { $("customRange").hidden = true; loadDashboard().catch(err => setStatus(err.message, true)); }
     });
   });
 
+  $("reportSource")?.addEventListener("change",loadDashboard);
+  $("refreshReport")?.addEventListener("click",loadDashboard);
   $("applyCustom").addEventListener("click", () => {
     const from = $("fromDate").value, to = $("toDate").value;
     if (!from || !to || from > to) { setStatus("Select a valid custom date range.", true); return; }
