@@ -1277,7 +1277,7 @@ fun DashboardScreen(
         visibleTools.filter { favoriteScreens.contains(it.screen.name) }
     }
 
-    val apsToolsWebsite = "https://akhileshsavali18-beep.github.io/Smarttoolkit/"
+    val apsPlayStoreUrl = "https://play.google.com/store/apps/details?id=" + context.packageName
 
     // APS TOOLS is distributed from its website, not Google Play.
     fun shareAppAction() {
@@ -1286,7 +1286,7 @@ fun DashboardScreen(
             type = "text/plain"
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Try APS TOOLS — 25+ smart utility tools in one app. Download: $apsToolsWebsite"
+                "Try APS TOOLS on Google Play!\n$apsPlayStoreUrl"
             )
         }
         context.startActivity(Intent.createChooser(shareIntent, "Refer APS TOOLS"))
