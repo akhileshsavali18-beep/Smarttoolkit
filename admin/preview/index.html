@@ -72,6 +72,11 @@ nav{gap:0}nav a small{font-size:clamp(9px,2.65vw,11px)}
 #toolsPanel .muted{opacity:.55}
 #toolsPanel [hidden]{display:none!important}
 nav a small{white-space:normal;overflow-wrap:anywhere}
+#toolsPanel .catalogActions{background:white;padding:12px 0;position:sticky;bottom:82px;border-top:1px solid #dce6f6;z-index:1}
+#toolsPanel .catalogActions p{margin:4px 0}
+#toolsPanel .catalogActions button{margin:5px 0}
+#toolsPanel details>label{color:#1657c4;font-weight:650}
+#toolsPanel details div{padding:0 0 0 14px}
 </style>
 </head>
 <body>
@@ -124,11 +129,15 @@ nav a small{white-space:normal;overflow-wrap:anywhere}
     <section id="toolsPanel" hidden>
       <article>
         <h2>Tools &amp; Categories</h2>
-        <p id="toolsHelp">Preview catalogue only. This list shows the tools included in the app. Visibility settings are unavailable.</p>
+        <p id="toolsHelp">Checked items are enabled for approved devices with Preview reports on. Hiding a category preserves individual choices. App restrictions still apply.</p>
         <input id="findTool" type="search" placeholder="Search tools or categories" aria-label="Search tools or categories">
         <p id="toolsCount" aria-live="polite"></p>
         <div id="toolsList"></div>
-        <p id="toolsMessage" role="status"></p>
+        <div class="catalogActions">
+          <b id="visibility"></b>
+          <p id="toolsMessage" role="status"></p>
+          <button type="button" class="primary" id="saveTools" disabled>Save changes</button>
+        </div>
       </article>
     </section>
     <section id="adsPanel" hidden>
@@ -183,6 +192,6 @@ nav a small{white-space:normal;overflow-wrap:anywhere}
     <a href="#tools" data-tab="tools">▦<small>Tools</small></a>
   </nav>
 
-  <script src="app.js?v=16100" defer></script>
+  <script src="app.js?v=1692" defer></script>
 </body>
 </html>
