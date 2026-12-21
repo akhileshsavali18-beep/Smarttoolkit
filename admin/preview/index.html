@@ -77,6 +77,11 @@ nav a small{white-space:normal;overflow-wrap:anywhere}
 #toolsPanel .catalogActions button{margin:5px 0}
 #toolsPanel details>label{color:#1657c4;font-weight:650}
 #toolsPanel details div{padding:0 0 0 14px}
+#toolsPanel label:has(input:enabled)::after{content:"OFF";margin-left:auto;color:#6b4250;font-size:12px;font-weight:bold}
+#toolsPanel label:has(input:enabled:checked)::after{content:"ON";color:#126540}
+#toolsPanel .catalogActions{bottom:68px}
+#toolsList label{scroll-margin:145px 0 205px}
+#toolsPanel details>label{background:#f0f6ff;padding:12px 8px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -104,7 +109,7 @@ nav a small{white-space:normal;overflow-wrap:anywhere}
 
   <main id="dashboardView" hidden>
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
-      <b style="color:#1657c4">Preview reports</b>
+      <a href="../?source=preview&amp;v=1693" style="color:#1657c4;font-weight:650">← Admin Panel</a>
       <button type="button" class="primary" style="width:auto;margin:0;padding:10px 16px" id="refreshReport">Refresh</button>
     </div>
     <div id="reportNote" aria-live="polite" style="margin-bottom:12px;color:#475779"></div>
@@ -129,7 +134,7 @@ nav a small{white-space:normal;overflow-wrap:anywhere}
     <section id="toolsPanel" hidden>
       <article>
         <h2>Tools &amp; Categories</h2>
-        <p id="toolsHelp">Checked items are enabled for approved devices with Preview reports on. Hiding a category preserves individual choices. App restrictions still apply.</p>
+        <p id="toolsHelp">Search for a tool or tap a category. Uncheck a tool to turn it OFF, then tap Save changes. Show category controls the whole group. Only approved Preview devices with Preview reports on are affected.</p>
         <input id="findTool" type="search" placeholder="Search tools or categories" aria-label="Search tools or categories">
         <p id="toolsCount" aria-live="polite"></p>
         <div id="toolsList"></div>
