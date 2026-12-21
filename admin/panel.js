@@ -32,7 +32,7 @@
   }
   let adminAuthorized = false;
   const onAds = () => window.location.hash === "#ads" && !!$("adsPanel");
-  function switchGroup(path,formats,prefix,button,message) {
+  function switchGroup(path,formats,prefix,button,message,isOpen=onAds) {
     let adsRequest=0, savedAds=null;
     const adInput = key => $(prefix+key);
     function dirtyAds() {
@@ -50,7 +50,7 @@
       }
     }
     async function syncAds(write=false) {
-      if (!$(button) || !adminAuthorized || !onAds() || !state.idToken || (write && !dirtyAds())) return;
+      if (!$(button) || !adminAuthorized || !isOpen() || !state.idToken || (write && !dirtyAds())) return;
       const seq = ++adsRequest;
       const msg = $(message);
       const req = {cache:"no-store",headers:{Authorization:"Bearer "+state.idToken}};
@@ -106,6 +106,7 @@
   function syncAds() { return Promise.all(groupsToSync.map(group=>group.load())); }
   function setAuthed(authed) {
     adminAuthorized = authed;
+    if (!authed) clearUpdates(); else if (onUpdates()) loadUpdates();
     if (!authed) resetFeedback();
     else if (onFeedback()) loadFeedback();
     if (!authed) clearCatalog();
@@ -187,12 +188,12 @@
     return Object.fromEntries(Object.entries(doc?.fields || {}).map(([k, v]) => [k, firestoreValue(v)]));
   }
 
-  async function runQuery(collectionId, from, to, orderField = "timestamp") {
+  async function runQuery(collectionId, from, to, orderField = "timestamp", limit = 500) {
     if (!state.idToken) throw new Error("Session expired");
     const structuredQuery = {
       from: [{ collectionId }],
       orderBy: [{ field: { fieldPath: orderField }, direction: "DESCENDING" }],
-      limit: 500
+      limit
     };
 
     if (from && to) {
@@ -417,7 +418,7 @@
     if (state.range==="custom") { clearReport(); setStatus(""); }
     else loadDashboard();
   });
-    $("refreshReport")?.addEventListener("click",()=>onFeedback()?loadFeedback():onTools()?syncCatalog():onAds()?syncAds():loadDashboard());
+    $("refreshReport")?.addEventListener("click",()=>onUpdates()?loadUpdates():onFeedback()?loadFeedback():onTools()?syncCatalog():onAds()?syncAds():loadDashboard());
   $("applyCustom").addEventListener("click", () => {
     const from = $("fromDate").value, to = $("toDate").value;
     if (!from || !to || from > to) { setStatus("Select a valid custom date range.", true); return; }
@@ -986,15 +987,57 @@
     for (const id of ["fbKind","fbState"]) $(id).addEventListener("change",showFeedback);
   }
 
+  const onUpdates = ()=>location.hash==="#updates" && !!$("updatesPanel");
+  const updateSwitch=switchGroup("updates",["automatic"],"update-","saveUpdates","updateMessage",onUpdates);
+  let updateSeq = 0;
+  function clearUpdates() {
+    ++updateSeq;
+    updateSwitch.reset();
+    if (!$("updatesPanel")) return;
+    for (const id of ["latestBuild","latestInfo","deviceBuild","deviceInfo","buildCompare"]) $(id).textContent="";
+  }
+  async function publishedBuild() {
+    const res=await fetch("https://api.github.com/repos/akhileshsavali18-beep/Smarttoolkit/releases/tags/aps-tools-preview",
+      {cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",headers:{Accept:"application/vnd.github+json"}});
+    if (!res.ok) throw Error();
+    const release=await res.json();
+    if (release.tag_name!=="aps-tools-preview" || release.draft) throw Error();
+    const builds=release.assets.flatMap(asset=>{
+      const match=/^APS-Preview-([0-9]+)\.apk$/.exec(asset.name);
+      const code=match && Number(match[1]);
+      if (!Number.isSafeInteger(code) || code<=0 || asset.state!=="uploaded" || !(asset.size>0)) return [];
+      return [{code,size:asset.size,time:new Date(asset.created_at)}];
+    });
+    if (!builds.length) throw Error();
+    return builds.sort((a,b)=>b.code-a.code)[0];
+  }
+  async function loadUpdates() {
+    if (!adminAuthorized || !state.idToken || !onUpdates()) return;
+    clearUpdates();
+    updateSwitch.load();
+    const seq=updateSeq;
+    $("latestBuild").textContent=$("deviceBuild").textContent="Checking…";
+    const [release,devices]=await Promise.allSettled([publishedBuild(),runQuery("preview_analytics_users",null,null,"last_seen",1)]);
+    if (seq!==updateSeq) return;
+    const build=release.value, phone=devices.value?.[0];
+    const code=Number.isSafeInteger(phone?.version_code) && phone.version_code>0 ? phone.version_code : null;
+    const stamp=t=>t instanceof Date && Number.isFinite(+t)?timeFmt.format(t)+" IST":"Time unavailable";
+    $("latestBuild").textContent=build?"Build "+build.code:"Unavailable";
+    $("latestInfo").textContent=build?(build.size/1048576).toFixed(1)+" MB · "+stamp(build.time):"Could not verify the GitHub release. Tap Refresh.";
+    $("deviceBuild").textContent=code?"Build "+code:devices.status==="rejected"?"Unavailable":phone?"Unknown build":"No report yet";
+    $("deviceInfo").textContent=phone?(phone.app_version||"Unknown version")+" · "+stamp(phone.last_seen):"Open the app with Preview reports enabled.";
+    $("buildCompare").textContent=!code || !build?"Comparison unavailable":code===build.code?"Last report matches the latest build":code<build.code?"Newer build available since the last report":"Last report is newer than the published build";
+  }
   function displayTab() {
     const pages = new Map([["dashboard","overview"],["users","userReport"],["analytics","analyticsReport"],["ads","adsPanel"],["tools","toolsPanel"],["more","morePanel"],["plans","plansReport"],["subscriptions","subscriptionsReport"]]);
+    if ($("updatesPanel")) pages.set("updates","updatesPanel");
     if ($("feedbackPanel")) pages.set("feedback","feedbackPanel");
     const hash = location.hash.slice(1);
     const tab = pages.has(hash) ? hash : "dashboard";
     for (const [key,id] of pages) $(id).hidden = tab!==key;
-    const sub = tab==="plans" || tab==="subscriptions" || onFeedback();
-    const controlsOnly = onTools() || onAds() || onFeedback() || tab==="more";
-    const titles = {dashboard:"Dashboard",users:"Users",analytics:"Analytics",ads:"Ads",tools:"Tools",more:"More",plans:"Free & PRO",subscriptions:"Subscriptions",feedback:"Feedback"};
+    const sub = tab==="plans" || tab==="subscriptions" || onFeedback() || onUpdates();
+    const controlsOnly = onTools() || onAds() || onFeedback() || onUpdates() || tab==="more";
+    const titles = {dashboard:"Dashboard",users:"Users",analytics:"Analytics",ads:"Ads",tools:"Tools",more:"More",plans:"Free & PRO",subscriptions:"Subscriptions",feedback:"Feedback",updates:"App Updates"};
     $("title").textContent = titles[tab];
     $("returnMore").hidden = !sub;
     $("previewTag").hidden = !sub && !onTools() && !onAds();
@@ -1007,6 +1050,7 @@
       sourceSelect.value=source;
       if (adminAuthorized) loadDashboard();
     }
+    if (onUpdates()) loadUpdates(); else clearUpdates();
     if (onFeedback()) loadFeedback(); else resetFeedback();
     if (onTools()) syncCatalog(); else clearCatalog();
     if (onAds()) syncAds(); else resetAds();
