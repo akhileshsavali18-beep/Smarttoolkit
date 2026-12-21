@@ -1947,6 +1947,21 @@ private fun ProfileTabContent(
                         if (reports.contains("failed") || reports.contains("approval")) {
                             TextButton(onClick = { PreviewReports.start(context) }) { Text("Retry sync") }
                         }
+                        if (deviceUid.isNotEmpty()) {
+                            val shared by PreviewReports.sharePlan.collectAsState()
+                            val planStatus by PreviewReports.planStatus.collectAsState()
+                            val planBilling = BillingManager.getInstance(context.applicationContext)
+                            val eligible by planBilling.adsEligible.collectAsState()
+                            LaunchedEffect(eligible, member.state) {
+                                if (PreviewReports.sharePlan.value) PreviewReports.reportPlan()
+                            }
+                            Text("Plan report · $planStatus", fontWeight = FontWeight.SemiBold)
+                            Text("Optional. Share Free, PRO or Unknown and the time with your admin under this preview ID. Turning off stops updates and keeps the last report.", fontSize = 13.sp)
+                            TextButton(onClick = { PreviewReports.enablePlan(context, !shared) }) {
+                                Text(if (shared) "Turn off plan reports" else "Enable plan reports")
+                            }
+                            if (shared) TextButton(onClick = { PreviewReports.reportPlan() }) { Text("Sync plan now") }
+                        }
                         TextButton(onClick = { PreviewReports.setEnabled(context, false) }) { Text("Turn off reports") }
                     }
                 }
