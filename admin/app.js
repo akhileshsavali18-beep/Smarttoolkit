@@ -5,7 +5,8 @@
   // Admin access is still enforced by the Firestore "admins/{uid}" allowlist/rules.
   const FIREBASE = {
     apiKey: "AIzaSyBhu35r2I63ofPgwLO4RshlYoH8g9v_qmA",
-    projectId: "aps-tools"
+    projectId: "aps-tools",
+    databaseId: "default"
   };
 
   const state = {
@@ -80,7 +81,7 @@
 
   async function getAdminDoc() {
     if (!state.idToken || !state.uid) throw new Error("Not signed in");
-    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/admins/${encodeURIComponent(state.uid)}`;
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/${FIREBASE.databaseId}/documents/admins/${encodeURIComponent(state.uid)}`;
     const res = await fetch(url, { cache: "no-store", headers: { Authorization: `Bearer ${state.idToken}` } });
     if (res.status === 404) throw new Error("Admin record not found (404). Check the Firebase project and account UID.");
     if (res.status === 403) throw new Error("Firestore denied access (403). Check the admin account and rules.");
@@ -126,7 +127,7 @@
       };
     }
 
-    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents:runQuery`;
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/${FIREBASE.databaseId}/documents:runQuery`;
     const res = await fetch(url, {
       method: "POST",
       headers: {
