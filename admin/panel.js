@@ -106,6 +106,8 @@
   function syncAds() { return Promise.all(groupsToSync.map(group=>group.load())); }
   function setAuthed(authed) {
     adminAuthorized = authed;
+    if (!authed) resetFeedback();
+    else if (onFeedback()) loadFeedback();
     if (!authed) clearCatalog();
     else if (onTools()) syncCatalog();
     if (!authed) resetAds();
@@ -221,7 +223,7 @@
     }
     return (Array.isArray(data) ? data : [])
       .filter(x => x.document)
-      .map(x => ({ name: x.document.name, ...docToObject(x.document) }));
+      .map(x => ({ ...docToObject(x.document), name: x.document.name, version: x.document.updateTime }));
   }
 
   function rangeBounds(key) {
@@ -415,7 +417,7 @@
     if (state.range==="custom") { clearReport(); setStatus(""); }
     else loadDashboard();
   });
-    $("refreshReport")?.addEventListener("click",()=>onTools()?syncCatalog():onAds()?syncAds():loadDashboard());
+    $("refreshReport")?.addEventListener("click",()=>onFeedback()?loadFeedback():onTools()?syncCatalog():onAds()?syncAds():loadDashboard());
   $("applyCustom").addEventListener("click", () => {
     const from = $("fromDate").value, to = $("toDate").value;
     if (!from || !to || from > to) { setStatus("Select a valid custom date range.", true); return; }
@@ -897,14 +899,102 @@
     $("saveTools")?.addEventListener("click",()=>syncCatalog(true));
   }
 
+  const onFeedback = ()=>location.hash==="#feedback" && !!$("feedbackPanel");
+  const fbLabels = {new:"New",reviewed:"Reviewed",resolved:"Resolved"};
+  let fbRows=[], fbSeq=0;
+  function resetFeedback() {
+    ++fbSeq;
+    fbRows=[];
+    if (!$("feedbackPanel")) return;
+    $("fbKind").disabled=$("fbState").disabled=false;
+    for (const id of ["fbList","fbNotice","fbCount"]) $(id).textContent="";
+  }
+  function showFeedback() {
+    const kind=$("fbKind").value, status=$("fbState").value;
+    const rows=fbRows.filter(r=>(!kind || kind===r.type) && (!status || status===r.status));
+    $("fbCount").textContent=rows.length+" of "+fbRows.length+" reports · "+fbRows.filter(r=>r.status==="new").length+" new"+(fbRows.length===500?" · Latest 500 only":"");
+    const root=$("fbList");
+    root.textContent="";
+    if (!rows.length) {
+      root.textContent=fbRows.length?"No matching reports.":"No Preview feedback yet. In the app, open Settings → Send Feedback.";
+      return;
+    }
+    for (const row of rows) {
+      const card=document.createElement("article");
+      const when=row.createdAt instanceof Date ? timeFmt.format(row.createdAt)+" IST" : "Unknown date";
+      card.innerHTML='<h2><span>'+escapeHtml(row.rating)+'/5 ★</span>'+(row.type==="bug"?"Bug report":"Feedback")+' · '+fbLabels[row.status]+'</h2>'+
+        '<small>'+escapeHtml(when)+' · App '+escapeHtml(row.appVersion)+'</small>'+
+        '<p dir="auto" class="fbBody">'+escapeHtml(row.comment||"Rating only")+'</p>'+
+        '<div class="fbActions"><select aria-label="Change status">'+Object.entries(fbLabels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("")+
+        '</select><button type="button" class="primary" disabled>Save status</button></div>';
+      const select=card.querySelector("select"), button=card.querySelector("button");
+      select.value=row.status;
+      select.addEventListener("change",()=>button.disabled=select.value===row.status);
+      button.addEventListener("click",()=>saveFeedback(row,select.value));
+      root.append(card);
+    }
+  }
+  async function loadFeedback() {
+    if (!adminAuthorized || !state.idToken || !onFeedback()) return;
+    resetFeedback();
+    const seq=fbSeq;
+    $("fbNotice").textContent="Loading feedback…";
+    try {
+      const rows=await runQuery("preview_feedback",null,null,"createdAt");
+      if (seq!==fbSeq) return;
+      fbRows=rows;
+      $("fbNotice").textContent="";
+      showFeedback();
+    } catch {
+      if (seq===fbSeq) $("fbNotice").textContent="Unable to load feedback. Refresh or sign in again.";
+    }
+  }
+  async function saveFeedback(row,status) {
+    if (!adminAuthorized || !state.idToken || !onFeedback() || !fbRows.includes(row) ||
+        !Object.prototype.hasOwnProperty.call(fbLabels,status) || status===row.status) return;
+    const id=row.name.split("/").pop();
+    if (!row.version || !/^[a-zA-Z0-9]{20}$/.test(id)) {
+      $("fbNotice").textContent="Could not verify this report. Refresh to try again.";
+      return;
+    }
+    const seq=++fbSeq;
+    const note=$("fbNotice");
+    note.textContent="Saving status…";
+    $("fbList").querySelectorAll("button,select").forEach(el=>el.disabled=true);
+    $("fbKind").disabled=$("fbState").disabled=true;
+    const url="https://firestore.googleapis.com/v1/projects/"+FIREBASE.projectId+"/databases/"+FIREBASE.databaseId+
+      "/documents/preview_feedback/"+id+"?updateMask.fieldPaths=status&currentDocument.updateTime="+encodeURIComponent(row.version);
+    try {
+      const res=await fetch(url,{method:"PATCH",headers:{Authorization:"Bearer "+state.idToken,"Content-Type":"application/json"},
+        body:JSON.stringify({fields:{status:{stringValue:status}}})});
+      const doc=await res.json();
+      if (seq!==fbSeq) return;
+      if (!res.ok || !doc.updateTime || doc.fields?.status?.stringValue!==status) throw Error();
+      row.status=status;
+      row.version=doc.updateTime;
+      note.textContent="Status saved · "+fbLabels[status];
+    } catch {
+      if (seq===fbSeq) note.textContent="Status not confirmed. Refresh before trying again.";
+    } finally {
+      if (seq===fbSeq) {
+        $("fbKind").disabled=$("fbState").disabled=false;
+        showFeedback();
+      }
+    }
+  }
+  if ($("feedbackPanel")) {
+    for (const id of ["fbKind","fbState"]) $(id).addEventListener("change",showFeedback);
+  }
+
   function displayTab() {
     const pages = new Map([["dashboard","overview"],["users","userReport"],["analytics","analyticsReport"],["ads","adsPanel"],["tools","toolsPanel"],["more","morePanel"],["plans","plansReport"],["subscriptions","subscriptionsReport"]]);
+    if ($("feedbackPanel")) pages.set("feedback","feedbackPanel");
     const hash = location.hash.slice(1);
     const tab = pages.has(hash) ? hash : "dashboard";
     for (const [key,id] of pages) $(id).hidden = tab!==key;
-    const sub = tab==="plans" || tab==="subscriptions";
-    const controlsOnly = onTools() || onAds() || tab==="more";
-    const titles = {dashboard:"Dashboard",users:"Users",analytics:"Analytics",ads:"Ads",tools:"Tools",more:"More",plans:"Free & PRO",subscriptions:"Subscriptions"};
+    const sub = tab==="plans" || tab==="subscriptions" || onFeedback();
+    const controlsOnly = onTools() || onAds() || onFeedback() || tab==="more";
+    const titles = {dashboard:"Dashboard",users:"Users",analytics:"Analytics",ads:"Ads",tools:"Tools",more:"More",plans:"Free & PRO",subscriptions:"Subscriptions",feedback:"Feedback"};
     $("title").textContent = titles[tab];
     $("returnMore").hidden = !sub;
     $("previewTag").hidden = !sub && !onTools() && !onAds();
@@ -917,6 +1007,7 @@
       sourceSelect.value=source;
       if (adminAuthorized) loadDashboard();
     }
+    if (onFeedback()) loadFeedback(); else resetFeedback();
     if (onTools()) syncCatalog(); else clearCatalog();
     if (onAds()) syncAds(); else resetAds();
     $("account").open=false;
