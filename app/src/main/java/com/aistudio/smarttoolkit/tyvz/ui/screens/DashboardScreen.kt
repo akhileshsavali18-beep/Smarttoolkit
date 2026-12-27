@@ -2002,6 +2002,7 @@ private fun ProfileTabContent(
     val context = LocalContext.current
     val member by BillingManager.getInstance(context).membership.collectAsState()
     var showFeedback by remember { mutableStateOf(false) }
+    var showReviewerAccess by remember { mutableStateOf(false) }
     var feedbackBusy by remember { mutableStateOf(false) }
     var feedbackSent by remember { mutableStateOf(false) }
     val appVersion = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "unknown" }
@@ -2163,6 +2164,12 @@ private fun ProfileTabContent(
                         }
                         HorizontalDivider()
                     }
+                    if (!BuildConfig.DEBUG) {
+                        SettingsActionRow(Icons.Default.Lock, "Reviewer access", "Authorized Google Play review account only") {
+                            showReviewerAccess = true
+                        }
+                        HorizontalDivider()
+                    }
                     SettingsActionRow(Icons.Default.ThumbUp, "Send Feedback", if (BuildConfig.DEBUG) "Share feedback privately or report a bug" else "Rate the app, share ideas or report a bug") {
                         feedbackSent = false
                         showFeedback = true
@@ -2194,6 +2201,9 @@ private fun ProfileTabContent(
                 }
             }
         }
+    }
+    if (showReviewerAccess && !BuildConfig.DEBUG) {
+        com.aistudio.smarttoolkit.tyvz.ui.components.ReviewerAccessDialog { showReviewerAccess = false }
     }
     if (showFeedback) {
         InAppFeedbackDialog(isSubmitting = feedbackBusy, isSubmitted = feedbackSent,

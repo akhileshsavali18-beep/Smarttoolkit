@@ -76,6 +76,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
           unset KEYSTORE_B64
           keytool -list -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASSWORD -alias upload >/dev/null
+          gradle --no-daemon --no-build-cache --no-configuration-cache :app:testReleaseUnitTest --tests '*ReviewerAccessTest'
           gradle --no-daemon --no-build-cache --no-configuration-cache :app:bundleRelease
           grep -REq 'boolean PLAY_CHECKOUT = true;' app/build/generated/source/buildConfig/release
           grep -REq 'boolean DEBUG = (false|Boolean\.parseBoolean\("false"\));' app/build/generated/source/buildConfig/release

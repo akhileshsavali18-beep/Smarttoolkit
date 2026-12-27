@@ -272,6 +272,11 @@ private fun ChangePlayPlan(member: Membership) {
 @Composable
 internal fun MembershipDetails(member: Membership, manage: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    if (member.provider == REVIEW_PROVIDER) {
+        Text("Reviewer PRO access • No purchase", color = colors.primary,
+            modifier = Modifier.padding(vertical = 10.dp), fontWeight = FontWeight.SemiBold)
+        return
+    }
     val fields = listOfNotNull(
         "Status" to when (member.state) {
             MemberState.GRACE -> "Payment due • PRO active"

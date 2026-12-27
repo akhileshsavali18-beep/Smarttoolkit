@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 class BillingManager(private val context: Context) : PurchasesUpdatedListener {
@@ -58,6 +59,7 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
 
     // Play purchases and pre-existing server memberships are checked independently.
     private var legacy = Membership()
+    private var reviewer = Membership()
     private var legacyKnown = false
     private var play = Membership()
     // Retain only the acknowledged, server-verified purchase for a plan switch.
@@ -68,6 +70,7 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
         val current = when {
             play.active -> play
             legacy.active -> legacy
+            reviewer.active -> reviewer
             play.state != MemberState.FREE -> play
             else -> legacy
         }
@@ -104,6 +107,15 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
 
     init {
         startServerEntitlementSync()
+        if (!BuildConfig.DEBUG) {
+            ReviewerAccess.start(context.applicationContext)
+            scope.launch {
+                ReviewerAccess.membership.collect {
+                    reviewer = it
+                    publish()
+                }
+            }
+        }
     }
 
     /** Observe the server-owned subscriptions/{uid} record. Client writes are denied by Firestore rules. */
@@ -138,6 +150,14 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                     }
                     if (snapshot == null) {
                         legacyKnown = false
+                        publish()
+                        return@addSnapshotListener
+                    }
+                    // Reviewer-demo grants are handled only by the isolated reviewer session.
+                    if (snapshot.get("source") == REVIEW_SOURCE) {
+                        expiryTask?.cancel()
+                        legacy = Membership()
+                        legacyKnown = !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
                         publish()
                         return@addSnapshotListener
                     }
