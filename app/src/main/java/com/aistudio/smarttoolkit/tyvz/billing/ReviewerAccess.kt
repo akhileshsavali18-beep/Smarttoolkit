@@ -30,7 +30,7 @@ internal fun confirmedReviewMembership(
 /**
  * Uses an isolated Firebase app so reviewer sign-in cannot replace the main Firebase
  * identity, affect Preview reports, or change the Google Play account. Only the
- * server-owned subscriptions/{uid} document with the explicit review marker grants access.
+ * server-owned review_access/{uid} document with the explicit review marker grants access.
  */
 internal object ReviewerAccess {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -92,7 +92,7 @@ internal object ReviewerAccess {
         _busy.value = true
         _membership.value = Membership()
         _status.value = "Checking reviewer access…"
-        listener = store.collection("subscriptions").document(uid)
+        listener = store.collection("review_access").document(uid)
             .addSnapshotListener(MetadataChanges.INCLUDE) { doc, error ->
                 if (generation != id || auth?.currentUser?.uid != uid) return@addSnapshotListener
                 if (error != null || doc == null) {

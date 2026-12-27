@@ -153,14 +153,6 @@ class BillingManager(private val context: Context) : PurchasesUpdatedListener {
                         publish()
                         return@addSnapshotListener
                     }
-                    // Reviewer-demo grants are handled only by the isolated reviewer session.
-                    if (snapshot.get("source") == REVIEW_SOURCE) {
-                        expiryTask?.cancel()
-                        legacy = Membership()
-                        legacyKnown = !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
-                        publish()
-                        return@addSnapshotListener
-                    }
                     val status = snapshot.getString("status")
                     val expiresAt = when (val expiry = snapshot.get("expiresAt")) {
                         is Number -> expiry.toLong()
