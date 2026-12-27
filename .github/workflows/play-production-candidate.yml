@@ -138,8 +138,58 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+      # Public repository: export only an authenticated encrypted envelope.
+      # The matching private transfer key is kept outside GitHub.
+      - name: Encrypt verified candidate for private delivery
+        if: github.event.repository.private != true
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > "$RUNNER_TEMP/aps-transfer-recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIELzCCApegAwIBAgIUTORjxJedKzqcru1EdJYSvhZT4EcwDQYJKoZIhvcNAQEL
+          BQAwJzElMCMGA1UEAwwcQVBTIFRvb2xzIGNhbmRpZGF0ZSBkZWxpdmVyeTAeFw0y
+          NjEyMjcwNjI0MzhaFw0yNzAxMjYwNjI0MzhaMCcxJTAjBgNVBAMMHEFQUyBUb29s
+          cyBjYW5kaWRhdGUgZGVsaXZlcnkwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGK
+          AoIBgQDMvcGyEfOXhB894MsV/6xaYg5+mtDbULiqZgznCjbYEZNoVY9uEJHZAccW
+          yr8uOpt1xIcHGpsHnaNasxuW6bhYz9TUd1MizWz1SVKWcK1YwW5WTvVoPVz6jIU7
+          OzfoTuJTWZsD0usfuu7mKP30aFQc8j6COekIFX0vCpF1v5uDTzAlaUMfbkKLYEAD
+          kVSPZveYbE5Jjmw67C25YE4kBLtNMEn1FKeEHKKHe+j1dOJbAC4lCyaY/y1PHvcs
+          hOEbLFs26sVe3amTBLOC3NreZzPnz2drVT/fOiwcrplfSTunQbUHP6sTnNkPGiPC
+          JsDHpLwKdzSWT8fBmK0sviEUgD5En9USxTmi5f8tXtzU+hspUmZcEkZqSAFajoLS
+          GNMMZ8xw4pxPuPUoc7rWWhtUZYtYAXxtwTglslY5vxa0YhRpKcP0gDkJW2H9JJO5
+          q8wkV9B/DODAMU8LGMSIF943bSDX9XcdjIWfKEV3oBHj97+LzLLyEiqG71cr+GTj
+          oVGXb68CAwEAAaNTMFEwHQYDVR0OBBYEFJ3uNUJyYkyNZ8FGL33BZTLwWpYKMB8G
+          A1UdIwQYMBaAFJ3uNUJyYkyNZ8FGL33BZTLwWpYKMA8GA1UdEwEB/wQFMAMBAf8w
+          DQYJKoZIhvcNAQELBQADggGBAGKhVMugSOSHuZvcX7zpYtAgBZ0vsO8C8qGSesNx
+          jH4hNT81efV75mbII0qWRrC3FEW+d3mjky51vULFhHNtMAjDP5tuldp3Vy3GbQpL
+          HuBYqX6TLXeHMFsto+RLM83QA5AiFWkfMFwqvCIO7czO7/0Q57vmPHWVRMFjIDU9
+          +8ST0yfwrH7H2GO9+qCUXeoLaBWErE69qwvtJJ2+IZDeOJI1eVqQnMCfpwg+GOyx
+          asQoMm4YqMoPcJ6dw0+nwqJ4yAtOX14TGwEOShswbyQuZbTckIFajTsxXJ/tDa9q
+          uFH0DKVNdAsogMbZ/TQ+w6xUleXjxFMCnrPMRuaWhGgHI21RtvpDDxzSWdNnw70P
+          NyhsXD9lXawmHjI96M1S+jT1vONJTbEjOLVbosV/NVpgk9L/jXhXDVlFLwWpoj6b
+          ls3XmbP25khDHUu33XgWuXdkpsOeW96P5USRncfs1djO8DBE+Sm9T1v+PNU763S2
+          SAZfiNuomeBKOUdlB+Udh+3RnQ==
+          -----END CERTIFICATE-----
+          CERT
+          openssl cms -encrypt -binary -aes-256-gcm \
+            -in "$RUNNER_TEMP/APS-Tools-Production-Candidate.aab" \
+            -outform DER -out "$RUNNER_TEMP/APS-Tools-Production-Candidate.aab.cms" \
+            -recip "$RUNNER_TEMP/aps-transfer-recipient.pem" \
+            -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          test -s "$RUNNER_TEMP/APS-Tools-Production-Candidate.aab.cms"
+
+      - name: Retain encrypted candidate only
+        if: github.event.repository.private != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: APS-Tools-Production-Candidate-Encrypted
+          path: ${{ runner.temp }}/APS-Tools-Production-Candidate.aab.cms
+          retention-days: 3
+          if-no-files-found: error
+
       - name: Remove local production signing artifacts
         if: always()
         run: |
-          rm -f "$RUNNER_TEMP/aps-production-upload.jks" "$RUNNER_TEMP/APS-Tools-Production-Candidate.aab"
+          rm -f "$RUNNER_TEMP/aps-production-upload.jks" "$RUNNER_TEMP/APS-Tools-Production-Candidate.aab" "$RUNNER_TEMP/APS-Tools-Production-Candidate.aab.cms" "$RUNNER_TEMP/aps-transfer-recipient.pem"
           rm -rf app/build/outputs/bundle/release
