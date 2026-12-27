@@ -77,7 +77,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
           unset KEYSTORE_B64
           keytool -list -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASSWORD -alias upload >/dev/null
-          # AGP may expose host tests only for the debug variant.
+          # AGP may expose host tests only for the debug variant; compile the reviewer test with the current app UI.
           gradle --no-daemon --no-configuration-cache :app:tasks --all > "$RUNNER_TEMP/aps-gradle-tasks.txt"
           if grep -Eq '^testReleaseUnitTest([[:space:]]|$)' "$RUNNER_TEMP/aps-gradle-tasks.txt"; then
             gradle --no-daemon --no-build-cache --no-configuration-cache :app:testReleaseUnitTest --tests '*ReviewerAccessTest'
