@@ -55,7 +55,8 @@ internal object ReviewerAccess {
             val app = FirebaseApp.getApps(context).firstOrNull { it.name == "aps-reviewer" }
                 ?: FirebaseApp.initializeApp(context, FirebaseApp.getInstance().options, "aps-reviewer")
             val reviewAuth = FirebaseAuth.getInstance(app)
-            db = FirebaseFirestore.getInstance(app)
+            // The APS Tools console uses the named database, not (default).
+            db = FirebaseFirestore.getInstance(app, "default")
             auth = reviewAuth
             reviewAuth.currentUser?.let { observe(it.uid) }
         } catch (_: Exception) {

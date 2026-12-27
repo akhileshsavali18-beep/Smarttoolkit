@@ -54,7 +54,7 @@ jobs:
       - name: Verify subscription server fixtures
         run: node --test workers/aps-play-billing/test.mjs
 
-      # Reviewer authorization is a separate server-owned review_access record.
+      # Reviewer authorization lives in the named default database's server-owned review_access record.
       # Candidate codes intentionally exceed the currently served 11003.
       # Confirm the highest uploaded Play version and coordinate later testing
       # codes before uploading any candidate. This job does not publish.
