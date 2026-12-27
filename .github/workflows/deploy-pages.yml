@@ -13,6 +13,8 @@ on:
       - "app-ads.txt"
       - ".nojekyll"
       - ".github/workflows/deploy-pages.yml"
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -37,6 +39,34 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+
+      - name: Refresh public Preview release snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          from datetime import datetime, timezone
+          from pathlib import Path
+          path = Path("admin/preview-release.json")
+          try:
+              url = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"] + "/releases/tags/aps-tools-preview"
+              request = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(request, timeout=15) as response:
+                  release = json.load(response)
+              if release.get("tag_name") != "aps-tools-preview" or release.get("draft"):
+                  raise ValueError("Unexpected release")
+              keys = ("name", "state", "size", "download_count", "created_at")
+              assets = [{k: a[k] for k in keys} for a in release["assets"]
+                        if re.fullmatch(r"APS-Preview-[0-9]+\.apk", a.get("name", ""))
+                        and a.get("state") == "uploaded" and a.get("size", 0) > 0]
+              if not assets:
+                  raise ValueError("No published APK")
+              path.write_text(json.dumps({"tag_name": release["tag_name"], "draft": False,
+                  "checked_at": datetime.now(timezone.utc).isoformat(), "assets": assets}), encoding="utf-8")
+          except Exception:
+              print("Preview snapshot refresh failed; existing snapshot will retain its original timestamp.")
+          PY
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3

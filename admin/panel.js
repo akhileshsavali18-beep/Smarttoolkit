@@ -997,20 +997,34 @@
     if (!$("updatesPanel")) return;
     for (const id of ["latestBuild","latestInfo","deviceBuild","deviceInfo","buildCompare"]) $(id).textContent="";
   }
-  async function publishedBuild() {
-    const res=await fetch("https://api.github.com/repos/akhileshsavali18-beep/Smarttoolkit/releases/tags/aps-tools-preview",
-      {cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",headers:{Accept:"application/vnd.github+json"}});
-    if (!res.ok) throw Error();
-    const release=await res.json();
-    if (release.tag_name!=="aps-tools-preview" || release.draft) throw Error();
+  function parsePublishedBuild(release, cached) {
+    if (release.tag_name!=="aps-tools-preview" || release.draft || !Array.isArray(release.assets)) throw Error("Invalid release");
+    const checkedAt=cached?new Date(release.checked_at):new Date();
+    if (!Number.isFinite(+checkedAt) || +checkedAt>Date.now()+300000) throw Error("Invalid snapshot timestamp");
+    if (cached && Date.now()-checkedAt>24*60*60*1000) throw Error("Snapshot expired");
     const builds=release.assets.flatMap(asset=>{
       const match=/^APS-Preview-([0-9]+)\.apk$/.exec(asset.name);
       const code=match && Number(match[1]);
       if (!Number.isSafeInteger(code) || code<=0 || asset.state!=="uploaded" || !(asset.size>0)) return [];
-      return [{code,downloads:asset.download_count,size:asset.size,time:new Date(asset.created_at)}];
+      return [{code,downloads:asset.download_count,size:asset.size,time:new Date(asset.created_at),cached,checkedAt}];
     });
-    if (!builds.length) throw Error();
+    if (!builds.length) throw Error("No published APK");
     return builds.sort((a,b)=>b.code-a.code)[0];
+  }
+  async function publishedBuild() {
+    try {
+      const res=await fetch("https://api.github.com/repos/akhileshsavali18-beep/Smarttoolkit/releases/tags/aps-tools-preview",
+        {cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",headers:{Accept:"application/vnd.github+json"},signal:AbortSignal.timeout(8000)});
+      if (!res.ok) throw Error("GitHub unavailable");
+      return parsePublishedBuild(await res.json(),false);
+    } catch (_) {
+      const res=await fetch("preview-release.json",{cache:"no-store",credentials:"same-origin",signal:AbortSignal.timeout(8000)});
+      if (!res.ok) throw Error("Snapshot unavailable");
+      return parsePublishedBuild(await res.json(),true);
+    }
+  }
+  function buildSource(build) {
+    return (build.cached?"Cached GitHub snapshot · ":"Live GitHub · ")+timeFmt.format(build.checkedAt)+" IST";
   }
   async function loadUpdates() {
     if (!adminAuthorized || !state.idToken || !onUpdates()) return;
@@ -1024,10 +1038,11 @@
     const code=Number.isSafeInteger(phone?.version_code) && phone.version_code>0 ? phone.version_code : null;
     const stamp=t=>t instanceof Date && Number.isFinite(+t)?timeFmt.format(t)+" IST":"Time unavailable";
     $("latestBuild").textContent=build?"Build "+build.code:"Unavailable";
-    $("latestInfo").textContent=build?(build.size/1048576).toFixed(1)+" MB · "+stamp(build.time):"Could not verify the GitHub release. Tap Refresh.";
+    $("latestInfo").textContent=build?(build.size/1048576).toFixed(1)+" MB · "+stamp(build.time)+" · "+buildSource(build):"Could not verify the GitHub release. Tap Refresh.";
     $("deviceBuild").textContent=code?"Build "+code:devices.status==="rejected"?"Unavailable":phone?"Unknown build":"No report yet";
     $("deviceInfo").textContent=phone?(phone.app_version||"Unknown version")+" · "+stamp(phone.last_seen):"Open the app with Preview reports enabled.";
-    $("buildCompare").textContent=!code || !build?"Comparison unavailable":code===build.code?"Last report matches the latest build":code<build.code?"Newer build available since the last report":"Last report is newer than the published build";
+    $("buildCompare").textContent=!code || !build?"Comparison unavailable":code===build.code?"Last report matches the "+(build.cached?"cached":"latest")+" build":code<build.code?"Newer build available since the last report":"Last report is newer than the published build";
+    if (phone?.last_seen instanceof Date && Date.now()-phone.last_seen>24*60*60*1000) $("buildCompare").textContent+=" · No device report in the last 24 hours";
   }
   const onDownloads = ()=>location.hash==="#downloads" && !!$("downloadsPanel");
   let downloadSeq=0;
@@ -1044,7 +1059,7 @@
       if(seq!==downloadSeq) return;
       const count=build.downloads;
       setCard("apkCount",Number.isSafeInteger(count) && count>=0 ? count.toLocaleString("en-IN") : "Unavailable");
-      setCard("apkSource","Build "+build.code+" · Current APK only");
+      setCard("apkSource","Build "+build.code+" · "+buildSource(build)+" · APK count only");
     }).catch(()=>{
       if(seq!==downloadSeq) return;
       setCard("apkCount","Unavailable");
