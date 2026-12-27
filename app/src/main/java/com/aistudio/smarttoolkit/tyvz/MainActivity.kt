@@ -33,6 +33,18 @@ class MainActivity : ComponentActivity() {
 
   }
 
+  override fun onStart() {
+    super.onStart()
+    if (BuildConfig.DEBUG) com.aistudio.smarttoolkit.tyvz.analytics.PreviewReports.onForeground(applicationContext)
+  }
+
+  override fun onStop() {
+    if (BuildConfig.DEBUG && !isChangingConfigurations) {
+      com.aistudio.smarttoolkit.tyvz.analytics.PreviewReports.onBackground()
+    }
+    super.onStop()
+  }
+
   override fun onResume() {
     super.onResume()
     BillingManager.getInstance(applicationContext).refreshSubscriptionEntitlement()

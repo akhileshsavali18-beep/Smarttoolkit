@@ -2,6 +2,7 @@ package com.aistudio.smarttoolkit.tyvz.analytics
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import com.aistudio.smarttoolkit.tyvz.billing.BillingManager
 import com.aistudio.smarttoolkit.tyvz.billing.MemberState
 import com.aistudio.smarttoolkit.tyvz.BuildConfig
@@ -18,6 +19,20 @@ object PreviewReports {
     private val identity = MutableStateFlow("")
     val uid = identity.asStateFlow()
     private var opened = false
+    private var backgroundAt: Long? = null
+
+    // Do not count rotations or brief trips to another activity as a new app open.
+    fun onBackground() {
+        if (BuildConfig.DEBUG) backgroundAt = SystemClock.elapsedRealtime()
+    }
+
+    fun onForeground(ctx: Context) {
+        if (!BuildConfig.DEBUG) return
+        val previous = backgroundAt
+        backgroundAt = null
+        val returned = previous != null && SystemClock.elapsedRealtime() - previous >= 30_000L
+        start(ctx, newForegroundSession = returned)
+    }
     private var generation = 0
     private val catalog by lazy { mapOf(
         "PHOTO_COMPRESSOR" to ("Photo Compressor" to "IMAGE_TOOLS"),
@@ -164,8 +179,8 @@ object PreviewReports {
         if (value) start(ctx)
     }
 
-    fun start(ctx: Context) {
-        if (!BuildConfig.DEBUG || !prefs(ctx).getBoolean("enabled",false) || opened ||
+    fun start(ctx: Context, newForegroundSession: Boolean = false) {
+        if (!BuildConfig.DEBUG || !prefs(ctx).getBoolean("enabled",false) || (opened && !newForegroundSession) ||
             message.value == "Connecting…" || message.value == "Checking access…") return
         application = ctx.applicationContext
         sharing.value = prefs(ctx).getBoolean("share_plan", false)
