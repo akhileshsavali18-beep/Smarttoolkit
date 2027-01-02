@@ -5,6 +5,10 @@ on:
     branches: ["main"]
     paths:
       - "*.html"
+      - "website.css"
+      - "blog/**"
+      - "robots.txt"
+      - "sitemap.xml"
       - "admin/**"
       - "*.png"
       - "*.jpg"
